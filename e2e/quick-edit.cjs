@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 // Edits made before the server has confirmed an entry (right after adding it, or offline) must
 // still sync. Regression: edits used to send back the local estimate of createdAt, which the
@@ -12,7 +13,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     const ctx = await browser.newContext({ viewport: { width: 400, height: 860 } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push('pageerror ' + e.message));
-    p.on('dialog', (d) => d.accept());
+    p.on('dialog', (d) => d.accept()); await autoConfirm(p);
     return { ctx, p };
   };
   const fail = (msg) => { console.log('FAIL', msg); process.exitCode = 1; };
@@ -30,7 +31,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   // 1. Add, then edit immediately (no waiting for the server)
   await a.click('text=Add the first expense');
   await a.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Snacks');
-  await a.fill('.modal input[placeholder="0.00"]', '10');
+  await a.fill('.modal input[aria-label="Amount"]', '10');
   await a.click('.modal-foot >> text=Add');
   await a.click('.list-item:has-text("Snacks")');
   await a.fill('.money-input >> nth=0 >> input', '15');
@@ -42,7 +43,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await ctxA.setOffline(true);
   await a.click('.fab');
   await a.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Ferry');
-  await a.fill('.modal input[placeholder="0.00"]', '40');
+  await a.fill('.modal input[aria-label="Amount"]', '40');
   await a.click('.modal-foot >> text=Add');
   await a.click('.list-item:has-text("Ferry")');
   await a.fill('.money-input >> nth=0 >> input', '44');
@@ -54,8 +55,8 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const { p: b } = await mk();
   await b.goto(url);
   await b.click('.pick:has-text("Ravi")');
-  await b.waitForSelector('.list-item:has-text("Snacks"):has-text("15.00")', { timeout: 20000 }).catch(() => fail('quick edit did not sync'));
-  await b.waitForSelector('.list-item:has-text("Ferry"):has-text("44.00")', { timeout: 30000 }).catch(() => fail('offline edit did not sync'));
+  await b.waitForSelector('.list-item:has-text("Snacks"):has-text("₹15")', { timeout: 20000 }).catch(() => fail('quick edit did not sync'));
+  await b.waitForSelector('.list-item:has-text("Ferry"):has-text("₹44")', { timeout: 30000 }).catch(() => fail('offline edit did not sync'));
   console.log('quick and offline edits synced');
   const toast = await a.$('.toast:has-text("Failed")');
   if (toast) fail('a save failed: ' + (await toast.textContent()));

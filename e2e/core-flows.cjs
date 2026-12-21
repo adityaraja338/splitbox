@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -13,7 +14,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push('pageerror ' + e.message));
     p.on('console', (m) => m.type() === 'error' && errs.push('console ' + m.text()));
-    p.on('dialog', (d) => d.accept());
+    p.on('dialog', (d) => d.accept()); await autoConfirm(p);
     return p;
   };
   const a = await mk();
@@ -22,7 +23,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   await a.fill('input[placeholder="Goa 2026"]', 'Goa Trip');
   await a.fill('input[placeholder="Your name"]', 'Alice');
   await a.fill('input[placeholder="Friend 1"]', 'Bob');
-  await a.click('text=+ Add person');
+  await a.click('text=Add person');
   await a.fill('input[placeholder="Friend 2"]', 'Carol');
   await a.click('text=Create trip');
   await a.waitForURL(/\/t\/[A-Z0-9]+$/);
@@ -34,7 +35,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   // Expense 1: dinner 3000 equal, paid by Alice
   await a.click('text=Add the first expense');
   await a.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Dinner');
-  await a.fill('.modal input[placeholder="0.00"]', '3000');
+  await a.fill('.modal input[aria-label="Amount"]', '3000');
   await a.screenshot({ path: S + '2-add-expense.png' });
   await a.click('.modal-foot >> text=Add');
   await a.waitForSelector('.list-item:has-text("Dinner")');
@@ -43,7 +44,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   await a.click('.fab');
   await a.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Hotel');
   await a.fill('.money-input >> nth=0 >> input', '5000');
-  await a.selectOption('.modal select', { label: 'Carol' });
+  await a.click(payerChip('Carol'));
   await a.click('.segmented >> text=Exact');
   await a.fill('input[aria-label="Alice\'s amount"]', '1000');
   await a.fill('input[aria-label="Bob\'s amount"]', '2000');
@@ -92,7 +93,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   await a.fill('.money-input >> nth=0 >> input', '3300');
   await a.click('.modal-foot >> text=Save');
   await b.click('.tabs >> text=Expenses');
-  await b.waitForSelector('.list-item:has-text("3,300.00")', { timeout: 10000 });
+  await b.waitForSelector('.list-item:has-text("₹3,300")', { timeout: 10000 });
   console.log('edit synced to Bob');
 
   // People: add Dave, try removing Bob (should be blocked), remove Dave

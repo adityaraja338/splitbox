@@ -3,6 +3,7 @@ import { isConfigured } from './firebase.js';
 import Home from './components/Home.jsx';
 import Trip from './components/Trip.jsx';
 import { UpdateBanner } from './components/Pwa.jsx';
+import { ConfirmHost } from './components/ui.jsx';
 
 export default function App() {
   const path = usePath();
@@ -24,6 +25,7 @@ export default function App() {
     <>
       {m ? <Trip key={m[1].toUpperCase()} code={m[1].toUpperCase()} /> : <Home />}
       <UpdateBanner />
+      <ConfirmHost />
     </>
   );
 }

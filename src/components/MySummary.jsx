@@ -1,18 +1,24 @@
 import { useState } from 'react';
+import { PartyPopper, Pencil, UserRound } from 'lucide-react';
 import { formatMoney } from '../logic.js';
-import { markPaid } from '../settle.js';
+import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
 
-/** "Who do I owe / who owes me" card for the current person, shown on the trip's main screen. */
+/** "Who do I owe / who owes me" card for the current person. */
 export default function MySummary({ me, byId, settlements, currency, code, flash, onPickMe, onEdit }) {
   const [busy, setBusy] = useState(null);
 
   if (!me) {
     return (
       <section className="card my-summary">
-        <h2>Your balance</h2>
-        <p className="muted small">Choose who you are to see whom you owe and who owes you.</p>
-        <button className="btn primary top-gap" onClick={onPickMe}>Choose who I am</button>
+        <div className="all-good">
+          <span className="badge-icon" style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}><UserRound size={22} /></span>
+          <div className="grow">
+            <h2 style={{ margin: 0 }}>Your balance</h2>
+            <p className="muted small" style={{ margin: '2px 0 0' }}>Choose who you are to see whom you owe and who owes you.</p>
+          </div>
+        </div>
+        <button className="btn primary block top-gap" onClick={onPickMe}>Choose who I am</button>
       </section>
     );
   }
@@ -21,6 +27,7 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
   const owedToMe = settlements.filter((s) => s.to === me);
   const totalOwe = iOwe.reduce((a, s) => a + s.amount, 0);
   const totalOwed = owedToMe.reduce((a, s) => a + s.amount, 0);
+  const net = totalOwed - totalOwe;
 
   async function settle(s) {
     const key = `${s.from}-${s.to}`;
@@ -34,20 +41,20 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
     const key = `${s.from}-${s.to}`;
     return (
       <li key={key} className="list-item settle">
-        <Avatar person={other} size={34} />
+        <Avatar person={other} size={38} />
         <div className="grow">
-          {mine ? (
-            <div>You owe <strong>{other?.name}</strong></div>
-          ) : (
-            <div><strong>{other?.name}</strong> owes you</div>
-          )}
-          <div className={`amount ${mine ? 'neg' : 'pos'}`}>{formatMoney(s.amount, currency)}</div>
+          <div className="who-line">
+            {mine ? <>You owe <strong>{other?.name}</strong></> : <><strong>{other?.name}</strong> owes you</>}
+          </div>
+          <span className={`amount ${mine ? 'neg' : 'pos'}`}>{formatMoney(s.amount, currency)}</span>
         </div>
         <div className="row-actions">
-          <button className="btn small-btn" disabled={busy === key} onClick={() => settle(s)}>
+          <button className={`btn small-btn ${mine ? 'primary' : 'soft'}`} disabled={busy === key} onClick={() => settle(s)}>
             {mine ? 'I paid' : 'Got it'}
           </button>
-          <button className="icon-btn" title="Record a different amount" aria-label="Record a different amount" onClick={() => onEdit(s)}>✎</button>
+          <button className="icon-btn" title="Record a different amount" aria-label="Record a different amount" onClick={() => onEdit(s)}>
+            <Pencil size={16} />
+          </button>
         </div>
       </li>
     );
@@ -56,13 +63,23 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
   return (
     <section className="card my-summary">
       <div className="summary-head">
-        <h2>Your balance</h2>
+        <span className="eyebrow">Your balance</span>
         <button className="link-btn small" onClick={onPickMe}>Not you?</button>
       </div>
       {!iOwe.length && !owedToMe.length ? (
-        <p className="muted">🎉 You're all settled up.</p>
+        <div className="all-good">
+          <span className="badge-icon"><PartyPopper size={22} /></span>
+          <div>
+            <div className="strong">You're all settled up</div>
+            <div className="muted small">Nothing to pay, nothing to collect.</div>
+          </div>
+        </div>
       ) : (
         <>
+          <div className="big-line">
+            <span className={`amount ${net >= 0 ? 'pos' : 'neg'}`}>{formatMoney(Math.abs(net), currency)}</span>
+            <span className="muted small">{net >= 0 ? 'coming back to you' : 'to pay in total'}</span>
+          </div>
           {iOwe.length > 0 && (
             <>
               <div className="group-label neg">You owe {formatMoney(totalOwe, currency)}</div>

@@ -38,12 +38,17 @@ export function toInput(cents) {
   return frac ? `${whole}.${String(frac).padStart(2, '0')}` : String(whole);
 }
 
-export function formatMoney(cents, currency = '') {
+/**
+ * "₹1,07,970" / "₹1,079.70" / "$2,400". Rupees use Indian digit grouping; whole amounts drop
+ * the ".00" (pass { decimals: true } to always show them).
+ */
+export function formatMoney(cents, currency = '', { decimals = false } = {}) {
   const neg = cents < 0;
   const abs = Math.abs(Math.round(cents));
-  const whole = Math.floor(abs / 100).toLocaleString('en-US');
-  const frac = String(abs % 100).padStart(2, '0');
-  return `${neg ? '−' : ''}${currency}${whole}.${frac}`;
+  const whole = Math.floor(abs / 100).toLocaleString(currency.trim() === '₹' ? 'en-IN' : 'en-US');
+  const frac = abs % 100;
+  const tail = frac || decimals ? `.${String(frac).padStart(2, '0')}` : '';
+  return `${neg ? '−' : ''}${currency}${whole}${tail}`;
 }
 
 /**

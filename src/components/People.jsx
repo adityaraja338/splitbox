@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { addPerson, renamePerson, removePerson, restorePerson, updateTrip } from '../api.js';
 import { isPersonUsed, formatMoney } from '../logic.js';
-import { Avatar, CURRENCIES } from './ui.jsx';
+import { Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
+import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 
 export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe }) {
   const [name, setName] = useState('');
@@ -40,7 +41,13 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
       flash(`${p.name} is part of some expenses. Delete or edit those first.`);
       return;
     }
-    if (!confirm(`Remove ${p.name} from this trip? You can bring them back later.`)) return;
+    const ok = await askConfirm({
+      title: `Remove ${p.name}?`,
+      body: `${p.name} will be hidden from this trip. You can bring them back any time from the Removed list.`,
+      confirmLabel: 'Remove',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       await removePerson(code, p.id);
     } catch (er) {
@@ -58,6 +65,17 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
   }
 
   const removed = allPeople.filter((p) => p.removed);
+  const totalCost = Object.values(stats.spent).reduce((a, b) => a + b, 0);
+  const maxCost = Math.max(1, ...people.map((p) => stats.spent[p.id] || 0));
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/t/${code}`);
+      flash('Trip link copied');
+    } catch {
+      prompt('Copy this link', `${location.origin}/t/${code}`);
+    }
+  }
 
   async function saveTrip(fields) {
     try {
@@ -90,13 +108,20 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
                   </form>
                 ) : (
                   <>
-                    <span className="grow strong ellipsis">
-                      {p.name}{p.id === me && <span className="muted small"> (you)</span>}
+                    <span className="cost-main">
+                      <span className="strong ellipsis block">
+                        {p.name}{p.id === me && <span className="muted small"> (you)</span>}
+                      </span>
+                      {!editMode && (
+                        <span className="cost-bar" aria-hidden="true">
+                          <span style={{ width: `${Math.round((cost / maxCost) * 100)}%` }} />
+                        </span>
+                      )}
                     </span>
                     {editMode ? (
                       <span className="row-actions">
-                        <button className="icon-btn" aria-label={`Rename ${p.name}`} title="Rename" onClick={() => { setEditingId(p.id); setEditName(p.name); }}>✎</button>
-                        <button className="icon-btn" aria-label={`Remove ${p.name}`} title="Remove" onClick={() => remove(p)}>🗑</button>
+                        <button className="icon-btn" aria-label={`Rename ${p.name}`} title="Rename" onClick={() => { setEditingId(p.id); setEditName(p.name); }}><Pencil size={17} /></button>
+                        <button className="icon-btn" aria-label={`Remove ${p.name}`} title="Remove" onClick={() => remove(p)}><Trash2 size={17} /></button>
                       </span>
                     ) : (
                       <span className="cost-amt">{formatMoney(cost, cur)}</span>
@@ -110,12 +135,12 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
         {!editMode && people.length > 0 && (
           <div className="cost-total">
             <span>Total</span>
-            <span>{formatMoney(Object.values(stats.spent).reduce((a, b) => a + b, 0), cur)}</span>
+            <span>{formatMoney(totalCost, cur)}</span>
           </div>
         )}
-        <form className="row top-gap" onSubmit={add}>
+        <form className="add-person-row" onSubmit={add}>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" maxLength={40} />
-          <button className="btn" disabled={!name.trim()}>Add</button>
+          <button className="btn soft" disabled={!name.trim()}><UserPlus size={16} /> Add</button>
         </form>
         {error && <p className="error">{error}</p>}
         {removed.length > 0 && (
@@ -126,7 +151,7 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
                 <li key={p.id} className="list-item">
                   <Avatar person={p} size={28} />
                   <span className="grow muted ellipsis">{p.name}</span>
-                  <button className="btn small-btn" onClick={() => restore(p)}>Restore</button>
+                  <button className="btn small-btn" onClick={() => restore(p)}><RotateCcw size={14} /> Restore</button>
                 </li>
               ))}
             </ul>
@@ -147,10 +172,14 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
             {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
           </select>
         </label>
-        <p className="muted small">
-          Trip code <span className="mono">{code}</span>. Anyone with the link can view and edit this trip, so only share it with
-          your group.
-        </p>
+        <div className="code-box">
+          <div>
+            <div className="eyebrow">Trip code</div>
+            <span className="mono">{code}</span>
+          </div>
+          <button type="button" className="btn small-btn soft" onClick={copyCode}><Copy size={14} /> Copy link</button>
+        </div>
+        <p className="muted small">Anyone with the link can view and edit this trip, so only share it with your group.</p>
       </section>
     </div>
   );

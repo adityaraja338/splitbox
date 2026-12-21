@@ -33,7 +33,7 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0f1413',
+        background_color: '#0a0c0f',
         theme_color: '#0f766e',
         categories: ['finance', 'travel', 'utilities'],
         icons: [
@@ -44,7 +44,7 @@ export default defineConfig({
       },
       injectManifest: {
         // The HTML page is NOT precached: it's fetched fresh (network-first) by the service worker.
-        globPatterns: ['**/*.{js,css,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,svg,png,webmanifest,woff2}'],
         globIgnores: ['sw.js', 'version.json'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },

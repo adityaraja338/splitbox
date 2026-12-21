@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -8,20 +9,20 @@ const txt = (p, sel) => p.$$eval(sel, els => els.map(e => e.innerText.replace(/\
 (async () => {
   const br = await chromium.launch(); const errs = [];
   const mk = async () => { const p = await (await br.newContext({ viewport: { width: 400, height: 900 } })).newPage();
-    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type()==='error' && errs.push(m.text())); p.on('dialog', d => d.accept()); return p; };
+    p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type()==='error' && errs.push(m.text())); p.on('dialog', d => d.accept()); await autoConfirm(p); return p; };
   const a = await mk();
   await a.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await a.fill('input[placeholder="Goa 2026"]', 'Test');
   await a.fill('input[aria-label="Your name"]', 'Alice');
   await a.fill('input[aria-label="Person 2"]', 'Bob');
-  await a.click('text=+ Add person'); await a.keyboard.type('Carol');
+  await a.click('text=Add person'); await a.keyboard.type('Carol');
   await a.click('text=Create trip');
   await a.waitForSelector('text=Who are you?'); await a.click('.pick:has-text("Alice")');
   const add = async (p, title, amt, payer, parts) => {
     await p.click(await p.$('.fab') ? '.fab' : 'text=Add the first expense');
     await p.fill('input[placeholder="Dinner, taxi, hotel…"]', title);
     await p.fill('.money-input >> nth=0 >> input', amt);
-    await p.selectOption('.modal select', { label: payer });
+    await p.click(payerChip(payer));
     for (const n of ['Alice','Bob','Carol']) if (!parts.includes(n)) await p.uncheck(`.split-list li:has-text("${n}") input[type=checkbox]`);
     await p.click('.modal-foot >> text=Add');
     await p.waitForSelector(`.list-item:has-text("${title}")`);

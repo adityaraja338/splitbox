@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { restoreEntry } from '../api.js';
 import { canRestore, entryPeople, formatMoney } from '../logic.js';
-import { Modal } from './ui.jsx';
+import { RotateCcw } from 'lucide-react';
+import { Modal, CategoryTile } from './ui.jsx';
 
 function when(ts) {
   const d = ts?.toDate?.();
@@ -37,6 +38,7 @@ export default function Deleted({ code, entries, people, byId, me, currency, onC
           const by = e.deletedBy && byId[e.deletedBy]?.name;
           return (
             <li key={e.id} className="list-item">
+              <CategoryTile title={e.type === 'payment' ? '' : e.title} size={36} />
               <div className="grow">
                 <div className="strong clamp-2">
                   {e.type === 'payment' ? `${name(e.from)} paid ${name(e.to)}` : e.title}
@@ -50,7 +52,7 @@ export default function Deleted({ code, entries, people, byId, me, currency, onC
                   </div>
                 )}
               </div>
-              <button className="btn small-btn" disabled={!ok || busy === e.id} onClick={() => restore(e)}>Restore</button>
+              <button className="btn small-btn soft" disabled={!ok || busy === e.id} onClick={() => restore(e)}><RotateCcw size={14} /> Restore</button>
             </li>
           );
         })}

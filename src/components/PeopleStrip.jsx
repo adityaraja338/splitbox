@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addPerson } from '../api.js';
-import { formatMoney } from '../logic.js';
+import { Plus } from 'lucide-react';
+import { formatMoney, isSettled } from '../logic.js';
 import { Avatar } from './ui.jsx';
 
 /** Horizontal list of trip members with a quick "+ Add" right on the main screen. */
@@ -29,14 +30,15 @@ export default function PeopleStrip({ people, me, balances, code, currency, flas
   return (
     <section className="people-strip card">
       <div className="strip-head">
-        <span className="small muted strong">People · {people.length}</span>
+        <span className="eyebrow">People · {people.length}</span>
       </div>
       <div className="strip">
         {people.map((p) => {
-          const b = balances[p.id] || 0;
+          const raw = balances[p.id] || 0;
+          const b = isSettled(raw) ? 0 : raw;
           return (
             <div key={p.id} className="strip-person" title={`${p.name}: ${formatMoney(b, currency)}`}>
-              <Avatar person={p} size={40} />
+              <Avatar person={p} size={44} />
               <span className="strip-name">{p.id === me ? 'You' : p.name}</span>
               <span className={`strip-bal ${b > 0 ? 'pos' : b < 0 ? 'neg' : 'muted'}`}>
                 {b === 0 ? 'settled' : `${b > 0 ? '+' : ''}${formatMoney(b, currency)}`}
@@ -46,13 +48,13 @@ export default function PeopleStrip({ people, me, balances, code, currency, flas
         })}
         {!adding && (
           <button className="strip-person strip-add" onClick={() => setAdding(true)} aria-label="Add person">
-            <span className="add-circle">＋</span>
+            <span className="add-circle"><Plus size={20} /></span>
             <span className="strip-name">Add</span>
           </button>
         )}
       </div>
       {adding && (
-        <form className="row top-gap" onSubmit={submit}>
+        <form className="row strip-form" onSubmit={submit}>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -67,7 +69,7 @@ export default function PeopleStrip({ people, me, balances, code, currency, flas
           )}
         </form>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" style={{ padding: '0 16px' }}>{error}</p>}
     </section>
   );
 }

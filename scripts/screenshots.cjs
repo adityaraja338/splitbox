@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('../e2e/helpers.cjs');
 const path = require('path');
 // Seeds a demo "Zero Point, Sikkim" trip on the local emulator and captures phone screenshots for the post.
 const { chromium } = require('playwright');
@@ -6,16 +7,17 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
 
 // Mask the trip code everywhere it's shown, and keep transient toasts out of the shots
 const MASK_CSS = `
-  .code-chip { font-size: 0 !important; }
-  .code-chip::after { content: '•••••••••• · Share'; font-size: 0.8rem; letter-spacing: 0.08em; }
+  .mono { font-size: 0 !important; }
+  .mono::after { content: '••••••••••'; font-size: 0.9rem; letter-spacing: 0.12em; }
   .toast { display: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 `;
 
 (async () => {
   const br = await chromium.launch();
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'light' });
   const p = await ctx.newPage();
-  p.on('dialog', (d) => d.accept());
+  p.on('dialog', (d) => d.accept()); await autoConfirm(p);
   const mask = () => p.addStyleTag({ content: MASK_CSS });
 
   await p.goto(BASE);
@@ -23,7 +25,7 @@ const MASK_CSS = `
   const people = ['Aarav', 'Meera', 'Kabir', 'Isha', 'Rohan', 'Tanya'];
   await p.fill('input[aria-label="Your name"]', people[0]);
   await p.fill('input[aria-label="Person 2"]', people[1]);
-  for (const n of people.slice(2)) { await p.click('text=+ Add person'); await p.keyboard.type(n); }
+  for (const n of people.slice(2)) { await p.click('text=Add person'); await p.keyboard.type(n); }
   await p.click('text=Create trip');
   await p.waitForSelector('text=Who are you?');
   await p.click('.pick:has-text("Aarav")');
@@ -33,7 +35,7 @@ const MASK_CSS = `
     await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
     await p.fill('input[placeholder="Dinner, taxi, hotel…"]', title);
     await p.fill('.money-input >> nth=0 >> input', amount);
-    await p.selectOption('.modal select', { label: payer });
+    await p.click(payerChip(payer));
     await p.fill('input[type=date]', date);
     for (const n of exclude) await p.uncheck(`.split-list li:has-text("${n}") input[type=checkbox]`);
     if (mode === 'shares') {
@@ -62,7 +64,7 @@ const MASK_CSS = `
   await p.addStyleTag({ content: '.fab { display: none !important; }' });
   await p.waitForTimeout(2500);
   await p.screenshot({ path: OUT + '1-expenses.png' });
-  await p.addStyleTag({ content: '.fab { display: block !important; }' });
+  await p.addStyleTag({ content: '.fab { display: inline-flex !important; }' });
 
   // 2. Add-expense form with a custom split
   await p.click('.fab');
@@ -80,7 +82,7 @@ const MASK_CSS = `
   await p.waitForSelector('.my-summary');
   await p.evaluate(() => {
     const el = document.querySelector('.my-summary');
-    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 12);
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 76);
   });
   await p.screenshot({ path: OUT + '3-balances.png' });
 
@@ -90,7 +92,7 @@ const MASK_CSS = `
   await p.waitForTimeout(600);
   await p.evaluate(() => {
     const el = [...document.querySelectorAll('h2')].find((h) => h.textContent === 'Per person');
-    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 28);
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 76);
   });
   await p.screenshot({ path: OUT + '4-per-person.png' });
 

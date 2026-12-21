@@ -3,7 +3,8 @@ import { createTrip, tripExists } from '../api.js';
 import { navigate } from '../router.js';
 import { normalizeCode } from '../logic.js';
 import { getRecent, forgetTrip } from '../storage.js';
-import { CURRENCIES } from './ui.jsx';
+import { ChevronRight, X, Plus, Zap, WifiOff, ShieldCheck, ArrowRight } from 'lucide-react';
+import { CURRENCIES, colorFor } from './ui.jsx';
 import { InstallCard } from './Pwa.jsx';
 
 export default function Home() {
@@ -79,17 +80,24 @@ export default function Home() {
 
   return (
     <div className="page narrow">
-      <header className="hero">
-        <img className="logo" src="/favicon.svg" alt="" width="56" height="56" />
-        <h1>Splitbox</h1>
-        <p className="muted">Track shared trip expenses and see who owes whom. Free, no sign-up — just share the link.</p>
+      <header className="home-hero">
+        <span className="brand-lockup">
+          <img src="/favicon.svg" alt="" width="34" height="34" /> Splitbox
+        </span>
+        <h1>Split the trip,<br /><em>not the friendship.</em></h1>
+        <p>Add expenses together, see who owes whom, settle up in a tap. Free, no sign-up: just share the link.</p>
+        <div className="feature-row">
+          <span className="feature-pill"><Zap size={13} /> Real-time</span>
+          <span className="feature-pill"><WifiOff size={13} /> Works offline</span>
+          <span className="feature-pill"><ShieldCheck size={13} /> No accounts</span>
+        </div>
       </header>
 
       <InstallCard />
 
       <form className="card" onSubmit={onJoin}>
         <h2>Open a trip</h2>
-        <div className="row">
+        <div className="join-row">
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -103,14 +111,17 @@ export default function Home() {
       </form>
 
       {recent.length > 0 && (
-        <div className="card">
-          <h2>Your recent trips</h2>
+        <div className="card flush">
+          <div className="card-head" style={{ padding: '16px 16px 4px' }}><h2>Your recent trips</h2></div>
           <ul className="list">
             {recent.map((t) => (
               <li key={t.code} className="list-item clickable" onClick={() => navigate(`/t/${t.code}`)}>
+                <span className="trip-tile" style={{ background: colorFor(t.code) }} aria-hidden="true">
+                  {(t.name || '?').trim()[0]?.toUpperCase()}
+                </span>
                 <div className="grow">
-                  <div className="strong">{t.name}</div>
-                  <div className="muted small mono">{t.code}</div>
+                  <div className="title-line ellipsis">{t.name}</div>
+                  <div className="sub-line mono">{t.code}</div>
                 </div>
                 <button
                   className="icon-btn"
@@ -122,8 +133,9 @@ export default function Home() {
                     setRecent(getRecent());
                   }}
                 >
-                  ✕
+                  <X size={18} />
                 </button>
+                <ChevronRight size={18} className="muted" aria-hidden="true" />
               </li>
             ))}
           </ul>
@@ -143,10 +155,11 @@ export default function Home() {
           </select>
         </label>
         <div className="field">
-          <span>People <span className="muted small">(you can add more later)</span></span>
+          <span>Who's going? <span className="muted small">(you can add more later)</span></span>
           <ul className="people-rows">
             {people.map((p, i) => (
               <li key={i}>
+                <span className="row-num" aria-hidden="true">{i + 1}</span>
                 <input
                   value={p}
                   onChange={(e) => setPersonAt(i, e.target.value)}
@@ -169,15 +182,15 @@ export default function Home() {
                   aria-label={`Remove person ${i + 1}`}
                   title="Remove"
                 >
-                  ✕
+                  <X size={18} />
                 </button>
               </li>
             ))}
           </ul>
-          <button type="button" className="link-btn add-row" onClick={addPersonRow}>+ Add person</button>
+          <button type="button" className="link-btn add-row" onClick={addPersonRow}><Plus size={16} /> Add person</button>
         </div>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary block" disabled={busy}>{busy ? 'Creating…' : 'Create trip'}</button>
+        <button className="btn primary block" disabled={busy}>{busy ? 'Creating…' : <>Create trip <ArrowRight size={18} /></>}</button>
       </form>
     </div>
   );

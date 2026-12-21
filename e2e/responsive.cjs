@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -14,7 +15,7 @@ const only = process.argv[2]; // optional: screenshot only this width
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(e.message));
-  p.on('dialog', (d) => d.accept());
+  p.on('dialog', (d) => d.accept()); await autoConfirm(p);
 
   // Seed a stress trip
   await p.goto(BASE);
@@ -22,7 +23,7 @@ const only = process.argv[2]; // optional: screenshot only this width
   const names = ['Aditya Rajagopalan', 'Bob', 'Christopher Montgomery', 'Dee', 'Eshwar', 'Farhan Akhtar Khan', 'Gita', 'Hrithik'];
   await p.fill('input[aria-label="Your name"]', names[0]);
   for (let i = 1; i < names.length; i++) {
-    if (i >= 2) await p.click('text=+ Add person');
+    if (i >= 2) await p.click('text=Add person');
     await p.fill(`.people-rows li:nth-child(${i + 1}) input`, names[i]);
   }
   await p.click('text=Create trip');
@@ -32,7 +33,7 @@ const only = process.argv[2]; // optional: screenshot only this width
     await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
     await p.fill('input[placeholder="Dinner, taxi, hotel…"]', title);
     await p.fill('.money-input >> nth=0 >> input', amt);
-    await p.selectOption('.modal select', { label: payer });
+    await p.click(payerChip(payer));
     await p.click('.modal-foot >> text=Add');
     await p.waitForSelector(`.list-item:has-text("${title.slice(0, 20)}")`);
   };

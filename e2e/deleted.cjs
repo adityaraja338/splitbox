@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 // Deleting is a soft delete: the entry moves to "Recently deleted" (for everyone) and can be restored.
 // Also checks the "Added by / last edited by" line, that a removed person blocks restoring until
@@ -16,18 +17,18 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push('pageerror ' + e.message));
     p.on('console', (m) => m.type() === 'error' && errs.push('console ' + m.text()));
-    p.on('dialog', (d) => d.accept());
+    p.on('dialog', (d) => d.accept()); await autoConfirm(p);
     return p;
   };
   const fail = (msg) => { console.log('FAIL', msg); process.exitCode = 1; };
-  const total = async (p) => (await p.textContent('.summary .big')).trim();
+  const total = async (p) => (await p.textContent('.hero-total')).trim();
 
   const a = await mk();
   await a.goto(BASE);
   await a.fill('input[placeholder="Goa 2026"]', 'Trash test');
   await a.fill('input[placeholder="Your name"]', 'Alice');
   await a.fill('input[placeholder="Friend 1"]', 'Bob');
-  await a.click('text=+ Add person');
+  await a.click('text=Add person');
   await a.fill('input[placeholder="Friend 2"]', 'Carol');
   await a.click('text=Create trip');
   await a.waitForURL(/\/t\/[A-Z0-9]+$/);
@@ -36,13 +37,13 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
   await a.click('text=Add the first expense');
   await a.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Dinner');
-  await a.fill('.modal input[placeholder="0.00"]', '300');
+  await a.fill('.modal input[aria-label="Amount"]', '300');
   await a.click('.modal-foot >> text=Add');
   await a.waitForSelector('.list-item:has-text("Dinner")');
   // Only Alice and Carol, so Bob can be removed later
   await a.click('.fab');
   await a.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Taxi');
-  await a.fill('.modal input[placeholder="0.00"]', '100');
+  await a.fill('.modal input[aria-label="Amount"]', '100');
   await a.uncheck('.split-list li:has-text("Bob") input[type=checkbox]');
   await a.click('.modal-foot >> text=Add');
   await a.waitForSelector('.list-item:has-text("Taxi")');
@@ -67,7 +68,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await b.click('.modal-foot >> text=Delete');
   await a.waitForSelector('.list-item:has-text("Dinner out")', { state: 'detached', timeout: 10000 });
   console.log('total after delete:', await total(a));
-  if (!/100\.00/.test(await total(a))) fail('total should drop to 100');
+  if (!/₹100$/.test(await total(a))) fail('total should drop to 100');
   await a.click('text=Recently deleted (1)');
   await a.waitForSelector('.deleted-list .list-item:has-text("Dinner out")');
   const meta = await a.textContent('.deleted-list .list-item');
@@ -79,7 +80,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.click('.deleted-list >> text=Restore');
   await a.waitForSelector('.modal', { state: 'detached' });
   await b.waitForSelector('.list-item:has-text("Dinner out")', { timeout: 10000 });
-  if (!/400\.00/.test(await total(a))) fail('total should be back to 400');
+  if (!/₹400$/.test(await total(a))) fail('total should be back to 400');
   if (await a.$('text=/Recently deleted/')) fail('link should hide when nothing is deleted');
 
   // Delete Dinner again, then remove Bob (now only in the deleted entry): restore is blocked

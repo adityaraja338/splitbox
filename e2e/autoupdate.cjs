@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -20,7 +21,7 @@ const setVisibility = (p, state) => p.evaluate((st) => {
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  p.on('dialog', (d) => d.accept());
+  p.on('dialog', (d) => d.accept()); await autoConfirm(p);
 
   // v1: install
   rebuild();

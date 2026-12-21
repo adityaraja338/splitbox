@@ -27,19 +27,19 @@ build that points at the emulator. This exact mistake once took the live app dow
 
 | Path | Purpose |
 | --- | --- |
-| `src/logic.js` | Pure money logic: `parseAmount`, `distribute` (largest remainder), `expenseShares`, `computeBalances` (→ balances/paid/spent), `suggestSettlements` (simplified), `pairwiseDebts` (direct). Unit-tested. |
+| `src/logic.js` | Pure money logic: `parseAmount`, `formatMoney` (₹ uses Indian grouping; whole amounts drop ".00"), `distribute` (largest remainder, ids sorted first), `expenseShares`, `computeBalances` (→ balances/paid/spent), `suggestSettlements` (simplified), `pairwiseDebts` (direct), `DUST`/`isSettled` (under one whole unit counts as settled). Unit-tested. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
 | `src/router.js` | Tiny history router: `/` and `/t/:CODE`. |
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), recent trips, install hint dismissed. |
-| `src/settle.js` | `markPaid()`: confirm, then record a payment entry. |
+| `src/settle.jsx` | `markPaid()`: in-app confirm sheet, then record a payment entry. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
 | `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (simplify toggle, first 5 + Show all, hint), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
 | `src/components/Deleted.jsx` | "Recently deleted" dialog with Restore. |
 | `src/components/Pwa.jsx` | `UpdateBanner` (only when a deploy lands while the app is open) and `InstallCard` (Android prompt / iOS steps). |
-| `src/components/ui.jsx` | `Modal`, `Avatar` (colour by position in trip via `setTripPeople`), `CURRENCIES`. |
+| `src/components/ui.jsx` | `Modal` (bottom sheet on phones, dialog on desktop), `askConfirm()` + `<ConfirmHost/>` (in-app confirm; **never use `window.confirm`**), `Avatar`/`AvatarStack` (colour by position in trip via `setTripPeople`), `CategoryTile`/`categoryFor` (icon from the expense title), `Toast`, `CURRENCIES`. |
 | `firestore.rules` | Security rules with strict schema checks. |
 | `e2e/` | Playwright scripts + runner. `scripts/` holds the deploy guard, screenshot, cover and icon generators. |
 | `docs/screenshots/` | App screenshots (demo data, trip code masked) used by the README. |
@@ -116,6 +116,14 @@ trips/{CODE}/entries/{id}
   mobile network.
 - Simplify debts is on by default. Off means direct pairwise debts.
 - Amount splits use largest-remainder rounding so parts always sum exactly to the total.
+- **Splits must not depend on map key order.** The real Firestore returns maps sorted by key, while
+  the phone that wrote an expense keeps insertion order (the emulator also keeps it, so it hides
+  the problem). `distribute()` sorts ids first; leftover paise go to the lowest ids. Before this,
+  phones could disagree by a paisa per expense, and "Mark paid" on one phone left dust like ₹0.07
+  "owed" on the others. Unit test: "mark-paid on one phone settles exactly on another".
+- **Rounding dust:** settle-up lines under one whole unit (`DUST` = 100 minor units, i.e. ₹1) are
+  dropped, and balances that small show as "settled" (a note says so when it applies). This also
+  absorbs dust already recorded in old trips and UPI payments rounded to the rupee.
 
 ## Security
 
@@ -166,6 +174,19 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   Google's frame and is harmless.
 - **New domain:** add it to the reCAPTCHA key's domain list, the API key's referrers and (if it
   loads anything new) the CSP.
+
+## UI
+
+- Design tokens (colours, radii, shadows, motion) are CSS variables at the top of `src/styles.css`,
+  with a dark-mode block. Use them; don't hard-code colours.
+- Font: Plus Jakarta Sans (variable), self-hosted via `@fontsource-variable/plus-jakarta-sans` and
+  precached by the service worker (`woff2` in `globPatterns`). The ₹ glyph lives in its latin-ext
+  subset. Icons: `lucide-react`.
+- Trip screen: sticky app bar, gradient balance card, floating tab bar (`.tabs`, fixed at the
+  bottom), FAB for Add expense. Forms are sheets; "Paid by", From and To are avatar chips
+  (`.payer-chip[data-name]`), not selects.
+- E2E helpers in `e2e/helpers.cjs`: `autoConfirm(page)` auto-taps confirm sheets (the in-app
+  replacement for `page.on('dialog', accept)`), `payerChip(name)` selects a payer.
 
 ## Working conventions
 

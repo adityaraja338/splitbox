@@ -1,4 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  X, AlertCircle, CheckCircle2, Plane, TrainFront, Bus, Fuel, Car, BedDouble, Wine, Coffee, Utensils,
+  ShoppingCart, Ticket, ShoppingBag, Pill, ReceiptText,
+} from 'lucide-react';
 
 export const CURRENCIES = [
   ['₹', 'INR ₹'], ['$', 'USD $'], ['€', 'EUR €'], ['£', 'GBP £'], ['¥', 'JPY ¥'],
@@ -45,7 +49,7 @@ function useBackToClose(onClose) {
   }, []);
 }
 
-export function Modal({ title, onClose, children, footer }) {
+export function Modal({ title, onClose, children, footer, className = '' }) {
   useBackToClose(onClose);
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -53,15 +57,17 @@ export function Modal({ title, onClose, children, footer }) {
     document.body.classList.add('no-scroll');
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.classList.remove('no-scroll');
+      // Another sheet may still be open (e.g. a confirm over a form)
+      if (!openModals.size) document.body.classList.remove('no-scroll');
     };
   }, [onClose]);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sheet-handle" aria-hidden="true" />
         <div className="modal-head">
           <h3>{title}</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
@@ -70,8 +76,61 @@ export function Modal({ title, onClose, children, footer }) {
   );
 }
 
+/* ---------- In-app confirm (replaces the browser's grey confirm box) ---------- */
+
+let showConfirm = null;
+/**
+ * askConfirm({ title, body, confirmLabel, tone: 'danger' | 'primary' }) → Promise<boolean>.
+ * Falls back to window.confirm if no <ConfirmHost/> is mounted.
+ */
+export function askConfirm(opts) {
+  return new Promise((resolve) => {
+    if (!showConfirm) return resolve(window.confirm(opts.title));
+    showConfirm({ ...opts, resolve });
+  });
+}
+
+export function ConfirmHost() {
+  const [req, setReq] = useState(null);
+  useEffect(() => {
+    showConfirm = setReq;
+    return () => { showConfirm = null; };
+  }, []);
+  const done = useCallback((ok) => {
+    setReq((r) => {
+      r?.resolve(ok);
+      return null;
+    });
+  }, []);
+  if (!req) return null;
+  return (
+    <Modal
+      title={req.title}
+      onClose={() => done(false)}
+      className="confirm-sheet"
+      footer={
+        <>
+          <button type="button" className="btn grow confirm-cancel" onClick={() => done(false)}>Cancel</button>
+          <button
+            type="button"
+            className={`btn grow confirm-ok ${req.tone === 'danger' ? 'danger-solid' : 'primary'}`}
+            onClick={() => done(true)}
+            autoFocus
+          >
+            {req.confirmLabel || 'Confirm'}
+          </button>
+        </>
+      }
+    >
+      {req.body && <div className="confirm-body">{req.body}</div>}
+    </Modal>
+  );
+}
+
+/* ---------- People ---------- */
+
 // Ordered so neighbouring people in a trip get clearly different hues
-const COLORS = ['#0f766e', '#7c3aed', '#ea580c', '#2563eb', '#db2777', '#65a30d', '#0891b2', '#b45309', '#c026d3', '#4f46e5', '#be123c', '#4d7c0f'];
+const COLORS = ['#0E9384', '#7A5AF8', '#EF6820', '#2E90FA', '#DD2590', '#4CA30D', '#0BA5EC', '#B54708', '#C11574', '#444CE7', '#E31B54', '#088AB2'];
 
 // Colour by position in the current trip, so people never share a colour (up to 12 people)
 let tripOrder = {};
@@ -86,19 +145,73 @@ export function colorFor(id = '') {
   return COLORS[h % COLORS.length];
 }
 
+export function initials(name = '?') {
+  return name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+}
+
 export function Avatar({ person, size = 32 }) {
-  const name = person?.name || '?';
-  const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
     <span className="avatar" style={{ background: colorFor(person?.id), width: size, height: size, fontSize: size * 0.4 }}>
-      {initials}
+      {initials(person?.name)}
     </span>
   );
 }
 
+/** Overlapping avatars, "+5" for the rest. */
+export function AvatarStack({ people, max = 4, size = 30 }) {
+  const shown = people.slice(0, max);
+  const rest = people.length - shown.length;
+  return (
+    <span className="avatar-stack" aria-label={`${people.length} people`}>
+      {shown.map((p) => <Avatar key={p.id} person={p} size={size} />)}
+      {rest > 0 && <span className="avatar more" style={{ width: size, height: size, fontSize: size * 0.36 }}>+{rest}</span>}
+    </span>
+  );
+}
+
+/* ---------- Expense categories (icon picked from the title) ---------- */
+
+const CATEGORIES = [
+  ['plane', Plane, /\b(flight|plane|airport|airfare|indigo|vistara|spicejet)\b/i],
+  ['transport', TrainFront, /\b(train|irctc|metro|railway)\b/i],
+  ['transport', Bus, /\b(bus|volvo|shuttle)\b/i],
+  ['fuel', Fuel, /\b(fuel|petrol|diesel|gas station|cng)\b/i],
+  ['transport', Car, /\b(cab|taxi|uber|ola|rapido|auto|car|jeep|ride|drive|toll|parking|scooty|scooter|bike|rental|transfer|transport)\b/i],
+  ['stay', BedDouble, /\b(hotel|stay|homestay|hostel|room|airbnb|resort|lodge|camp|camping|villa|oyo|booking)\b/i],
+  ['drinks', Wine, /\b(beer|beers|drinks?|bar|pub|wine|alcohol|liquor|whisky|rum|vodka|cocktails?)\b/i],
+  ['coffee', Coffee, /\b(chai|tea|coffee|cafe|café|starbucks)\b/i],
+  ['food', Utensils, /\b(lunch|dinner|breakfast|brunch|food|meal|meals|restaurant|dhaba|momos?|maggi|snacks?|pizza|burger|biryani|thali|zomato|swiggy|eat|eats|dessert|ice ?cream)\b/i],
+  ['groceries', ShoppingCart, /\b(grocery|groceries|supermarket|mart|water|fruits?|vegetables|blinkit|zepto|bigbasket)\b/i],
+  ['tickets', Ticket, /\b(tickets?|entry|entrance|permit|pass|guide|tour|trek|rafting|paragliding|museum|show|movie|park|activity|safari|boat|ferry|ropeway)\b/i],
+  ['shopping', ShoppingBag, /\b(shopping|clothes|jacket|jackets|boots|shoes|gear|souvenirs?|gifts?|market)\b/i],
+  ['health', Pill, /\b(medicine|medicines|pharmacy|chemist|doctor|hospital|first aid)\b/i],
+];
+
+export function categoryFor(title = '') {
+  for (const [tone, Icon, re] of CATEGORIES) if (re.test(title)) return { tone, Icon };
+  return { tone: 'other', Icon: ReceiptText };
+}
+
+export function CategoryTile({ title, size = 40 }) {
+  const { tone, Icon } = categoryFor(title);
+  return (
+    <span className={`tile t-${tone}`} style={{ width: size, height: size }} aria-hidden="true">
+      <Icon size={Math.round(size * 0.48)} strokeWidth={2} />
+    </span>
+  );
+}
+
+/* ---------- Feedback ---------- */
+
 export function Toast({ message }) {
   if (!message) return null;
-  return <div className="toast">{message}</div>;
+  const bad = /fail|couldn|can't|cannot|error|part of some/i.test(message);
+  return (
+    <div className={`toast ${bad ? 'bad' : ''}`} role="status">
+      {bad ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+      <span>{message}</span>
+    </div>
+  );
 }
 
 /** "Added by Asha · last edited by Ravi". Names are self-reported (no accounts), so it's a courtesy trail. */

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addEntry, updateEntry, deleteEntry } from '../api.js';
 import { parseAmount, toInput, formatMoney, expenseShares, validateExpense } from '../logic.js';
-import { Modal, Avatar, AuditLine } from './ui.jsx';
+import { Trash2, Check } from 'lucide-react';
+import { Modal, Avatar, AuditLine, CategoryTile, askConfirm } from './ui.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
@@ -77,7 +78,13 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   }
 
   async function remove() {
-    if (!confirm(`Delete "${entry.title}"? You can restore it from Recently deleted.`)) return;
+    const ok = await askConfirm({
+      title: 'Delete this expense?',
+      body: `"${entry.title}" will move to Recently deleted, where anyone in the trip can restore it.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     await deleteEntry(code, entry.id, me);
     flash('Expense deleted');
     onClose();
@@ -85,7 +92,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
 
   const footer = (
     <>
-      {isEdit && <button type="button" className="btn danger" onClick={remove}>Delete</button>}
+      {isEdit && <button type="button" className="btn danger" onClick={remove}><Trash2 size={16} /> Delete</button>}
       <span className="grow" />
       <button type="button" className="btn" onClick={onClose}>Cancel</button>
       <button type="submit" form="expense-form" className="btn primary" disabled={busy}>{isEdit ? 'Save' : 'Add'}</button>
@@ -95,28 +102,48 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   return (
     <Modal title={isEdit ? 'Edit expense' : 'Add expense'} onClose={onClose} footer={footer}>
       <form id="expense-form" onSubmit={save}>
-        <label className="field">
-          <span>What was it for?</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dinner, taxi, hotel…" maxLength={100} autoFocus={!isEdit} />
-        </label>
-        <div className="row">
-          <label className="field grow">
-            <span>Amount</span>
-            <div className="money-input">
-              {currency && <span className="prefix">{currency}</span>}
-              <input value={amountStr} onChange={(e) => setAmountStr(e.target.value)} inputMode="decimal" placeholder="0.00" />
-            </div>
-          </label>
-          <label className="field">
-            <span>Date</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
+        <div className="amount-hero">
+          <div className="money-input">
+            {currency && <span className="prefix">{currency.trim()}</span>}
+            <input
+              value={amountStr}
+              onChange={(e) => setAmountStr(e.target.value)}
+              inputMode="decimal"
+              placeholder="0"
+              aria-label="Amount"
+              autoFocus={!isEdit}
+            />
+          </div>
         </div>
         <label className="field">
+          <span>What was it for?</span>
+          <div className="input-with-tile">
+            <CategoryTile title={title} size={34} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dinner, taxi, hotel…" maxLength={100} />
+          </div>
+        </label>
+        <div className="field">
           <span>Paid by</span>
-          <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
-            {people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.id === me ? ' (you)' : ''}</option>)}
-          </select>
+          <div className="chip-row payer-chips" role="radiogroup" aria-label="Paid by">
+            {people.map((p) => (
+              <button
+                type="button"
+                key={p.id}
+                role="radio"
+                aria-checked={paidBy === p.id}
+                data-name={p.name}
+                className={`person-chip payer-chip ${paidBy === p.id ? 'active' : ''}`}
+                onClick={() => setPaidBy(p.id)}
+              >
+                <Avatar person={p} size={28} />
+                <span>{p.name}{p.id === me && <span className="you"> (you)</span>}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="field">
+          <span>Date</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
 
         <div className="field">
@@ -137,9 +164,9 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
             {allIncluded ? 'Select none' : 'Select all'}
           </button>
           {mode === 'exact' && amount > 0 && (
-            <span className={`small ${exactSum === amount ? 'pos' : 'neg'}`}>
+            <span className={`adds-up ${exactSum === amount ? 'pos' : 'neg'}`}>
               {exactSum === amount
-                ? 'Adds up ✓'
+                ? <><Check size={13} style={{ verticalAlign: -2 }} /> Adds up</>
                 : exactSum < amount
                   ? `${formatMoney(amount - exactSum, currency)} left`
                   : `${formatMoney(exactSum - amount, currency)} over`}

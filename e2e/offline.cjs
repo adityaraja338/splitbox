@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -8,7 +9,7 @@ const S = SHOTS;
   const br = await chromium.launch();
   // Create a trip online
   const ctxA = await br.newContext({ viewport: { width: 412, height: 900 } });
-  const a = await ctxA.newPage(); a.on('dialog', d => d.accept());
+  const a = await ctxA.newPage(); a.on('dialog', d => d.accept()); await autoConfirm(a);
   await a.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await a.fill('input[placeholder="Goa 2026"]', 'Offline test');
   await a.fill('input[aria-label="Your name"]', 'Asha');

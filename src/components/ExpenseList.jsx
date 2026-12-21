@@ -1,5 +1,6 @@
+import { ArrowRight, ReceiptText, Sparkles } from 'lucide-react';
 import { expenseShares, formatMoney } from '../logic.js';
-import { Avatar } from './ui.jsx';
+import { CategoryTile } from './ui.jsx';
 
 function dateLabel(d) {
   if (!d) return 'Undated';
@@ -16,9 +17,12 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
   if (!entries.length) {
     return (
       <div className="empty">
-        <div className="empty-icon">🧾</div>
-        <p>No expenses yet.</p>
-        {hasPeople ? <button className="btn primary" onClick={onAdd}>Add the first expense</button> : <p className="small">Add people above to get started.</p>}
+        <div className="empty-art"><ReceiptText size={38} /></div>
+        <h3>No expenses yet</h3>
+        <p>{hasPeople ? 'Add the first one: hotel, cab, that round of chai. Everyone sees it instantly.' : 'Add the people on this trip above to get started.'}</p>
+        {hasPeople && (
+          <button className="btn primary" onClick={onAdd}><Sparkles size={17} /> Add the first expense</button>
+        )}
       </div>
     );
   }
@@ -31,59 +35,69 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
     if (last && last.date === e.date) last.items.push(e);
     else groups.push({ date: e.date, items: [e] });
   }
-  const name = (id) => byId[id]?.name || 'Someone';
+  const name = (id) => (id === me ? 'You' : byId[id]?.name || 'Someone');
 
   return (
     <div className="expense-list">
-      {groups.map((g) => (
-        <section key={g.date || 'none'}>
-          <h4 className="date-head">{dateLabel(g.date)}</h4>
-          <ul className="list card flush">
-            {g.items.map((e) => {
-              if (e.type === 'payment') {
+      {groups.map((g) => {
+        const dayTotal = g.items.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0);
+        return (
+          <section key={g.date || 'none'}>
+            <div className="date-head">
+              <h4>{dateLabel(g.date)}</h4>
+              {dayTotal > 0 && <span className="day-total">{formatMoney(dayTotal, currency)}</span>}
+            </div>
+            <ul className="list card flush">
+              {g.items.map((e) => {
+                if (e.type === 'payment') {
+                  return (
+                    <li key={e.id} className="list-item clickable payment" onClick={() => onOpen(e)}>
+                      <span className="tile t-payment" style={{ width: 40, height: 40 }} aria-hidden="true">
+                        <ArrowRight size={19} />
+                      </span>
+                      <div className="grow">
+                        <div className="title-line ellipsis">
+                          <strong>{name(e.from)}</strong> paid <strong>{name(e.to)}</strong>
+                        </div>
+                        <div className="sub-line ellipsis">{e.note || 'Settle-up payment'}</div>
+                      </div>
+                      <div className="amount">{formatMoney(e.amount, currency)}</div>
+                    </li>
+                  );
+                }
+                const shares = expenseShares(e);
+                const n = Object.keys(shares).length;
+                let mine = null;
+                if (me) {
+                  const owed = shares[me] || 0;
+                  const paid = e.paidBy === me ? e.amount : 0;
+                  const net = paid - owed;
+                  if (net > 0) mine = <div className="impact pos">you lent {formatMoney(net, currency)}</div>;
+                  else if (net < 0) mine = <div className="impact neg">you owe {formatMoney(-net, currency)}</div>;
+                  else if (owed) mine = <div className="impact muted">your share {formatMoney(owed, currency)}</div>;
+                  else mine = <div className="impact muted">not involved</div>;
+                }
                 return (
-                  <li key={e.id} className="list-item clickable payment" onClick={() => onOpen(e)}>
-                    <span className="pay-icon">💸</span>
+                  <li key={e.id} className="list-item clickable expense-row" onClick={() => onOpen(e)}>
+                    <CategoryTile title={e.title} />
                     <div className="grow">
-                      <div><strong>{name(e.from)}</strong> paid <strong>{name(e.to)}</strong></div>
-                      {e.note && <div className="muted small">{e.note}</div>}
+                      <div className="title-line clamp-2" title={e.title}>{e.title}</div>
+                      <div className="sub-line">
+                        {name(e.paidBy)} paid · {n === activeCount ? 'everyone' : `${n} ${n === 1 ? 'person' : 'people'}`}
+                        {e.split?.mode !== 'equal' && ` · ${e.split?.mode === 'exact' ? 'exact amounts' : 'by shares'}`}
+                      </div>
                     </div>
-                    <div className="amount">{formatMoney(e.amount, currency)}</div>
+                    <div className="right">
+                      <div className="amount">{formatMoney(e.amount, currency)}</div>
+                      {mine}
+                    </div>
                   </li>
                 );
-              }
-              const shares = expenseShares(e);
-              const n = Object.keys(shares).length;
-              let mine = null;
-              if (me) {
-                const owed = shares[me] || 0;
-                const paid = e.paidBy === me ? e.amount : 0;
-                const net = paid - owed;
-                if (net > 0) mine = <span className="pos">you lent {formatMoney(net, currency)}</span>;
-                else if (net < 0) mine = <span className="neg">you owe {formatMoney(-net, currency)}</span>;
-                else if (owed) mine = <span className="muted">your share {formatMoney(owed, currency)}</span>;
-                else mine = <span className="muted">not involved</span>;
-              }
-              return (
-                <li key={e.id} className="list-item clickable" onClick={() => onOpen(e)}>
-                  <Avatar person={byId[e.paidBy] || { id: e.paidBy, name: '?' }} />
-                  <div className="grow">
-                    <div className="strong clamp-2" title={e.title}>{e.title}</div>
-                    <div className="muted small">
-                      {e.paidBy === me ? 'You' : name(e.paidBy)} paid · {n === activeCount ? 'everyone' : `${n} ${n === 1 ? 'person' : 'people'}`}
-                      {e.split?.mode !== 'equal' && ` · ${e.split?.mode === 'exact' ? 'exact amounts' : 'by shares'}`}
-                    </div>
-                  </div>
-                  <div className="right">
-                    <div className="amount">{formatMoney(e.amount, currency)}</div>
-                    {mine && <div className="small">{mine}</div>}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

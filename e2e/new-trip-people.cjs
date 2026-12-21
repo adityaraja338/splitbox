@@ -14,7 +14,7 @@ const S = SHOTS;
   await p.press('input[aria-label="Your name"]', 'Enter');      // jumps to next row
   await p.keyboard.type('Ravi'); await p.keyboard.press('Enter'); // adds new row
   await p.keyboard.type('Meera');
-  await p.click('text=+ Add person'); await p.keyboard.type('Temp');
+  await p.click('text=Add person'); await p.keyboard.type('Temp');
   await p.click('button[aria-label="Remove person 4"]');
   console.log('rows:', await p.$$eval('.people-rows input', els => els.map(e => e.value)));
   await p.screenshot({ path: S + 'h1-home.png', fullPage: true });

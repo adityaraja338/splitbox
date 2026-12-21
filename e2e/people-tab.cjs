@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -9,19 +10,19 @@ const S = SHOTS;
   const errs = [];
   for (const scheme of ['light', 'dark']) {
     const p = await (await br.newContext({ viewport: { width: scheme === "dark" ? 320 : 390, height: 844 }, colorScheme: scheme })).newPage();
-    p.on('dialog', (d) => d.accept()); p.on('pageerror', (e) => errs.push(e.message));
+    p.on('dialog', (d) => d.accept()); await autoConfirm(p); p.on('pageerror', (e) => errs.push(e.message));
     await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
     await p.fill('input[placeholder="Goa 2026"]', 'People tab test');
     await p.fill('input[aria-label="Your name"]', 'Aarav');
     await p.fill('input[aria-label="Person 2"]', 'Meera');
-    await p.click('text=+ Add person'); await p.keyboard.type('Kabir');
+    await p.click('text=Add person'); await p.keyboard.type('Kabir');
     await p.click('text=Create trip');
     await p.waitForSelector('text=Who are you?'); await p.click('.pick:has-text("Aarav")');
     const add = async (t, a, payer, exclude = []) => {
       await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
       await p.fill('input[placeholder="Dinner, taxi, hotel…"]', t);
       await p.fill('.money-input >> nth=0 >> input', a);
-      await p.selectOption('.modal select', { label: payer });
+      await p.click(payerChip(payer));
       for (const n of exclude) await p.uncheck(`.split-list li:has-text("${n}") input[type=checkbox]`);
       await p.click('.modal-foot >> text=Add');
       await p.waitForSelector(`.list-item:has-text("${t}")`);

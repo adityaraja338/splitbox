@@ -18,6 +18,9 @@ describe('amounts', () => {
   it('formats', () => {
     expect(formatMoney(123456, '₹')).toBe('₹1,234.56');
     expect(formatMoney(-5)).toBe('−0.05');
+    expect(formatMoney(10797000, '₹')).toBe('₹1,07,970'); // Indian grouping, no .00
+    expect(formatMoney(10797000, '$')).toBe('$107,970');
+    expect(formatMoney(120000, '₹', { decimals: true })).toBe('₹1,200.00');
   });
 });
 

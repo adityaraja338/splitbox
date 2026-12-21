@@ -1,3 +1,4 @@
+const { autoConfirm, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 // Phone back (history back) closes an open form instead of leaving the trip.
 const { chromium } = require('playwright');
@@ -5,7 +6,7 @@ const { chromium } = require('playwright');
   const br = await chromium.launch();
   const errs = [];
   const p = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-  p.on('dialog', (d) => d.accept()); p.on('pageerror', (e) => errs.push(e.message));
+  p.on('dialog', (d) => d.accept()); await autoConfirm(p); p.on('pageerror', (e) => errs.push(e.message));
   const fail = (m) => { throw new Error(m); };
   await p.goto(process.env.E2E_BASE || 'http://127.0.0.1:5173');
   await p.fill('input[placeholder="Goa 2026"]', 'Back button test');

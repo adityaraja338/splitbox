@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { addEntry, updateEntry, deleteEntry } from '../api.js';
 import { parseAmount, toInput } from '../logic.js';
-import { Modal, AuditLine } from './ui.jsx';
+import { ArrowDown, Trash2 } from 'lucide-react';
+import { Modal, AuditLine, Avatar, askConfirm } from './ui.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
@@ -36,7 +37,13 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
   }
 
   async function remove() {
-    if (!confirm('Delete this payment? You can restore it from Recently deleted.')) return;
+    const ok = await askConfirm({
+      title: 'Delete this payment?',
+      body: 'It will move to Recently deleted, where anyone in the trip can restore it.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
+    if (!ok) return;
     await deleteEntry(code, entry.id, me);
     flash('Payment deleted');
     onClose();
@@ -44,7 +51,7 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
 
   const footer = (
     <>
-      {isEdit && <button type="button" className="btn danger" onClick={remove}>Delete</button>}
+      {isEdit && <button type="button" className="btn danger" onClick={remove}><Trash2 size={16} /> Delete</button>}
       <span className="grow" />
       <button type="button" className="btn" onClick={onClose}>Cancel</button>
       <button type="submit" form="payment-form" className="btn primary" disabled={busy}>{isEdit ? 'Save' : 'Record payment'}</button>
@@ -54,42 +61,56 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
   return (
     <Modal title={isEdit ? 'Edit payment' : 'Record a payment'} onClose={onClose} footer={footer}>
       <form id="payment-form" onSubmit={save}>
-        <p className="muted small">Use this when someone pays back money they owe (cash, UPI, bank transfer…).</p>
-        <div className="row">
-          <label className="field grow">
+        <div className="amount-hero">
+          <div className="money-input">
+            {currency && <span className="prefix">{currency.trim()}</span>}
+            <input value={amountStr} onChange={(e) => setAmountStr(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Amount" />
+          </div>
+        </div>
+        <div className="pay-route">
+          <div className="field">
             <span>From</span>
-            <select value={from} onChange={(e) => setFrom(e.target.value)}>
-              {people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.id === me ? ' (you)' : ''}</option>)}
-            </select>
-          </label>
-          <span className="arrow">→</span>
-          <label className="field grow">
+            <PersonChips people={people} me={me} value={from} onChange={setFrom} label="From" kind="from" />
+          </div>
+          <div className="route-arrow" aria-hidden="true"><ArrowDown size={18} /></div>
+          <div className="field">
             <span>To</span>
-            <select value={to} onChange={(e) => setTo(e.target.value)}>
-              {people.map((p) => <option key={p.id} value={p.id}>{p.name}{p.id === me ? ' (you)' : ''}</option>)}
-            </select>
-          </label>
+            <PersonChips people={people} me={me} value={to} onChange={setTo} label="To" kind="to" />
+          </div>
         </div>
-        <div className="row">
-          <label className="field grow">
-            <span>Amount</span>
-            <div className="money-input">
-              {currency && <span className="prefix">{currency}</span>}
-              <input value={amountStr} onChange={(e) => setAmountStr(e.target.value)} inputMode="decimal" placeholder="0.00" />
-            </div>
-          </label>
-          <label className="field">
-            <span>Date</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-        </div>
+        <label className="field">
+          <span>Date</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
         <label className="field">
           <span>Note <span className="muted small">(optional)</span></span>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="via UPI" maxLength={100} />
         </label>
         {error && <p className="error">{error}</p>}
+        <p className="muted small">Use this when someone pays back money they owe (cash, UPI, bank transfer…).</p>
         {isEdit && <AuditLine entry={entry} people={allPeople || people} />}
       </form>
     </Modal>
+  );
+}
+
+function PersonChips({ people, me, value, onChange, label, kind }) {
+  return (
+    <div className="chip-row" role="radiogroup" aria-label={label}>
+      {people.map((p) => (
+        <button
+          type="button"
+          key={p.id}
+          role="radio"
+          aria-checked={value === p.id}
+          data-name={p.name}
+          className={`person-chip ${kind}-chip ${value === p.id ? 'active' : ''}`}
+          onClick={() => onChange(p.id)}
+        >
+          <Avatar person={p} size={28} />
+          <span>{p.name}{p.id === me && <span className="you"> (you)</span>}</span>
+        </button>
+      ))}
+    </div>
   );
 }

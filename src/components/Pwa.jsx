@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { X, Sparkles } from 'lucide-react';
 
 const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -55,9 +56,10 @@ export function UpdateBanner() {
   if (!available) return null;
   return (
     <div className="update-banner" role="status">
+      <Sparkles size={17} style={{ color: 'var(--brand)', flex: 'none' }} />
       <span>A new version of Splitbox is available.</span>
       <button className="btn small-btn primary" onClick={() => location.reload()}>Update</button>
-      <button className="icon-btn" aria-label="Later" onClick={() => setAvailable(false)}>✕</button>
+      <button className="icon-btn" aria-label="Later" onClick={() => setAvailable(false)}><X size={18} /></button>
     </div>
   );
 }
@@ -114,7 +116,7 @@ export function InstallCard() {
         )}
       </div>
       {!showIosSteps && <button className="btn small-btn primary" onClick={install}>Install</button>}
-      <button className="icon-btn" aria-label="Dismiss" onClick={dismiss}>✕</button>
+      <button className="icon-btn" aria-label="Dismiss" onClick={dismiss}><X size={18} /></button>
     </div>
   );
 }

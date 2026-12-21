@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { watchTrip, watchEntries } from '../api.js';
-import { computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople } from '../logic.js';
+import { ChevronLeft, ChevronDown, UserPlus, ReceiptText, ArrowLeftRight, Users, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
+import { computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
 import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
-import { Avatar, Toast, setTripPeople } from './ui.jsx';
+import { Avatar, AvatarStack, Toast, setTripPeople } from './ui.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
 import ExpenseList from './ExpenseList.jsx';
@@ -14,10 +15,22 @@ import People from './People.jsx';
 import Deleted from './Deleted.jsx';
 
 const TABS = [
-  ['expenses', 'Expenses'],
-  ['balances', 'Balances'],
-  ['people', 'People'],
+  ['expenses', 'Expenses', ReceiptText],
+  ['balances', 'Balances', ArrowLeftRight],
+  ['people', 'People', Users],
 ];
+
+/** Adds .scrolled to the app bar once the page moves, for a hairline under it. */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return scrolled;
+}
 
 export default function Trip({ code }) {
   const [trip, setTrip] = useState(undefined); // undefined = loading, null = not found
@@ -30,6 +43,7 @@ export default function Trip({ code }) {
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'deleted', entry?, preset?}
   const [toast, setToast] = useState('');
+  const scrolled = useScrolled();
 
   const flash = useCallback((msg) => {
     setToast(msg);
@@ -114,8 +128,9 @@ export default function Trip({ code }) {
   if (error) {
     return (
       <div className="page narrow">
-        <div className="card">
-          <h2>Something went wrong</h2>
+        <div className="empty">
+          <div className="empty-art"><CloudOff size={36} /></div>
+          <h3>Something went wrong</h3>
           <p className="error">{error}</p>
           <button className="btn" onClick={() => navigate('/')}>Go home</button>
         </div>
@@ -125,15 +140,22 @@ export default function Trip({ code }) {
   if (trip === undefined) {
     return (
       <div className="page narrow">
-        <div className="spinner" aria-label="Loading" />
-        {(slow || offline) && (
-          <div className="card center">
-            <h2>Can't reach the server</h2>
-            <p className="muted">
+        {(slow || offline) ? (
+          <div className="empty">
+            <div className="empty-art"><WifiOff size={36} /></div>
+            <h3>Can't reach the server</h3>
+            <p>
               Still trying to load trip <span className="mono">{code}</span>. Check your internet connection. If you're on
               mobile data, try Wi-Fi (or the other way round).
             </p>
-            <button className="btn primary top-gap" onClick={() => location.reload()}>Try again</button>
+            <button className="btn primary" onClick={() => location.reload()}>Try again</button>
+          </div>
+        ) : (
+          <div aria-label="Loading" role="status">
+            <div className="skeleton skel-hero" />
+            <div className="skeleton skel-row" />
+            <div className="skeleton skel-row" />
+            <div className="skeleton skel-row" />
           </div>
         )}
       </div>
@@ -142,9 +164,10 @@ export default function Trip({ code }) {
   if (trip === null) {
     return (
       <div className="page narrow">
-        <div className="card">
-          <h2>Trip not found</h2>
-          <p className="muted">No trip exists with code <span className="mono">{code}</span>. Check the link and try again.</p>
+        <div className="empty">
+          <div className="empty-art"><ReceiptText size={36} /></div>
+          <h3>Trip not found</h3>
+          <p>No trip exists with code <span className="mono">{code}</span>. Check the link and try again.</p>
           <button className="btn" onClick={() => navigate('/')}>Go home</button>
         </div>
       </div>
@@ -154,50 +177,84 @@ export default function Trip({ code }) {
   const cur = trip.currency ?? '';
   const myBal = meValid ? stats.balances[meValid] || 0 : 0;
 
+  const settled = isSettled(myBal);
+  const switchTab = (id) => {
+    setTab(id);
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <div className="page">
+      <header className={`appbar ${scrolled ? 'scrolled' : ''}`}>
+        <button className="icon-btn back" onClick={() => navigate('/')} aria-label="All trips" title="All trips">
+          <ChevronLeft size={24} />
+        </button>
+        <div className="appbar-title">
+          <h1>{trip.name}</h1>
+          <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'}</p>
+        </div>
+        <button className="btn soft pill invite-btn code-chip" onClick={share} title="Share this trip">
+          <UserPlus size={17} /> Invite
+        </button>
+      </header>
+
       {offline && (
         <div className="offline-banner" role="status">
-          Offline: showing saved data. Changes you make will sync when you're back online.
+          <WifiOff size={16} /> Offline: showing saved data. Changes you make will sync when you're back online.
         </div>
       )}
-      <header className="trip-head">
-        <button className="link-btn back" onClick={() => navigate('/')}>← Trips</button>
-        <div className="trip-title">
-          <h1>{trip.name}</h1>
-          <button className="code-chip mono" onClick={share} title="Share this trip">{code} · Share</button>
-        </div>
-        <div className="summary">
+
+      <section className="hero-card">
+        <div className="hero-top">
           <div>
-            <div className="muted small">Total spent</div>
-            <div className="big">{formatMoney(total, cur)}</div>
+            <div className="hero-label">Total trip spend</div>
+            <div className="hero-total">{formatMoney(total, cur)}</div>
           </div>
-          <button className="me-chip" onClick={() => setPicking(true)}>
+          <AvatarStack people={people} max={4} size={30} />
+        </div>
+        <div className="hero-main">
+          {meValid ? (
+            settled ? (
+              <>
+                <div className="hero-label hero-status"><span className="dot" /> Your balance</div>
+                <div className="hero-amount settled"><CheckCircle2 size={30} /> All settled</div>
+              </>
+            ) : (
+              <>
+                <div className={`hero-label hero-status ${myBal < 0 ? 'owe' : ''}`}>
+                  <span className="dot" /> {myBal > 0 ? 'You get back' : 'You owe'}
+                </div>
+                <div className="hero-amount">{formatMoney(Math.abs(myBal), cur)}</div>
+              </>
+            )
+          ) : (
+            <>
+              <div className="hero-label">Welcome aboard</div>
+              <div className="hero-amount settled">Who are you?</div>
+            </>
+          )}
+        </div>
+        <div className="hero-actions">
+          <button className="hero-chip me-chip" onClick={() => setPicking(true)}>
             {meValid ? (
               <>
                 <Avatar person={byId[meValid]} size={28} />
-                <span>
-                  <span className="small muted">You are {byId[meValid].name}</span>
-                  <span className={`strong ${myBal > 0 ? 'pos' : myBal < 0 ? 'neg' : ''}`}>
-                    {myBal > 0 ? `overall you get back ${formatMoney(myBal, cur)}` : myBal < 0 ? `overall you owe ${formatMoney(-myBal, cur)}` : 'all settled'}
-                  </span>
-                </span>
+                <span>You are {byId[meValid].name}</span>
+                <ChevronDown size={16} />
               </>
             ) : (
-              <span>Who are you?</span>
+              <span style={{ paddingLeft: 8 }}>Choose who you are</span>
             )}
           </button>
-        </div>
-        <nav className="tabs" role="tablist">
-          {TABS.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
-              {label}
+          {meValid && !settled && tab !== 'balances' && (
+            <button className="hero-chip solid" onClick={() => switchTab('balances')}>
+              Settle up <ArrowRight size={16} />
             </button>
-          ))}
-        </nav>
-      </header>
+          )}
+        </div>
+      </section>
 
-      <main>
+      <main className="tab-panel" key={tab}>
         {tab === 'expenses' && (
           <PeopleStrip people={people} me={meValid} balances={stats.balances} code={code} currency={cur} flash={flash} />
         )}
@@ -214,7 +271,7 @@ export default function Trip({ code }) {
           />
         )}
         {tab === 'expenses' && deleted.length > 0 && (
-          <p className="center top-gap">
+          <p className="center deleted-link">
             <button className="link-btn small" onClick={() => setEditing({ kind: 'deleted' })}>
               Recently deleted ({deleted.length})
             </button>
@@ -241,8 +298,19 @@ export default function Trip({ code }) {
       </main>
 
       {tab === 'expenses' && people.length > 0 && entries.length > 0 && (
-        <button className="fab" onClick={() => setEditing({ kind: 'expense' })} aria-label="Add expense">＋ Add expense</button>
+        <button className="fab" onClick={() => setEditing({ kind: 'expense' })} aria-label="Add expense">
+          <Plus size={22} strokeWidth={2.5} /> Add expense
+        </button>
       )}
+
+      <nav className="tabs" role="tablist" aria-label="Trip sections">
+        {TABS.map(([id, label, Icon]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => switchTab(id)}>
+            <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
 
       {picking && (
         <WhoAreYou
