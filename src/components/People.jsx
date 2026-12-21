@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { addPerson, renamePerson, removePerson, restorePerson, updateTrip } from '../api.js';
 import { isPersonUsed, formatMoney } from '../logic.js';
-import { Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
+import { Pencil, Trash2, UserPlus, Copy, RotateCcw, Wallet } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 
-export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe }) {
+export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe, upi }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -159,6 +159,32 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
         )}
         <button className="link-btn top-gap" onClick={onPickMe}>{me ? 'Change who you are' : 'Choose who you are'}</button>
       </section>
+
+      {upi && (
+        <section className="card upi-card">
+          <div className="summary-head">
+            <h2>UPI IDs</h2>
+            <Wallet size={18} className="muted" />
+          </div>
+          <p className="muted small" style={{ marginTop: 0 }}>
+            Add a UPI ID and everyone who owes that person gets a <strong>Pay</strong> button that opens their UPI app with the amount filled in.
+          </p>
+          <ul className="list">
+            {people.map((p) => (
+              <li key={p.id} className="list-item upi-row">
+                <Avatar person={p} size={32} />
+                <span className="grow">
+                  <span className="strong ellipsis block">{p.name}{p.id === me && <span className="muted small"> (you)</span>}</span>
+                  <span className={`small ellipsis block ${p.upi ? 'text-2' : 'muted'}`}>{p.upi || 'No UPI ID yet'}</span>
+                </span>
+                <button className="btn small-btn soft" onClick={() => upi.onEditUpi(p)} aria-label={`${p.upi ? 'Edit' : 'Add'} UPI ID for ${p.name}`}>
+                  {p.upi ? 'Edit' : 'Add'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card">
         <h2>Trip settings</h2>

@@ -188,6 +188,7 @@ export function tripPeople(trip) {
     id: p.id,
     name: meta[p.id]?.name || p.name,
     removed: Boolean(meta[p.id]?.removed),
+    ...(meta[p.id]?.upi ? { upi: meta[p.id].upi } : {}),
   }));
 }
 
@@ -249,4 +250,54 @@ export function pairwiseDebts(entries) {
     }
   }
   return out.filter((s) => !isSettled(s.amount)).sort((x, y) => y.amount - x.amount);
+}
+
+/* ---------- UPI (Splitbox never moves money: it only builds standard UPI links) ---------- */
+
+// name@bank style IDs: letters, digits, dot, dash, underscore before the @, a bank handle after it
+export const UPI_ID_RE = /^[a-z0-9._-]{2,256}@[a-z][a-z0-9.-]{1,63}$/;
+
+export function normalizeUpiId(s) {
+  return String(s ?? '').trim().toLowerCase().replace(/\s+/g, '');
+}
+
+export function isValidUpiId(s) {
+  return UPI_ID_RE.test(normalizeUpiId(s));
+}
+
+/** UPI amounts are rupees with two decimals: 290200 → "2902.00". */
+export const upiAmount = (minor) => (minor / 100).toFixed(2);
+
+// encodeURIComponent, not URLSearchParams: some UPI apps show "+" literally instead of a space
+const q = (params) => Object.entries(params)
+  .filter(([, v]) => v !== undefined && v !== null && v !== '')
+  .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+  .join('&');
+
+/** The upi://pay deep link every UPI app (GPay, PhonePe, Paytm, BHIM…) understands. */
+export function upiLink({ vpa, name, amount, note }) {
+  return `upi://pay?${q({ pa: normalizeUpiId(vpa), pn: name, am: upiAmount(amount), cu: 'INR', tn: note?.slice(0, 50) })}`;
+}
+
+/** A normal https link to Splitbox's /pay page, safe to send on WhatsApp (upi:// links aren't clickable there). */
+export function payPageLink(origin, { vpa, name, amount, note, code }) {
+  return `${origin}/pay?${q({ pa: normalizeUpiId(vpa), pn: name, am: upiAmount(amount), tn: note?.slice(0, 50), t: code })}`;
+}
+
+/** Read and validate /pay?… parameters. Returns null if the link is broken. */
+export function parsePayParams(search) {
+  const p = new URLSearchParams(search);
+  const vpa = normalizeUpiId(p.get('pa'));
+  const am = p.get('am') || '';
+  if (!isValidUpiId(vpa) || !/^\d{1,7}(\.\d{1,2})?$/.test(am)) return null;
+  const amount = Math.round(Number(am) * 100);
+  if (!(amount > 0)) return null;
+  const code = (p.get('t') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+  return {
+    vpa,
+    name: (p.get('pn') || '').slice(0, 60),
+    amount,
+    note: (p.get('tn') || '').slice(0, 50),
+    code: code || null,
+  };
 }

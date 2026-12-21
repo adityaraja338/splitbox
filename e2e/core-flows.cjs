@@ -99,7 +99,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   // People: add Dave, try removing Bob (should be blocked), remove Dave
   await a.click('.tabs >> text=People');
   await a.fill('input[placeholder="Add a person"]', 'Dave');
-  await a.click('text=Add >> nth=-1');
+  await a.click('.add-person-row button');
   await a.waitForSelector('.cost-row:has-text("Dave")');
   await a.click('.people-grid >> text=Edit');
   await a.click('button[aria-label="Remove Bob"]');

@@ -13,6 +13,7 @@ import PaymentForm from './PaymentForm.jsx';
 import Balances from './Balances.jsx';
 import People from './People.jsx';
 import Deleted from './Deleted.jsx';
+import { PaySheet, UpiIdSheet, requestPayment, isRupee } from './Upi.jsx';
 
 const TABS = [
   ['expenses', 'Expenses', ReceiptText],
@@ -178,6 +179,21 @@ export default function Trip({ code }) {
   const myBal = meValid ? stats.balances[meValid] || 0 : 0;
 
   const settled = isSettled(myBal);
+  // UPI pay/request links only make sense for rupee trips
+  const upiProps = isRupee(cur)
+    ? {
+        onPay: (s) => setEditing({ kind: 'pay', s }),
+        onEditUpi: (person) => setEditing({ kind: 'upi', person }),
+        onRequest: (s) => {
+          if (!byId[meValid]?.upi) {
+            flash('Add your UPI ID first so they can pay you');
+            setEditing({ kind: 'upi', person: byId[meValid] });
+            return;
+          }
+          requestPayment({ s, byId, me: meValid, tripName: trip.name, code, flash });
+        },
+      }
+    : null;
   const switchTab = (id) => {
     setTab(id);
     window.scrollTo({ top: 0 });
@@ -290,10 +306,11 @@ export default function Trip({ code }) {
             flash={flash}
             onRecord={(preset) => setEditing({ kind: 'payment', preset })}
             onPickMe={() => setPicking(true)}
+            upi={upiProps}
           />
         )}
         {tab === 'people' && (
-          <People trip={trip} code={code} people={people} allPeople={allPeople} entries={entries} me={meValid} stats={stats} flash={flash} onPickMe={() => setPicking(true)} />
+          <People trip={trip} code={code} people={people} allPeople={allPeople} entries={entries} me={meValid} stats={stats} flash={flash} onPickMe={() => setPicking(true)} upi={upiProps} />
         )}
       </main>
 
@@ -346,6 +363,12 @@ export default function Trip({ code }) {
           onClose={() => setEditing(null)}
           flash={flash}
         />
+      )}
+      {editing?.kind === 'pay' && (
+        <PaySheet s={editing.s} byId={byId} me={meValid} tripName={trip.name} code={code} onClose={() => setEditing(null)} flash={flash} />
+      )}
+      {editing?.kind === 'upi' && (
+        <UpiIdSheet person={editing.person} me={meValid} code={code} onClose={() => setEditing(null)} flash={flash} />
       )}
       {editing?.kind === 'deleted' && (
         <Deleted

@@ -177,3 +177,36 @@ describe('rounding dust', () => {
     expect(Object.values(computeBalances(people, reader).balances)).toEqual([0, 0, 0]);
   });
 });
+
+import { isValidUpiId, normalizeUpiId, upiLink, payPageLink, parsePayParams } from './logic.js';
+describe('UPI links', () => {
+  it('validates UPI IDs', () => {
+    expect(isValidUpiId('kabir.s@okaxis')).toBe(true);
+    expect(isValidUpiId(' Kabir@YBL ')).toBe(true);
+    expect(normalizeUpiId(' Kabir@YBL ')).toBe('kabir@ybl');
+    expect(isValidUpiId('9876543210@paytm')).toBe(true);
+    expect(isValidUpiId('kabir')).toBe(false);
+    expect(isValidUpiId('a@b')).toBe(false);
+    expect(isValidUpiId('kabir@ok axis')).toBe(true); // spaces removed
+    expect(isValidUpiId('<script>@x')).toBe(false);
+  });
+  it('builds the upi:// deep link with rupees and a %20-encoded note', () => {
+    expect(upiLink({ vpa: 'Kabir@okaxis', name: 'Kabir S', amount: 290210, note: 'Splitbox · Sikkim trip' }))
+      .toBe('upi://pay?pa=kabir%40okaxis&pn=Kabir%20S&am=2902.10&cu=INR&tn=Splitbox%20%C2%B7%20Sikkim%20trip');
+  });
+  it('round-trips through the /pay page link', () => {
+    const url = payPageLink('https://splitbox.web.app', { vpa: 'kabir@okaxis', name: 'Kabir', amount: 290200, note: 'Splitbox', code: 'abcd234567' });
+    expect(url).toBe('https://splitbox.web.app/pay?pa=kabir%40okaxis&pn=Kabir&am=2902.00&tn=Splitbox&t=abcd234567');
+    expect(parsePayParams(url.split('?')[1])).toEqual({ vpa: 'kabir@okaxis', name: 'Kabir', amount: 290200, note: 'Splitbox', code: 'ABCD234567' });
+  });
+  it('rejects broken or tampered links', () => {
+    expect(parsePayParams('pa=not-an-id&am=10')).toBeNull();
+    expect(parsePayParams('pa=a1@okaxis&am=-5')).toBeNull();
+    expect(parsePayParams('pa=a1@okaxis&am=1e9')).toBeNull();
+    expect(parsePayParams('pa=a1@okaxis&am=0')).toBeNull();
+  });
+  it('people carry their UPI ID from personMeta', () => {
+    const t = { people: [{ id: 'a', name: 'Asha' }, { id: 'b', name: 'Ravi' }], personMeta: { a: { upi: 'asha@ybl' } } };
+    expect(tripPeople(t).map((p) => p.upi || '')).toEqual(['asha@ybl', '']);
+  });
+});

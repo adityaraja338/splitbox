@@ -12,6 +12,7 @@ const SUITE = [
   'quick-edit.cjs', // edits right after adding / while offline still sync
   'back-button.cjs', // phone back closes add/edit forms instead of leaving the trip
   'big-group.cjs', // 12-person trip: per-person list, show all, simplify hint
+  'upi.cjs', // UPI ID, Pay sheet (upi:// link + QR), request link → /pay page, rupee trips only
   'offline.cjs', // "Can't reach the server" state, offline banner, recovery
   'responsive.cjs', // no horizontal overflow at 320/390/768/1280 on every screen
 ];

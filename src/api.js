@@ -3,7 +3,7 @@ import {
   onSnapshot, runTransaction, serverTimestamp, deleteField, query, orderBy,
 } from 'firebase/firestore';
 import { db, ensureUser, currentUid } from './firebase.js';
-import { generateCode, newId, tripPeople } from './logic.js';
+import { generateCode, newId, tripPeople, normalizeUpiId, isValidUpiId } from './logic.js';
 
 const tripRef = (code) => doc(db, 'trips', code);
 const entriesRef = (code) => collection(db, 'trips', code, 'entries');
@@ -97,6 +97,14 @@ export async function renamePerson(code, id, name) {
 export async function removePerson(code, id) {
   await ensureUser();
   return updateDoc(tripRef(code), { [`personMeta.${id}.removed`]: true });
+}
+
+/** A person's UPI ID (for one-tap pay links). Empty removes it. Stored in personMeta like renames. */
+export async function setPersonUpi(code, id, upi) {
+  await ensureUser();
+  const v = normalizeUpiId(upi);
+  if (v && !isValidUpiId(v)) throw new Error("That doesn't look like a UPI ID (it should look like name@bank)");
+  return updateDoc(tripRef(code), { [`personMeta.${id}.upi`]: v || deleteField() });
 }
 
 export async function restorePerson(code, id) {

@@ -442,7 +442,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 /* ---------- Bottom sheets / dialogs ---------- */
 .modal-backdrop {
   position: fixed; inset: 0; background: rgba(8, 12, 18, 0.5); display: flex; align-items: center; justify-content: center;
-  z-index: 50; padding: 16px; animation: fade-in 0.2s ease both;
+  z-index: 50; padding: 16px; animation: backdrop-in 0.2s ease both;
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
 }
 .modal {
@@ -640,6 +640,8 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes fade-in { from { opacity: 0; } }
+/* fade only the dimming, never the sheet itself */
+@keyframes backdrop-in { from { background-color: rgba(8, 12, 18, 0); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
@@ -695,3 +697,31 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 @media (display-mode: standalone) {
   .page.narrow { padding-top: calc(16px + env(safe-area-inset-top)); }
 }
+
+/* ---------- UPI ---------- */
+.pay-panel { text-align: center; }
+.pay-amount { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.pay-to { color: var(--text-2); display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px 0 18px; }
+.upi-id {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-family: var(--mono); font-size: 0.84rem; font-weight: 600;
+  color: var(--text); background: var(--chip); border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.upi-id svg { color: var(--muted); flex: none; }
+.upi-open { min-height: 52px; font-size: 1rem; text-decoration: none; }
+.qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
+.upi-qr { display: grid; place-items: center; background: #fff; border-radius: 16px; padding: 10px; box-sizing: content-box; border: 1px solid var(--hairline); }
+.upi-qr img { display: block; width: 100%; height: 100%; }
+.pay-fine { display: flex; gap: 7px; align-items: flex-start; justify-content: center; text-align: left; color: var(--muted); font-size: 0.78rem; margin: 18px 0 0; }
+.pay-fine svg { flex: none; margin-top: 1px; color: var(--pos); }
+.pay-sheet .confirm-pay { padding-top: 4px; }
+.upi-intro { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.upi-intro .badge-icon { width: 42px; height: 42px; border-radius: 13px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; flex: none; }
+.upi-intro p { margin: 0; }
+.pay-page { padding-top: 20px; }
+.pay-brand { display: flex; justify-content: center; padding: 10px 0 18px; }
+.pay-card { padding: 24px 20px; }
+.pay-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; margin-bottom: 4px; }
+.pay-head h1 { font-size: 1.3rem; margin: 10px 0 0; }
+.pay-head p { margin: 0; }
+.upi-hint { margin: 10px 0 2px; }

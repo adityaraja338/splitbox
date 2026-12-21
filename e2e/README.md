@@ -41,6 +41,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `deleted.cjs` | Delete moves an entry to Recently deleted (synced to others), Restore brings it back, a removed person blocks restoring until restored from People → Removed, re-adding a removed name brings the same person back, "Added by / last edited by" line |
 | `quick-edit.cjs` | Editing an expense right after adding it, and adding + editing while offline, both sync once the server is reachable |
 | `back-button.cjs` | Phone back closes Add/Edit expense (and other dialogs) instead of leaving the trip; no stray history entries |
+| `upi.cjs` | UPI ID entry (bad IDs rejected), Pay sheet with the exact `upi://` link + QR, request link → `/pay` page, broken links rejected, no UPI on non-rupee trips |
 | `big-group.cjs` | 12 people: collapsible per-person rows, "Show all", the Simplify hint |
 | `offline.cjs` | Unreachable server shows "Can't reach the server" (not "Trip not found"), offline banner, recovery |
 | `responsive.cjs` | No sideways overflow on any screen or dialog at 320, 390, 768 and 1280px |

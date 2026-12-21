@@ -8,7 +8,7 @@ import MySummary from './MySummary.jsx';
 
 const PREVIEW = 5; // rows shown in "Everyone" before "Show all"
 
-export default function Balances({ people, byId, stats, settlements, simplify, me, currency, code, flash, onRecord, onPickMe }) {
+export default function Balances({ people, byId, stats, settlements, simplify, me, currency, code, flash, onRecord, onPickMe, upi }) {
   const [busyKey, setBusyKey] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(null); // expanded person id in "Per person"
@@ -59,6 +59,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
           flash={flash}
           onPickMe={onPickMe}
           onEdit={onRecord}
+          upi={upi}
         />
 
         <section className="card">
