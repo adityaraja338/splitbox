@@ -49,9 +49,15 @@ export function formatMoney(cents, currency = '') {
 /**
  * Distribute `total` across `weights` ({id: weight>0}) proportionally,
  * using largest-remainder so the parts always sum exactly to total.
+ *
+ * Ids are sorted first so the result never depends on the order of the keys: the real Firestore
+ * returns maps sorted by key, while the phone that wrote an expense still has it in insertion
+ * order. Without this, phones could disagree on who gets the leftover paisa, and a "Mark paid"
+ * recorded on one phone left a few paise "owed" on the others. Sorted order is what most phones
+ * already saw, so existing trips keep their numbers.
  */
 export function distribute(total, weights) {
-  const ids = Object.keys(weights).filter((id) => weights[id] > 0);
+  const ids = Object.keys(weights).filter((id) => weights[id] > 0).sort();
   const sum = ids.reduce((a, id) => a + weights[id], 0);
   const out = {};
   if (!ids.length || sum <= 0) return out;
@@ -63,7 +69,7 @@ export function distribute(total, weights) {
     assigned += base;
     return { id, rem: exact - base };
   });
-  // Stable tie-break by original order
+  // Ties go to the earlier id (stable sort over sorted ids)
   rems.sort((a, b) => b.rem - a.rem);
   for (let i = 0; i < total - assigned; i++) out[rems[i % rems.length].id] += 1;
   return out;
@@ -135,6 +141,14 @@ export function computeBalances(people, entries) {
   return { balances: bal, paid, spent };
 }
 
+/**
+ * Debts smaller than one whole unit (₹1, $1, …) are rounding dust: a UPI payment rounded to the
+ * rupee, or old payments recorded before splits were order-independent. They're treated as settled
+ * so nobody is asked to pay ₹0.07.
+ */
+export const DUST = 100;
+export const isSettled = (amount) => Math.abs(amount) < DUST;
+
 /** Greedy minimal-ish settlement: repeatedly match the largest debtor with the largest creditor. */
 export function suggestSettlements(balances) {
   const debtors = [];
@@ -156,7 +170,7 @@ export function suggestSettlements(balances) {
     if (!d.amt) debtors.shift();
     if (!c.amt) creditors.shift();
   }
-  return out;
+  return out.filter((s) => !isSettled(s.amount));
 }
 
 /**
@@ -229,5 +243,5 @@ export function pairwiseDebts(entries) {
       else if (net < 0) out.push({ from: b, to: a, amount: -net });
     }
   }
-  return out.sort((x, y) => y.amount - x.amount);
+  return out.filter((s) => !isSettled(s.amount)).sort((x, y) => y.amount - x.amount);
 }

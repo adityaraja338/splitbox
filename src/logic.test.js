@@ -126,3 +126,51 @@ describe('tripPeople', () => {
     expect(tripPeople(undefined)).toEqual([]);
   });
 });
+
+describe('same result on every phone', () => {
+  // Firestore can hand a map back in a different key order than the phone that wrote it
+  // (the real server sorts keys). Shares must not depend on that order, or a "Mark paid"
+  // recorded on one phone leaves a few paise behind on the others.
+  it('equal split ignores the order people are stored in', () => {
+    const asWritten = { amount: 100000, split: { mode: 'equal', parts: { f3: 1, a1: 1, c9: 1 } } };
+    const asReturned = { amount: 100000, split: { mode: 'equal', parts: { a1: 1, c9: 1, f3: 1 } } };
+    expect(expenseShares(asWritten)).toEqual(expenseShares(asReturned));
+  });
+  it('shares split ignores the order too', () => {
+    const x = { amount: 100001, split: { mode: 'shares', parts: { z: 2, b: 1, m: 1 } } };
+    const y = { amount: 100001, split: { mode: 'shares', parts: { m: 1, z: 2, b: 1 } } };
+    expect(expenseShares(x)).toEqual(expenseShares(y));
+  });
+});
+
+import { isSettled, DUST } from './logic.js';
+describe('rounding dust', () => {
+  it('drops settle-up lines under one whole unit', () => {
+    // Prabhat owes Raja a lot, plus a few paise of leftovers to three others (the bug report)
+    const s = suggestSettlements({ prabhat: -(107970 + 14 + 7 + 4), raja: 107970, me: 14, sweety: 7, tushar: 4 });
+    expect(s).toEqual([{ from: 'prabhat', to: 'raja', amount: 107970 }]);
+  });
+  it('keeps exactly one unit and above', () => {
+    expect(suggestSettlements({ a: -DUST, b: DUST })).toEqual([{ from: 'a', to: 'b', amount: DUST }]);
+    expect(isSettled(99)).toBe(true);
+    expect(isSettled(-99)).toBe(true);
+    expect(isSettled(100)).toBe(false);
+  });
+  it('direct debts drop dust too', () => {
+    const entries = [
+      { type: 'expense', amount: 1000, paidBy: 'a', split: { mode: 'equal', parts: { a: 1, b: 1 } } },
+      { type: 'payment', from: 'b', to: 'a', amount: 450 }, // b owed 500, paid 450 → 50 left = ₹0.50
+    ];
+    expect(pairwiseDebts(entries)).toEqual([]);
+  });
+  it('mark-paid on one phone settles exactly on another', () => {
+    const people = [{ id: 'f3' }, { id: 'a1' }, { id: 'c9' }];
+    const exp = (parts) => ({ type: 'expense', amount: 100000, paidBy: 'f3', split: { mode: 'equal', parts } });
+    // Phone that wrote it (insertion order) settles up…
+    const writer = [exp({ f3: 1, a1: 1, c9: 1 })];
+    const pays = suggestSettlements(computeBalances(people, writer).balances).map((x) => ({ type: 'payment', ...x }));
+    // …and the phone that got it back from the server (sorted keys) sees everyone at exactly zero
+    const reader = [exp({ a1: 1, c9: 1, f3: 1 }), ...pays];
+    expect(Object.values(computeBalances(people, reader).balances)).toEqual([0, 0, 0]);
+  });
+});
