@@ -186,8 +186,22 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
 - Font: Plus Jakarta Sans (variable), self-hosted via `@fontsource-variable/plus-jakarta-sans` and
   precached by the service worker (`woff2` in `globPatterns`). The ₹ glyph lives in its latin-ext
   subset. Icons: `lucide-react`.
-- Trip screen: sticky app bar, gradient balance card, floating tab bar (`.tabs`, fixed at the
-  bottom), FAB for Add expense. Forms are sheets; "Paid by", From and To are avatar chips
+- **Adaptive layout (Material 3 breakpoints)**, all in the "Adaptive layout" block of `styles.css`:
+  - compact < 600 and medium 600–839: one pane; the `<aside class="sidebar">` uses
+    `display: contents`, so only its `.tabs` (bottom bar) and `.fab` (extended FAB that collapses
+    to a round + while scrolling) show, both fixed.
+  - expanded ≥ 840: the sidebar is a sticky left column (trip, "You are…" + balance, vertical nav,
+    Add expense, Invite); the app bar is hidden; `useMedia('(min-width: 840px)')` keeps the Add
+    button on every tab there.
+  - large ≥ 1200: Expenses is two panes (list + sticky people column); Balances and People use
+    two columns.
+  - short windows (height < 520, phones in landscape): slim chrome; with the sidebar showing, the
+    balance card is hidden (the sidebar already shows total and your balance).
+  - `(hover: none)` removes sticky hover highlights; `(pointer: coarse)` enlarges small buttons.
+  - The big balance card only appears on the Expenses tab (Balances has "Your balance").
+  - One real `<h1>` per page: the sidebar title is `role="heading"`, not a second h1.
+  - `node e2e/responsive.cjs` checks overflow at 320/390/768/1280.
+- Trip screen: sticky app bar (phones), gradient balance card, tab bar, FAB for Add expense. Forms are sheets; "Paid by", From and To are avatar chips
   (`.payer-chip[data-name]`), not selects.
 - E2E helpers in `e2e/helpers.cjs`: `autoConfirm(page)` auto-taps confirm sheets (the in-app
   replacement for `page.on('dialog', accept)`), `payerChip(name)` selects a payer.

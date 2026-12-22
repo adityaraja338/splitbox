@@ -20,6 +20,19 @@ const TABS = [
   ['people', 'People', Users],
 ];
 
+/** True while a CSS media query matches (e.g. the sidebar layout from 840px). */
+function useMedia(query) {
+  const [match, setMatch] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const m = window.matchMedia?.(query);
+    if (!m) return undefined;
+    const on = () => setMatch(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, [query]);
+  return match;
+}
+
 /** Adds .scrolled to the app bar once the page moves, for a hairline under it. */
 function useScrolled() {
   const [scrolled, setScrolled] = useState(false);
@@ -44,6 +57,8 @@ export default function Trip({ code }) {
   const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'deleted', entry?, preset?}
   const [toast, setToast] = useState('');
   const scrolled = useScrolled();
+  // Material 3 "expanded" width: sidebar navigation instead of the bottom bar
+  const wide = useMedia('(min-width: 840px)');
 
   const flash = useCallback((msg) => {
     setToast(msg);
@@ -183,134 +198,164 @@ export default function Trip({ code }) {
     window.scrollTo({ top: 0 });
   };
 
+  const balanceText = !meValid
+    ? 'Choose who you are'
+    : settled
+      ? 'All settled'
+      : `${myBal > 0 ? 'You get back' : 'You owe'} ${formatMoney(Math.abs(myBal), cur)}`;
+
   return (
-    <div className="page">
-      <header className={`appbar ${scrolled ? 'scrolled' : ''}`}>
-        <button className="icon-btn back" onClick={() => navigate('/')} aria-label="All trips" title="All trips">
-          <ChevronLeft size={24} />
-        </button>
-        <div className="appbar-title">
-          <h1>{trip.name}</h1>
-          <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'}</p>
+    <div className="page trip-page">
+      {/* Sidebar from 840px; on phones only its tab bar and Add button show (pinned at the bottom) */}
+      <aside className="sidebar">
+        <div className="side-top">
+          <button className="link-btn side-back" onClick={() => navigate('/')}><ChevronLeft size={17} /> All trips</button>
+          <div className="side-title" role="heading" aria-level={1}>{trip.name}</div>
+          <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'} · {formatMoney(total, cur)} spent</p>
+          <button className="side-me" onClick={() => setPicking(true)} title="Change who you are">
+            {meValid && <Avatar person={byId[meValid]} size={30} />}
+            <span className="grow">
+              {meValid && <span className="muted small block">You are {byId[meValid].name}</span>}
+              <span className={`strong block ${!meValid || settled ? '' : myBal > 0 ? 'pos' : 'neg'}`}>{balanceText}</span>
+            </span>
+            <ChevronDown size={16} className="muted" />
+          </button>
         </div>
-        <button className="btn soft pill invite-btn code-chip" onClick={share} title="Share this trip">
-          <UserPlus size={17} /> Invite
-        </button>
-      </header>
+        <nav className="tabs" role="tablist" aria-label="Trip sections">
+          {TABS.map(([id, label, Icon]) => (
+            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => switchTab(id)}>
+              <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        {people.length > 0 && entries.length > 0 && (tab === 'expenses' || wide) && (
+          <button className={`fab ${scrolled && !wide ? 'collapsed' : ''}`} onClick={() => setEditing({ kind: 'expense' })} aria-label="Add expense">
+            <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
+          </button>
+        )}
+        <button className="btn soft block side-invite" onClick={share}><UserPlus size={17} /> Invite people</button>
+      </aside>
 
-      {offline && (
-        <div className="offline-banner" role="status">
-          <WifiOff size={16} /> Offline: showing saved data. Changes you make will sync when you're back online.
-        </div>
-      )}
-
-      <section className="hero-card">
-        <div className="hero-top">
-          <div>
-            <div className="hero-label">Total trip spend</div>
-            <div className="hero-total">{formatMoney(total, cur)}</div>
+      <div className="trip-main">
+        <header className={`appbar ${scrolled ? 'scrolled' : ''}`}>
+          <button className="icon-btn back" onClick={() => navigate('/')} aria-label="All trips" title="All trips">
+            <ChevronLeft size={24} />
+          </button>
+          <div className="appbar-title">
+            <h1>{trip.name}</h1>
+            <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'}</p>
           </div>
-          <AvatarStack people={people} max={4} size={30} />
-        </div>
-        <div className="hero-main">
-          {meValid ? (
-            settled ? (
-              <>
-                <div className="hero-label hero-status"><span className="dot" /> Your balance</div>
-                <div className="hero-amount settled"><CheckCircle2 size={30} /> All settled</div>
-              </>
-            ) : (
-              <>
-                <div className={`hero-label hero-status ${myBal < 0 ? 'owe' : ''}`}>
-                  <span className="dot" /> {myBal > 0 ? 'You get back' : 'You owe'}
-                </div>
-                <div className="hero-amount">{formatMoney(Math.abs(myBal), cur)}</div>
-              </>
-            )
-          ) : (
-            <>
-              <div className="hero-label">Welcome aboard</div>
-              <div className="hero-amount settled">Who are you?</div>
-            </>
-          )}
-        </div>
-        <div className="hero-actions">
-          <button className="hero-chip me-chip" onClick={() => setPicking(true)}>
-            {meValid ? (
-              <>
-                <Avatar person={byId[meValid]} size={28} />
-                <span>You are {byId[meValid].name}</span>
-                <ChevronDown size={16} />
-              </>
-            ) : (
-              <span style={{ paddingLeft: 8 }}>Choose who you are</span>
-            )}
+          <button className="btn soft pill invite-btn code-chip" onClick={share} title="Share this trip">
+            <UserPlus size={17} /> Invite
           </button>
-          {meValid && !settled && tab !== 'balances' && (
-            <button className="hero-chip solid" onClick={() => switchTab('balances')}>
-              Settle up <ArrowRight size={16} />
-            </button>
+        </header>
+
+        {offline && (
+          <div className="offline-banner" role="status">
+            <WifiOff size={16} /> Offline: showing saved data. Changes you make will sync when you're back online.
+          </div>
+        )}
+
+        {tab === 'expenses' && (
+          <section className="hero-card">
+            <div className="hero-top">
+              <div>
+                <div className="hero-label">Total trip spend</div>
+                <div className="hero-total">{formatMoney(total, cur)}</div>
+              </div>
+              <AvatarStack people={people} max={4} size={30} />
+            </div>
+            <div className="hero-main">
+              {meValid ? (
+                settled ? (
+                  <>
+                    <div className="hero-label hero-status"><span className="dot" /> Your balance</div>
+                    <div className="hero-amount settled"><CheckCircle2 size={30} /> All settled</div>
+                  </>
+                ) : (
+                  <>
+                    <div className={`hero-label hero-status ${myBal < 0 ? 'owe' : ''}`}>
+                      <span className="dot" /> {myBal > 0 ? 'You get back' : 'You owe'}
+                    </div>
+                    <div className="hero-amount">{formatMoney(Math.abs(myBal), cur)}</div>
+                  </>
+                )
+              ) : (
+                <>
+                  <div className="hero-label">Welcome aboard</div>
+                  <div className="hero-amount settled">Who are you?</div>
+                </>
+              )}
+            </div>
+            <div className="hero-actions">
+              <button className="hero-chip me-chip" onClick={() => setPicking(true)}>
+                {meValid ? (
+                  <>
+                    <Avatar person={byId[meValid]} size={28} />
+                    <span><span className="you-are">You are </span>{byId[meValid].name}</span>
+                    <ChevronDown size={16} />
+                  </>
+                ) : (
+                  <span style={{ paddingLeft: 8 }}>Choose who you are</span>
+                )}
+              </button>
+              {meValid && !settled && (
+                <button className="hero-chip solid" onClick={() => switchTab('balances')}>
+                  Settle up <ArrowRight size={16} />
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        <main className="tab-panel" key={tab}>
+          {tab === 'expenses' && (
+            <div className="exp-layout">
+              <div className="exp-side">
+                <PeopleStrip people={people} me={meValid} balances={stats.balances} code={code} currency={cur} flash={flash} />
+              </div>
+              <div className="exp-main">
+                <ExpenseList
+                  entries={entries}
+                  byId={byId}
+                  activeCount={people.length}
+                  me={meValid}
+                  currency={cur}
+                  onOpen={(entry) => setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry })}
+                  onAdd={() => setEditing({ kind: 'expense' })}
+                  hasPeople={people.length > 0}
+                />
+                {deleted.length > 0 && (
+                  <p className="center deleted-link">
+                    <button className="link-btn small" onClick={() => setEditing({ kind: 'deleted' })}>
+                      Recently deleted ({deleted.length})
+                    </button>
+                  </p>
+                )}
+              </div>
+            </div>
           )}
-        </div>
-      </section>
-
-      <main className="tab-panel" key={tab}>
-        {tab === 'expenses' && (
-          <PeopleStrip people={people} me={meValid} balances={stats.balances} code={code} currency={cur} flash={flash} />
-        )}
-        {tab === 'expenses' && (
-          <ExpenseList
-            entries={entries}
-            byId={byId}
-            activeCount={people.length}
-            me={meValid}
-            currency={cur}
-            onOpen={(entry) => setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry })}
-            onAdd={() => setEditing({ kind: 'expense' })}
-            hasPeople={people.length > 0}
-          />
-        )}
-        {tab === 'expenses' && deleted.length > 0 && (
-          <p className="center deleted-link">
-            <button className="link-btn small" onClick={() => setEditing({ kind: 'deleted' })}>
-              Recently deleted ({deleted.length})
-            </button>
-          </p>
-        )}
-        {tab === 'balances' && (
-          <Balances
-            people={people}
-            byId={byId}
-            stats={stats}
-            settlements={settlements}
-            simplify={simplify}
-            me={meValid}
-            currency={cur}
-            code={code}
-            flash={flash}
-            onRecord={(preset) => setEditing({ kind: 'payment', preset })}
-            onPickMe={() => setPicking(true)}
-          />
-        )}
-        {tab === 'people' && (
-          <People trip={trip} code={code} people={people} allPeople={allPeople} entries={entries} me={meValid} stats={stats} flash={flash} onPickMe={() => setPicking(true)} />
-        )}
-      </main>
-
-      {tab === 'expenses' && people.length > 0 && entries.length > 0 && (
-        <button className="fab" onClick={() => setEditing({ kind: 'expense' })} aria-label="Add expense">
-          <Plus size={22} strokeWidth={2.5} /> Add expense
-        </button>
-      )}
-
-      <nav className="tabs" role="tablist" aria-label="Trip sections">
-        {TABS.map(([id, label, Icon]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => switchTab(id)}>
-            <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
+          {tab === 'balances' && (
+            <Balances
+              people={people}
+              byId={byId}
+              stats={stats}
+              settlements={settlements}
+              simplify={simplify}
+              me={meValid}
+              currency={cur}
+              code={code}
+              flash={flash}
+              onRecord={(preset) => setEditing({ kind: 'payment', preset })}
+              onPickMe={() => setPicking(true)}
+            />
+          )}
+          {tab === 'people' && (
+            <People trip={trip} code={code} people={people} allPeople={allPeople} entries={entries} me={meValid} stats={stats} flash={flash} onPickMe={() => setPicking(true)} />
+          )}
+        </main>
+      </div>
 
       {picking && (
         <WhoAreYou
