@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { PartyPopper, Pencil, UserRound, Send, Wallet, Smartphone } from 'lucide-react';
+import { PartyPopper, Pencil, UserRound } from 'lucide-react';
 import { formatMoney } from '../logic.js';
 import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
 
 /** "Who do I owe / who owes me" card for the current person. */
-export default function MySummary({ me, byId, settlements, currency, code, flash, onPickMe, onEdit, upi }) {
+export default function MySummary({ me, byId, settlements, currency, code, flash, onPickMe, onEdit }) {
   const [busy, setBusy] = useState(null);
 
   if (!me) {
@@ -49,20 +49,9 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
           <span className={`amount ${mine ? 'neg' : 'pos'}`}>{formatMoney(s.amount, currency)}</span>
         </div>
         <div className="row-actions">
-          {mine && upi && other?.upi ? (
-            <button className="btn small-btn primary pay-btn" onClick={() => upi.onPay(s)}>
-              <Smartphone size={15} /> Pay
-            </button>
-          ) : (
-            <button className={`btn small-btn ${mine ? 'primary' : 'soft'}`} disabled={busy === key} onClick={() => settle(s)}>
-              {mine ? 'I paid' : 'Got it'}
-            </button>
-          )}
-          {!mine && upi && (
-            <button className="icon-btn request-btn" title={`Ask ${other?.name} to pay you via UPI`} aria-label={`Request payment from ${other?.name}`} onClick={() => upi.onRequest(s)}>
-              <Send size={16} />
-            </button>
-          )}
+          <button className={`btn small-btn ${mine ? 'primary' : 'soft'}`} disabled={busy === key} onClick={() => settle(s)}>
+            {mine ? 'I paid' : 'Got it'}
+          </button>
           <button className="icon-btn" title="Record a different amount" aria-label="Record a different amount" onClick={() => onEdit(s)}>
             <Pencil size={16} />
           </button>
@@ -100,12 +89,6 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
           {owedToMe.length > 0 && (
             <>
               <div className="group-label pos">You are owed {formatMoney(totalOwed, currency)}</div>
-              {upi && !byId[me]?.upi && (
-                <button className="hint upi-hint" onClick={() => upi.onEditUpi(byId[me])}>
-                  <Wallet size={17} />
-                  <span><strong>Add your UPI ID</strong> so friends can pay you in one tap. Splitbox only opens their UPI app.</span>
-                </button>
-              )}
               <ul className="list">{owedToMe.map((s) => row(s, false))}</ul>
             </>
           )}

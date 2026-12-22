@@ -22,9 +22,6 @@ settles up groups of up to 9).
 - **Who pays whom**: your balance, everyone's debts and a per-person breakdown. Tap **Mark paid** when someone settles up.
 - **Simplify debts** (on by default): the fewest payments to settle everyone, or switch it off to repay exactly who paid for you.
 - **Cost per person**: what the trip cost each person, adding up to the trip total.
-- **Pay & request with UPI** (rupee trips): add your UPI ID and friends who owe you get a **Pay** button
-  that opens their UPI app (GPay, PhonePe, Paytm, BHIM…) with the amount filled in, or send them a
-  payment-request link. Splitbox only builds the link; the money moves in the UPI app.
 - Real-time sync between phones, works offline, installable as an app (PWA), dark mode.
 - Always up to date: opening or refreshing loads the latest version. An **Update** button only
   appears if a new version is released while the app is already open.

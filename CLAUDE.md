@@ -6,6 +6,10 @@ Firestore; hosted on Firebase Hosting. No accounts: the trip code is the key.
 - Live: https://splitbox.web.app (the old https://splitter-61a04.web.app redirects there, keeping the path)
 - Firebase project: `splitter-61a04` (Spark/free plan, billing disabled, so it cannot generate a bill)
 - Default and only branch: `main`
+- **Scope: splitting only.** Splitbox tracks who owes whom; it doesn't do payments. A UPI
+  pay/request feature was built (Dec 2026) and deliberately removed: payment links need each
+  receiver's handle (UPI ID, PayPal, …) and differ by country. People settle up in their own apps
+  and tap "I paid" / "Mark paid".
 
 ## Commands
 
@@ -52,7 +56,7 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
                                   (older trips: 8; rules accept 6–16)
   name, currency (symbol string), createdAt, createdUid?   (older trips have no createdUid)
   people: [{ id, name }]          APPEND-ONLY (rules). id = random hex; order = avatar colour
-  personMeta?: { id: { name?, removed?, upi? } }   renames, soft removals and UPI IDs, overlaid by tripPeople()
+  personMeta?: { id: { name?, removed? } }   renames and soft removals, overlaid by tripPeople()
   simplify?: bool                 absent => ON (only an explicit false turns it off)
 
 trips/{CODE}/entries/{id}
@@ -174,25 +178,6 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   Google's frame and is harmless.
 - **New domain:** add it to the reCAPTCHA key's domain list, the API key's referrers and (if it
   loads anything new) the CSP.
-
-## UPI pay & request (rupee trips only)
-
-Splitbox never moves money: it builds standard `upi://pay?pa=&pn=&am=&cu=INR&tn=` links that open the
-payer's own UPI app with the amount filled in. All of it is in `src/components/Upi.jsx`; the link
-builders and validation are in `src/logic.js` (`upiLink`, `payPageLink`, `parsePayParams`,
-`isValidUpiId`) and unit-tested.
-
-- A person's UPI ID lives in `personMeta.<id>.upi` (`setPersonUpi`). No rule change was needed:
-  the rules only bound the size of `personMeta`. Anyone with the trip link can see it.
-- **Pay**: in "Your balance", a debt to someone with a UPI ID shows **Pay** → `PaySheet` (upi://
-  button, QR on desktop, copy ID) → "I've paid, record it" adds the payment entry. Splitbox can't
-  see whether the money moved, so recording stays manual.
-- **Request**: the send icon next to "X owes you" shares an https link to `/pay?…` (WhatsApp doesn't
-  make `upi://` clickable). `PayPage` validates the params (bad links show "This payment link is
-  broken") and hands off to the UPI app; `t=` links back to the trip.
-- QR codes use the `qrcode` package, loaded lazily (its own chunk).
-- Some UPI apps limit or refuse amount-prefilled payments to personal UPI IDs. The QR and copy-ID
-  fallbacks cover that. `e2e/upi.cjs` checks the exact links.
 
 ## UI
 
