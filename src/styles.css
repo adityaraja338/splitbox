@@ -343,9 +343,10 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .hero-label { font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, 0.72); letter-spacing: 0.01em; }
 .hero-total { font-size: 1.05rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.hero-main { margin: 18px 0 16px; }
+.hero-main { margin: 18px 0 16px; display: flex; flex-direction: column; align-items: flex-start; }
 .hero-amount { font-size: clamp(2.1rem, 9vw, 2.7rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 4px; }
-.hero-amount.settled { display: inline-flex; align-items: center; gap: 10px; font-size: clamp(1.6rem, 7vw, 2rem); }
+.hero-amount.settled { display: flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 6.5vw, 1.9rem); letter-spacing: -0.025em; }
+.hero-amount.settled svg { flex: none; color: #5eead4; }
 .hero-status { display: inline-flex; align-items: center; gap: 6px; }
 .hero-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.2); }
 .hero-status.owe .dot { background: #ffb4a8; box-shadow: 0 0 0 4px rgba(255, 180, 168, 0.2); }
@@ -609,7 +610,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
   position: fixed; left: 50%; bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 9px; background: #101828; color: #fff; padding: 11px 16px 11px 13px;
   border-radius: 14px; font-size: 0.88rem; font-weight: 600; z-index: 60; box-shadow: 0 16px 32px -12px rgba(16, 24, 40, 0.5);
-  max-width: calc(100% - 32px); animation: toast-in 0.3s var(--ease) both;
+  width: max-content; max-width: calc(100% - 32px); animation: toast-in 0.3s var(--ease) both;
 }
 .toast svg { color: #5eead4; flex: none; }
 .toast.bad svg { color: #ffb4a8; }

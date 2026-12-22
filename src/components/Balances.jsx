@@ -64,7 +64,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
         <section className="card">
           <div className="summary-head">
             <h2>Everyone · who owes whom</h2>
-            {settlements.length > 0 && <span className="muted small">{settlements.length} payments</span>}
+            {settlements.length > 0 && <span className="muted small nowrap">{settlements.length} {settlements.length === 1 ? 'payment' : 'payments'}</span>}
           </div>
           <div className="switch-row">
             <div className="grow">
