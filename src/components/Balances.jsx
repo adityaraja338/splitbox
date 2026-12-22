@@ -12,6 +12,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
   const [busyKey, setBusyKey] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(null); // expanded person id in "Per person"
+  const [why, setWhy] = useState(false); // simplify explanation shown
   const { balances, paid, spent } = stats;
   const name = (id) => byId[id]?.name || 'Someone';
   const who = (id, cap) => (id === me ? (cap ? 'You' : 'you') : name(id));
@@ -66,19 +67,6 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
             <h2>Everyone · who owes whom</h2>
             {settlements.length > 0 && <span className="muted small nowrap">{settlements.length} {settlements.length === 1 ? 'payment' : 'payments'}</span>}
           </div>
-          <div className="switch-row">
-            <div className="grow">
-              <span className="strong">Simplify debts</span>
-              <span className="muted small">
-                {simplify
-                  ? 'Fewest payments to settle everyone. You might pay someone other than who paid for you.'
-                  : 'Each person pays back exactly whoever paid for them.'}
-              </span>
-            </div>
-            <label className="switch" aria-label="Simplify debts">
-              <input type="checkbox" checked={simplify} onChange={toggleSimplify} />
-            </label>
-          </div>
           {!simplify && settlements.length - simplifiedCount >= 3 && (
             <button className="hint" onClick={toggleSimplify}>
               <Lightbulb size={17} />
@@ -127,7 +115,25 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
           {hasDust && (
             <p className="dust-note"><Info size={14} /> Differences under {currency.trim() || ''}1 from rounding count as settled.</p>
           )}
-          <button className="link-btn top-gap" onClick={() => onRecord(null)}><Plus size={15} /> Record some other payment</button>
+          <div className="card-foot">
+            <button className="link-btn" onClick={() => onRecord(null)}><Plus size={15} /> Record a payment</button>
+            <span className="simplify-ctl">
+              <button type="button" className="why-btn" onClick={() => setWhy(!why)} aria-expanded={why} aria-label="What does Simplify debts do?">
+                <Info size={14} />
+              </button>
+              <label className="switch mini">
+                <span>Simplify</span>
+                <input type="checkbox" checked={simplify} onChange={toggleSimplify} aria-label="Simplify debts" />
+              </label>
+            </span>
+          </div>
+          {why && (
+            <p className="why-text muted small">
+              {simplify
+                ? 'Simplify (on): the fewest payments to settle everyone. You might pay someone other than the person who paid for you; everyone still ends up even.'
+                : 'Simplify (off): each person pays back exactly whoever paid for them. More payments, but easier to follow.'}
+            </p>
+          )}
         </section>
       </div>
 

@@ -39,7 +39,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), recent trips, install hint dismissed. |
 | `src/settle.jsx` | `markPaid()`: in-app confirm sheet, then record a payment entry. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
-| `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (simplify toggle, first 5 + Show all, hint), collapsible per-person rows. |
+| `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (first 5 + Show all; a small Simplify switch + ⓘ in the card footer, hint when off), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
 | `src/components/Deleted.jsx` | "Recently deleted" dialog with Restore. |
 | `src/components/Pwa.jsx` | `UpdateBanner` (only when a deploy lands while the app is open) and `InstallCard` (Android prompt / iOS steps). |

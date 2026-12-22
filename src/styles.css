@@ -45,6 +45,7 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px -4px rgba(16, 24, 40, 0.08);
   --shadow-lg: 0 24px 48px -12px rgba(16, 24, 40, 0.25);
   --ring: 0 0 0 3px rgba(14, 124, 107, 0.22);
+  --switch-off: #cfd4dc;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --nav-h: 64px;
@@ -79,6 +80,7 @@
     --shadow: 0 0 0 1px rgba(255, 255, 255, 0.02), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
     --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
     --ring: 0 0 0 3px rgba(45, 212, 191, 0.25);
+    --switch-off: #3b434e;
     color-scheme: dark;
   }
 }
@@ -538,7 +540,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .switch { display: inline-flex; align-items: center; cursor: pointer; flex: none; }
 .switch input {
   appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; padding: 0; margin: 0; cursor: pointer;
-  background: var(--border); border: 0; position: relative; transition: background 0.2s var(--ease); display: block;
+  background: var(--switch-off); border: 0; position: relative; transition: background 0.2s var(--ease); display: block;
 }
 .switch input::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
@@ -697,4 +699,24 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 /* Installed app: respect the notch/status bar */
 @media (display-mode: standalone) {
   .page.narrow { padding-top: calc(16px + env(safe-area-inset-top)); }
+}
+
+/* Simplify debts: a quiet control in the card footer, not a headline setting */
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.simplify-ctl { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); }
+.why-btn { background: none; border: 0; color: var(--muted); cursor: pointer; width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; }
+.why-btn:hover, .why-btn[aria-expanded='true'] { color: var(--text-2); background: var(--chip); }
+.switch.mini { gap: 8px; font-size: 0.8rem; font-weight: 600; color: var(--text-2); }
+.switch.mini input { width: 34px; height: 20px; }
+.switch.mini input::after { width: 16px; height: 16px; top: 2px; left: 2px; }
+.switch.mini input:checked::after { transform: translateX(14px); }
+.why-text { margin: 8px 0 0; padding: 10px 12px; background: var(--inset); border-radius: var(--r-sm); animation: fade-in 0.2s ease both; }
+
+.card-foot { flex-wrap: wrap; row-gap: 6px; }
+.card-foot .link-btn { white-space: nowrap; }
+.simplify-ctl { margin-left: auto; }
+/* Small phones: one avatar per settle-up row (the text already says who pays whom), so amounts never hide behind the button */
+@media (max-width: 400px) {
+  .list-item.settle .pair .pair-arrow, .list-item.settle .pair .avatar:last-child { display: none; }
+  .list-item.settle .small-btn { padding: 7px 12px; }
 }
