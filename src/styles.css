@@ -882,3 +882,13 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .fab.collapsed { padding: 0 16px; gap: 0; }
 .fab.collapsed .fab-label { max-width: 0; opacity: 0; }
 @media (max-width: 380px) { .you-are { display: none; } }
+
+/* Very small phones: the split field wraps under the name, so the name and share stay readable */
+@media (max-width: 350px) {
+  .split-list.custom li { flex-wrap: wrap; row-gap: 6px; padding: 10px; }
+  .split-list.custom .check { flex: 1 1 100%; }
+  .split-list.custom .split-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .split-list.custom .split-name .num { flex: none; }
+  /* 77px = checkbox (with its margin) + avatar + gaps, so the field lines up with the name */
+  .split-list.custom .small-input { width: calc(100% - 77px); margin-left: 77px; }
+}

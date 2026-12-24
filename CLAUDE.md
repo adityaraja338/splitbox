@@ -128,6 +128,7 @@ trips/{CODE}/entries/{id}
   equal" makes people automatic again. If everyone is typed, the values must add up.
   - Automatic shares are saved at full precision, never as the rounded percentage shown (33.33%
     three ways would split money unevenly).
+  - At 350px and below the field wraps under the name (`.split-list.custom`).
   - A part of 0 is kept so the person stays included; it doesn't count as "involved".
   - Expenses without `manual` reopen as all automatic if even, all typed if uneven.
 - Simplify debts is on by default. Off means direct pairwise debts.

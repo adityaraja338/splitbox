@@ -60,7 +60,7 @@ export default function SplitEditor({
         )}
       </div>
 
-      <ul className="split-list">
+      <ul className={`split-list ${custom ? 'custom' : ''}`}>
         {people.map((p) => {
           const on = included[p.id];
           const isLocked = locked.includes(p.id);
