@@ -32,6 +32,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | Path | Purpose |
 | --- | --- |
 | `src/logic.js` | Pure money logic: `parseAmount`, `formatMoney` (₹ uses Indian grouping; whole amounts drop ".00"), `distribute` (largest remainder, ids sorted first), `expenseShares`, `computeBalances` (→ balances/paid/spent), `suggestSettlements` (simplified), `pairwiseDebts` (direct), `DUST`/`isSettled` (under one whole unit counts as settled). Unit-tested. |
+| `src/split.js` | Pure Exact/Shares editing model: `planSplit` (typed people fixed, the rest share what's left), `seedManual` (reopen a saved split), messages. Unit-tested in `split.test.js`. UI: `components/SplitEditor.jsx`. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
@@ -61,10 +62,12 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
 
 trips/{CODE}/entries/{id}
   expense: { type:'expense', title, amount, paidBy, date:'YYYY-MM-DD',
-             split:{ mode:'equal'|'exact'|'shares', parts:{ personId: n } },
+             split:{ mode:'equal'|'exact'|'shares', parts:{ personId: n }, manual?:[personId] },
              createdAt, updatedAt, createdBy, updatedBy?, deletedAt?, deletedBy?,
              createdUid?, updatedUid }
-           equal: parts = {id: 1}; exact: parts = {id: minor units}; shares: parts = {id: weight}
+           equal: parts = {id: 1}; exact: parts = {id: minor units}; shares: parts = {id: fraction}
+           (shares are shown as %, saved as fractions of 1; expenses before Dec 2026 have weights
+           like 2:1, which work the same). manual = who was typed by hand (exact/shares only)
   payment: { type:'payment', from, to, amount, date, note, createdAt, updatedAt, createdBy,
              updatedBy?, deletedAt?, deletedBy?, createdUid?, updatedUid }
 ```
@@ -118,6 +121,15 @@ trips/{CODE}/entries/{id}
 - A cache-only snapshot of a missing trip means "can't reach the server", not "trip not found"
   (`watchTrip` passes `fromCache`). Don't regress this: it once showed "Trip not found" on a bad
   mobile network.
+- **Exact/Shares editing:** typed values never move; everyone else is automatic and splits the rest
+  equally, also after reopening or changing the total. Only the list of typed people is saved
+  (`split.manual`); each mode has its own typed values in the form and only the active mode is
+  saved, so saving under another tab resets the first. Emptying a field, its lock, or "Reset to
+  equal" makes people automatic again. If everyone is typed, the values must add up.
+  - Automatic shares are saved at full precision, never as the rounded percentage shown (33.33%
+    three ways would split money unevenly).
+  - A part of 0 is kept so the person stays included; it doesn't count as "involved".
+  - Expenses without `manual` reopen as all automatic if even, all typed if uneven.
 - Simplify debts is on by default. Off means direct pairwise debts.
 - Amount splits use largest-remainder rounding so parts always sum exactly to the total.
 - **Splits must not depend on map key order.** The real Firestore returns maps sorted by key, while

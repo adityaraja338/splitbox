@@ -504,7 +504,24 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .split-list li:last-child { border-bottom: 0; }
 .split-list li.off { opacity: 0.45; }
 .check { display: flex; align-items: center; gap: 11px; flex: 1; cursor: pointer; min-width: 0; font-weight: 600; }
-.share-input { width: 64px; flex: none; padding: 8px; text-align: center; }
+/* typed values are fixed (bold + lock); automatic ones look quieter */
+.split-help { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: -6px 0 10px; }
+.split-help > .muted { flex: 1 1 220px; }
+.split-name { line-height: 1.3; }
+.small-input.locked { border-color: var(--brand); }
+.small-input.locked input { font-weight: 700; }
+.small-input.auto input { color: var(--text-2); }
+.split-list .small-input { width: 126px; }
+.split-list .small-input .prefix { padding-left: 11px; }
+.split-list .small-input input { padding-left: 4px; }
+.split-list .pct-input { width: 108px; }
+.money-input .suffix { padding-right: 11px; color: var(--muted); font-weight: 600; }
+.pct-input input { padding-right: 4px; }
+.lock-btn {
+  flex: none; width: 30px; height: 38px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 10px;
+  background: none; color: var(--brand); cursor: pointer;
+}
+.lock-btn:hover { background: var(--brand-soft); }
 .share-amt { width: 92px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
 .adds-up { font-size: 0.8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
 .adds-up.pos { background: var(--pos-soft); }

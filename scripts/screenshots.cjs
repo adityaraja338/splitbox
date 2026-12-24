@@ -40,7 +40,7 @@ const MASK_CSS = `
     for (const n of exclude) await p.uncheck(`.split-list li:has-text("${n}") input[type=checkbox]`);
     if (mode === 'shares') {
       await p.click('.segmented >> text=Shares');
-      for (const [n, v] of Object.entries(parts)) await p.fill(`input[aria-label="${n}'s shares"]`, v);
+      for (const [n, v] of Object.entries(parts)) await p.fill(`input[aria-label="${n}'s percentage"]`, v);
     }
     if (mode === 'exact') {
       await p.click('.segmented >> text=Exact');
@@ -55,7 +55,7 @@ const MASK_CSS = `
   await add({ title: 'Maggi & chai at Zero Point', amount: '540', payer: 'Kabir', date: day(1) });
   await add({ title: 'Momos in Gangtok', amount: '1260', payer: 'Isha', date: day(0), exclude: ['Rohan'] });
   await add({ title: 'Snow boots & jackets', amount: '2400', payer: 'Rohan', date: day(1), mode: 'shares',
-    parts: { Aarav: '1', Meera: '2', Kabir: '1', Isha: '2', Rohan: '1', Tanya: '1' } });
+    parts: { Aarav: '12.5', Meera: '25', Kabir: '12.5', Isha: '25' } });
 
   // 1. Expenses tab
   await p.evaluate(() => window.scrollTo(0, 0));
@@ -71,7 +71,7 @@ const MASK_CSS = `
   await p.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Dinner at MG Marg');
   await p.fill('.money-input >> nth=0 >> input', '3150');
   await p.click('.segmented >> text=Exact');
-  const exact = { Aarav: '600', Meera: '450', Kabir: '700', Isha: '400', Rohan: '500', Tanya: '500' };
+  const exact = { Aarav: '600', Meera: '450' };
   for (const [n, v] of Object.entries(exact)) await p.fill(`input[aria-label="${n}'s amount"]`, v);
   await p.click('input[placeholder="Dinner, taxi, hotel…"]');
   await p.screenshot({ path: OUT + '2-add-expense.png' });

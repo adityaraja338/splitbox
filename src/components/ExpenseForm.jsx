@@ -1,16 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addEntry, updateEntry, deleteEntry } from '../api.js';
 import { parseAmount, toInput, formatMoney, expenseShares, validateExpense } from '../logic.js';
-import { Trash2, Check } from 'lucide-react';
+import { planSplit, seedManual, splitProblem } from '../split.js';
+import { Trash2 } from 'lucide-react';
 import { Modal, Avatar, AuditLine, CategoryTile, askConfirm } from './ui.jsx';
+import SplitEditor from './SplitEditor.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
-
-const MODES = [
-  ['equal', 'Equal'],
-  ['exact', 'Exact'],
-  ['shares', 'Shares'],
-];
 
 export default function ExpenseForm({ code, people, allPeople, me, currency, entry, onClose, flash }) {
   const isEdit = Boolean(entry);
@@ -20,45 +16,53 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const [paidBy, setPaidBy] = useState(entry?.paidBy || me || people[0]?.id || '');
   const [date, setDate] = useState(entry?.date || today());
   const [mode, setMode] = useState(entry?.split?.mode || 'equal');
+  // A saved part of 0 still means "included" (someone fixed the others to the whole total)
   const [included, setIncluded] = useState(() =>
-    Object.fromEntries(people.map((p) => [p.id, entry ? Boolean(initParts[p.id]) : true])),
+    Object.fromEntries(people.map((p) => [p.id, entry ? p.id in initParts : true])),
   );
-  const [exact, setExact] = useState(() =>
-    Object.fromEntries(people.map((p) => [p.id, entry?.split?.mode === 'exact' ? toInput(initParts[p.id] || 0) : ''])),
-  );
-  const [shares, setShares] = useState(() =>
-    Object.fromEntries(people.map((p) => [p.id, entry?.split?.mode === 'shares' ? String(initParts[p.id] || '') : '1'])),
-  );
+  // Typed values, kept separately per mode; people not in here adjust automatically (split.js)
+  const [seed] = useState(() => seedManual(entry?.split, entry?.amount || 0));
+  const [manual, setManual] = useState({ exact: seed.exact, shares: seed.shares });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const amount = parseAmount(amountStr);
+  const parsed = parseAmount(amountStr);
+  const amount = Number.isNaN(parsed) ? 0 : parsed;
 
-  const draft = useMemo(() => {
-    const parts = {};
-    for (const p of people) {
-      if (!included[p.id]) continue;
-      if (mode === 'equal') parts[p.id] = 1;
-      else if (mode === 'exact') {
-        const v = parseAmount(exact[p.id]);
-        if (v > 0) parts[p.id] = v;
-      } else {
-        const v = Number(shares[p.id]);
-        if (v > 0) parts[p.id] = Math.round(v * 100) / 100;
-      }
-    }
-    return { type: 'expense', title: title.trim(), amount: Number.isNaN(amount) ? 0 : amount, paidBy, date, split: { mode, parts } };
-  }, [people, included, mode, exact, shares, title, amount, paidBy, date]);
+  const { plan, draft } = useMemo(() => {
+    const ids = people.filter((p) => included[p.id]).map((p) => p.id);
+    const p = mode === 'equal' ? null : planSplit({ mode, amount, ids, manual: manual[mode], precise: seed.precise });
+    const split = p
+      ? { mode, parts: p.parts, manual: p.manual }
+      : { mode, parts: Object.fromEntries(ids.map((id) => [id, 1])) };
+    return { plan: p, draft: { type: 'expense', title: title.trim(), amount, paidBy, date, split } };
+  }, [people, included, mode, manual, seed, title, amount, paidBy, date]);
 
-  useEffect(() => setError(''), [draft]);
+  // Clear the message when the person changes something, not when fresh trip data re-creates the draft
+  useEffect(() => setError(''), [title, amountStr, paidBy, date, mode, included, manual]);
 
-  const computed = useMemo(() => (draft.amount > 0 ? expenseShares(draft) : {}), [draft]);
-  const exactSum = mode === 'exact' ? Object.values(draft.split.parts).reduce((a, b) => a + b, 0) : 0;
-  const allIncluded = people.every((p) => included[p.id]);
+  const money = useMemo(() => (draft.amount > 0 ? expenseShares(draft) : {}), [draft]);
+
+  const type = (id, text) => setManual((m) => ({ ...m, [mode]: { ...m[mode], [id]: text } }));
+  const without = (map, id) => Object.fromEntries(Object.entries(map).filter(([k]) => k !== id));
+  const release = (id) => setManual((m) => ({ ...m, [mode]: without(m[mode], id) }));
+  const include = (id, on) => {
+    setIncluded((inc) => ({ ...inc, [id]: on }));
+    // Leaving the expense forgets what was typed for them; they come back as automatic
+    if (!on) setManual((m) => ({ exact: without(m.exact, id), shares: without(m.shares, id) }));
+  };
+  const includeAll = (on) => {
+    setIncluded(Object.fromEntries(people.map((p) => [p.id, on])));
+    if (!on) setManual({ exact: {}, shares: {} });
+  };
 
   async function save(e) {
     e.preventDefault();
-    const err = validateExpense(draft);
+    // The split gets its own message; check the rest as if it were equal
+    const equalParts = Object.fromEntries(Object.keys(draft.split.parts).map((id) => [id, 1]));
+    const nameOf = (id) => people.find((p) => p.id === id)?.name || 'someone';
+    const err = validateExpense({ ...draft, split: { mode: 'equal', parts: equalParts } })
+      || (plan && splitProblem(plan, mode, currency, nameOf));
     if (err) return setError(err);
     setBusy(true);
     try {
@@ -146,72 +150,21 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
 
-        <div className="field">
-          <span>Split</span>
-          <div className="segmented">
-            {MODES.map(([id, label]) => (
-              <button type="button" key={id} className={mode === id ? 'active' : ''} onClick={() => setMode(id)}>{label}</button>
-            ))}
-          </div>
-        </div>
-
-        <div className="split-head">
-          <button
-            type="button"
-            className="link-btn"
-            onClick={() => setIncluded(Object.fromEntries(people.map((p) => [p.id, !allIncluded])))}
-          >
-            {allIncluded ? 'Select none' : 'Select all'}
-          </button>
-          {mode === 'exact' && amount > 0 && (
-            <span className={`adds-up ${exactSum === amount ? 'pos' : 'neg'}`}>
-              {exactSum === amount
-                ? <><Check size={13} style={{ verticalAlign: -2 }} /> Adds up</>
-                : exactSum < amount
-                  ? `${formatMoney(amount - exactSum, currency)} left`
-                  : `${formatMoney(exactSum - amount, currency)} over`}
-            </span>
-          )}
-        </div>
-        <ul className="split-list">
-          {people.map((p) => (
-            <li key={p.id} className={included[p.id] ? '' : 'off'}>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={included[p.id]}
-                  onChange={(e) => setIncluded({ ...included, [p.id]: e.target.checked })}
-                />
-                <Avatar person={p} size={26} />
-                <span className="grow ellipsis" title={p.name}>{p.name}</span>
-              </label>
-              {mode === 'exact' && included[p.id] && (
-                <div className="money-input small-input">
-                  {currency && <span className="prefix">{currency}</span>}
-                  <input
-                    value={exact[p.id]}
-                    onChange={(e) => setExact({ ...exact, [p.id]: e.target.value })}
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    aria-label={`${p.name}'s amount`}
-                  />
-                </div>
-              )}
-              {mode === 'shares' && included[p.id] && (
-                <input
-                  className="share-input"
-                  value={shares[p.id]}
-                  onChange={(e) => setShares({ ...shares, [p.id]: e.target.value })}
-                  inputMode="decimal"
-                  aria-label={`${p.name}'s shares`}
-                />
-              )}
-              {mode !== 'exact' && included[p.id] && (
-                <span className="muted small share-amt">{computed[p.id] ? formatMoney(computed[p.id], currency) : '–'}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <SplitEditor
+          people={people}
+          mode={mode}
+          onMode={setMode}
+          included={included}
+          onInclude={include}
+          onIncludeAll={includeAll}
+          plan={plan}
+          money={money}
+          amount={amount}
+          currency={currency}
+          onType={type}
+          onRelease={release}
+          onReset={() => setManual((m) => ({ ...m, [mode]: {} }))}
+        />
         {error && <p className="error">{error}</p>}
         {isEdit && <AuditLine entry={entry} people={allPeople || people} />}
       </form>

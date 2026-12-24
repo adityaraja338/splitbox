@@ -191,9 +191,10 @@ export function tripPeople(trip) {
   }));
 }
 
-/** Person ids an entry refers to. */
+/** Person ids an entry refers to. A part of 0 (included but owing nothing) doesn't count. */
 export function entryPeople(e) {
-  return e.type === 'payment' ? [e.from, e.to] : [e.paidBy, ...Object.keys(e.split?.parts || {})];
+  const parts = e.split?.parts || {};
+  return e.type === 'payment' ? [e.from, e.to] : [e.paidBy, ...Object.keys(parts).filter((id) => parts[id] > 0)];
 }
 
 /** Split the raw entry list into live entries and recently deleted ones (newest deletion first). */

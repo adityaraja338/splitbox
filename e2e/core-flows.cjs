@@ -47,10 +47,13 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   await a.click(payerChip('Carol'));
   await a.click('.segmented >> text=Exact');
   await a.fill('input[aria-label="Alice\'s amount"]', '1000');
+  // Everyone typed but not adding up is refused
+  await a.fill('input[aria-label="Carol\'s amount"]', '1500');
   await a.fill('input[aria-label="Bob\'s amount"]', '2000');
   await a.click('.modal-foot >> text=Add');
   console.log('validation msg:', await a.textContent('.modal .error'));
-  await a.fill('input[aria-label="Carol\'s amount"]', '2000');
+  // Unlocking Carol lets her take the rest (2000)
+  await a.click('button[aria-label^="Unlock Carol"]');
   await a.screenshot({ path: S + '3-exact.png' });
   await a.click('.modal-foot >> text=Add');
   await a.waitForSelector('.list-item:has-text("Hotel")');
@@ -62,13 +65,13 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   await b.screenshot({ path: S + '4-who.png' });
   await b.click('.pick:has-text("Bob")');
   await b.waitForSelector('.list-item:has-text("Hotel")');
-  // Bob adds a shares-based expense, only Bob & Carol, 2:1
+  // Bob adds a percentage expense, only Bob & Carol, 66.67% / rest
   await b.click('.fab');
   await b.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Scooter rental');
   await b.fill('.money-input >> nth=0 >> input', '900');
   await b.click('.segmented >> text=Shares');
   await b.uncheck('.split-list li:has-text("Alice") input[type=checkbox]');
-  await b.fill('input[aria-label="Bob\'s shares"]', '2');
+  await b.fill('input[aria-label="Bob\'s percentage"]', '66.67');
   await b.screenshot({ path: S + '5-shares.png' });
   await b.click('.modal-foot >> text=Add');
 

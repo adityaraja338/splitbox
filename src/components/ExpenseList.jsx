@@ -84,7 +84,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
                       <div className="title-line clamp-2" title={e.title}>{e.title}</div>
                       <div className="sub-line">
                         {name(e.paidBy)} paid · {n === activeCount ? 'everyone' : `${n} ${n === 1 ? 'person' : 'people'}`}
-                        {e.split?.mode !== 'equal' && ` · ${e.split?.mode === 'exact' ? 'exact amounts' : 'by shares'}`}
+                        {e.split?.mode !== 'equal' && ` · ${e.split?.mode === 'exact' ? 'exact amounts' : 'by percentage'}`}
                       </div>
                     </div>
                     <div className="right">
