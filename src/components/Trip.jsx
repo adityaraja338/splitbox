@@ -6,6 +6,7 @@ import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
 import { transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
+import { useNew } from '../useNew.js';
 import { Avatar, AvatarStack, Toast, setTripPeople } from './ui.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
@@ -47,12 +48,15 @@ function useScrolled() {
   return scrolled;
 }
 
-function TabBar({ tab, onTab }) {
+function TabBar({ tab, onTab, dot }) {
   return (
     <nav className="tabs" role="tablist" aria-label="Trip sections">
       {TABS.map(([id, label, Icon]) => (
         <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => onTab?.(id)}>
-          <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
+          <span className="tab-icon">
+            <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
+            {dot === id && <span className="new-dot" role="img" aria-label="New changes" />}
+          </span>
           <span>{label}</span>
         </button>
       ))}
@@ -96,6 +100,7 @@ export default function Trip({ code }) {
   const [offline, setOffline] = useState(false); // data shown is only from this device's cache
   const [slow, setSlow] = useState(false); // still waiting on the server after a while
   const [allEntries, setAllEntries] = useState([]); // includes soft-deleted ones
+  const [entriesLoaded, setEntriesLoaded] = useState(false); // real data, not just the wait timing out
   const [entriesReady, setEntriesReady] = useState(false); // avoids flashing "₹0, no expenses"
   const [error, setError] = useState('');
   const [me, setMeState] = useState(() => getMe(code));
@@ -132,7 +137,11 @@ export default function Trip({ code }) {
       onErr,
     );
     const timer = setTimeout(() => setSlow(true), 8000);
-    const u2 = watchEntries(code, (list) => { setAllEntries(list); setEntriesReady(true); }, onErr);
+    const u2 = watchEntries(code, (list, { fromCache }) => {
+      setAllEntries(list);
+      setEntriesReady(true);
+      if (list.length || !fromCache) setEntriesLoaded(true); // empty from cache = we don't know yet
+    }, onErr);
     // On a bad connection, show the trip without its expenses rather than wait for long
     const entriesTimer = setTimeout(() => setEntriesReady(true), 2500);
     return () => { u1(); u2(); clearTimeout(timer); clearTimeout(entriesTimer); clearTimeout(offlineTimer); };
@@ -147,6 +156,7 @@ export default function Trip({ code }) {
   }, [trip?.name, code]);
 
   const { live: entries, deleted } = useMemo(() => splitDeleted(allEntries), [allEntries]);
+  const news = useNew({ code, entries, loaded: entriesLoaded, viewing: tab === 'expenses' });
   // allPeople includes removed people (kept for names and colours); people = active only
   const allPeople = useMemo(() => tripPeople(trip), [trip]);
   const people = useMemo(() => allPeople.filter((p) => !p.removed), [allPeople]);
@@ -293,7 +303,7 @@ export default function Trip({ code }) {
             <ChevronDown size={16} className="muted" />
           </button>
         </div>
-        <TabBar tab={tab} onTab={switchTab} />
+        <TabBar tab={tab} onTab={switchTab} dot={news.unseen ? 'expenses' : null} />
         {people.length > 0 && entries.length > 0 && (tab === 'expenses' || wide) && (
           <button className={`fab ${scrolled && !wide ? 'collapsed' : ''}`} onClick={() => setEditing({ kind: 'expense' })} aria-label="Add expense">
             <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
@@ -381,7 +391,11 @@ export default function Trip({ code }) {
                   activeCount={people.length}
                   me={meValid}
                   currency={cur}
-                  onOpen={(entry) => setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry })}
+                  marks={news.marks}
+                  onOpen={(entry) => {
+                    news.open(entry);
+                    setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry });
+                  }}
                   onAdd={() => setEditing({ kind: 'expense' })}
                   hasPeople={people.length > 0}
                 />

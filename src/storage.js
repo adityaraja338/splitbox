@@ -10,6 +10,17 @@ export function setMe(code, personId) {
   safe(() => (personId ? localStorage.setItem(`me:${code}`, personId) : localStorage.removeItem(`me:${code}`)));
 }
 
+/** Server time (ms) of the newest change by others this device has shown; null = never looked. */
+export function getSeen(code) {
+  return safe(() => {
+    const v = localStorage.getItem(`seen:${code}`);
+    return v === null ? null : Number(v) || 0;
+  }, null);
+}
+export function setSeen(code, ms) {
+  safe(() => localStorage.setItem(`seen:${code}`, String(ms)));
+}
+
 export function getRecent() {
   return safe(() => JSON.parse(localStorage.getItem('recentTrips') || '[]'), []);
 }

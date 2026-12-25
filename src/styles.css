@@ -951,3 +951,11 @@ html[data-nav='back'] { --slide: -18px; }
   /* 77px = checkbox (with its margin) + avatar + gaps, so the field lines up with the name */
   .split-list.custom .small-input { width: calc(100% - 77px); margin-left: 77px; }
 }
+
+/* New or edited by someone else since your last visit (src/useNew.js). Sits on the icon's corner,
+   so it never moves the row */
+.tile-wrap, .tab-icon { position: relative; display: inline-flex; flex: none; }
+.new-dot {
+  position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--brand); border: 2px solid var(--card); animation: pop-in 0.3s var(--ease) both;
+}

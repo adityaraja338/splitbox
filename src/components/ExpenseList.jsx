@@ -13,7 +13,7 @@ function dateLabel(d) {
   return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
-export default function ExpenseList({ entries, byId, activeCount, me, currency, onOpen, onAdd, hasPeople }) {
+export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople }) {
   if (!entries.length) {
     return (
       <div className="empty">
@@ -35,6 +35,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
     if (last && last.date === e.date) last.items.push(e);
     else groups.push({ date: e.date, items: [e] });
   }
+  const dot = (e) => marks?.has(e.id) && <span className="new-dot" role="img" aria-label={marks.get(e.id)} title={marks.get(e.id)} />;
   const name = (id) => (id === me ? 'You' : byId[id]?.name || 'Someone');
 
   return (
@@ -52,8 +53,11 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
                 if (e.type === 'payment') {
                   return (
                     <li key={e.id} className="list-item clickable payment" onClick={() => onOpen(e)}>
-                      <span className="tile t-payment" style={{ width: 40, height: 40 }} aria-hidden="true">
-                        <ArrowRight size={19} />
+                      <span className="tile-wrap">
+                        <span className="tile t-payment" style={{ width: 40, height: 40 }} aria-hidden="true">
+                          <ArrowRight size={19} />
+                        </span>
+                        {dot(e)}
                       </span>
                       <div className="grow">
                         <div className="title-line ellipsis">
@@ -79,7 +83,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
                 }
                 return (
                   <li key={e.id} className="list-item clickable expense-row" onClick={() => onOpen(e)}>
-                    <CategoryTile title={e.title} />
+                    <span className="tile-wrap"><CategoryTile title={e.title} />{dot(e)}</span>
                     <div className="grow">
                       <div className="title-line clamp-2" title={e.title}>{e.title}</div>
                       <div className="sub-line">

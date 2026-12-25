@@ -38,7 +38,8 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
 | `src/router.js` | Tiny history router: `/` and `/t/:CODE`; restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
-| `src/storage.js` | localStorage: who you are per trip (`me:CODE`), recent trips, install hint dismissed. |
+| `src/useNew.js` | The "new" dots: what other devices added or edited since this one last looked. |
+| `src/storage.js` | localStorage: who you are per trip (`me:CODE`), last seen change (`seen:CODE`), recent trips, install hint dismissed. |
 | `src/settle.jsx` | `markPaid()` (confirm sheet, then record), `recordPayment()` and `deleteWithUndo()`: both show a toast with **Undo**. |
 | `src/summary.js` | `tripSummary()`: the text sent by Balances → Share. Unit-tested. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
@@ -135,6 +136,10 @@ trips/{CODE}/entries/{id}
   - Expenses without `manual` reopen as all automatic if even, all typed if uneven.
 - **Never `await` a Firestore write in the UI.** The promise only settles once the server replies,
   so offline it never does. The screen updates immediately anyway; use `.catch(flash)`.
+- **New dots** are per device and only in localStorage; nothing is written to Firestore. "Seen" is
+  the server time of the newest change by another device (`updatedUid`), never the phone's clock.
+  Dots stay for the visit and are gone at the next one (reload, or 5+ minutes away). A first visit
+  shows none.
 - **Undo** (`flash(msg, { undo })`, 7s): undoing a payment soft-deletes it, undoing a delete
   restores it. New entries get their id on the phone (`newEntryId`) so this works before syncing.
 - Simplify debts is on by default. Off means direct pairwise debts.

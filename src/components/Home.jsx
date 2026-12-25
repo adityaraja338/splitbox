@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createTrip, tripExists } from '../api.js';
 import { navigate } from '../router.js';
 import { normalizeCode } from '../logic.js';
-import { getRecent, forgetTrip } from '../storage.js';
+import { getRecent, forgetTrip, setSeen } from '../storage.js';
 import { ChevronRight, X, Plus, Zap, WifiOff, ShieldCheck, ArrowRight } from 'lucide-react';
 import { CURRENCIES, colorFor } from './ui.jsx';
 import { InstallCard } from './Pwa.jsx';
@@ -47,6 +47,7 @@ export default function Home() {
     setBusy(true);
     try {
       const newCode = await createTrip({ name, currency, people: names });
+      setSeen(newCode, 0); // a trip made here: whatever others add is new
       navigate(`/t/${newCode}`);
     } catch (err) {
       setError(

@@ -52,7 +52,7 @@ export function watchTrip(code, onData, onError) {
 export function watchEntries(code, onData, onError) {
   return onSnapshot(
     query(entriesRef(code), orderBy('createdAt', 'desc')),
-    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))),
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })), snap.metadata),
     onError,
   );
 }
