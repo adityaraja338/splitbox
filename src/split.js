@@ -72,6 +72,13 @@ export function splitProblem(plan, mode, currency, nameOf) {
     : `The values you typed are ${size} over the total`;
 }
 
+/** The same for who paid: the amounts must add up to the total. */
+export function paidProblem(plan, currency, nameOf) {
+  if (plan.bad) return `Check what ${nameOf(plan.bad)} paid`;
+  if (!plan.left) return null;
+  return `What people paid adds up to ${formatMoney(Math.abs(plan.left), currency)} ${plan.left > 0 ? 'less' : 'more'} than the total`;
+}
+
 /** "₹200 left" / "12.5% over" for the badge. */
 export function leftLabel(left, mode, currency) {
   const size = mode === 'exact' ? formatMoney(Math.abs(left), currency) : pct(Math.abs(left));

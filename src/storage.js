@@ -24,9 +24,10 @@ export function setSeen(code, ms) {
 export function getRecent() {
   return safe(() => JSON.parse(localStorage.getItem('recentTrips') || '[]'), []);
 }
-export function rememberTrip(code, name) {
+/** `view` = opened with a view-only link (then `code` is the link's id). */
+export function rememberTrip(code, name, view = false) {
   const list = getRecent().filter((t) => t.code !== code);
-  list.unshift({ code, name, at: Date.now() });
+  list.unshift({ code, name, at: Date.now(), ...(view && { view }) });
   safe(() => localStorage.setItem('recentTrips', JSON.stringify(list.slice(0, 20))));
 }
 export function forgetTrip(code) {

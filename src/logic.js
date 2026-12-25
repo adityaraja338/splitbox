@@ -17,6 +17,9 @@ export function normalizeCode(input) {
   return s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
+/** The id in a pasted view-only link (…/v/ID), or null. */
+export const viewIdFrom = (input) => String(input || '').match(/\/v\/([A-Za-z0-9]+)/)?.[1].toUpperCase() ?? null;
+
 export function newId() {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
@@ -96,6 +99,32 @@ export function expenseShares(expense) {
   return distribute(amount, eq);
 }
 
+/**
+ * Who paid an expense and how much: { personId: minor units }, always adding up to the amount.
+ * One payer: only `paidBy` is stored. Several: `payers` too, with paidBy = whoever paid the most.
+ * If the amount was changed without the payers (an older version of the app), they're scaled to fit.
+ */
+export function expensePayers(e) {
+  const ids = Object.keys(e.payers || {}).filter((id) => e.payers[id] > 0);
+  if (ids.length < 2) return e.paidBy ? { [ids[0] ?? e.paidBy]: e.amount } : {};
+  const sum = ids.reduce((a, id) => a + e.payers[id], 0);
+  if (sum !== e.amount) return distribute(e.amount, e.payers);
+  return Object.fromEntries(ids.map((id) => [id, e.payers[id]]));
+}
+
+/** { paidBy, payers } to save. payers is null for a single payer; amounts of 0 are dropped. */
+export function payerFields(amounts) {
+  const ids = Object.keys(amounts).filter((id) => amounts[id] > 0).sort((a, b) => amounts[b] - amounts[a] || (a < b ? -1 : 1));
+  return { paidBy: ids[0] || '', payers: ids.length > 1 ? Object.fromEntries(ids.map((id) => [id, amounts[id]])) : null };
+}
+
+/** "You", "You and Ravi", "You and 2 others", "3 people" (paid). `nameOf(me)` should give "You". */
+export function payerLabel(e, nameOf, me) {
+  const ids = Object.keys(expensePayers(e)).sort((a, b) => (b === me) - (a === me) || (b === e.paidBy) - (a === e.paidBy) || (a < b ? -1 : 1));
+  if (ids.length <= 2) return ids.map(nameOf).join(' and ');
+  return ids[0] === me ? `${nameOf(me)} and ${ids.length - 1} others` : `${ids.length} people`;
+}
+
 /** Validate a draft expense; returns error string or null. */
 export function validateExpense(e) {
   if (!e.title?.trim()) return 'Give the expense a name';
@@ -135,8 +164,10 @@ export function computeBalances(people, entries) {
       add(bal, e.from, e.amount);
       add(bal, e.to, -e.amount);
     } else {
-      add(bal, e.paidBy, e.amount);
-      add(paid, e.paidBy, e.amount);
+      for (const [id, v] of Object.entries(expensePayers(e))) {
+        add(bal, id, v);
+        add(paid, id, v);
+      }
       for (const [id, v] of Object.entries(expenseShares(e))) {
         add(bal, id, -v);
         add(spent, id, v);
@@ -194,7 +225,7 @@ export function tripPeople(trip) {
 /** Person ids an entry refers to. A part of 0 (included but owing nothing) doesn't count. */
 export function entryPeople(e) {
   const parts = e.split?.parts || {};
-  return e.type === 'payment' ? [e.from, e.to] : [e.paidBy, ...Object.keys(parts).filter((id) => parts[id] > 0)];
+  return e.type === 'payment' ? [e.from, e.to] : [...Object.keys(expensePayers(e)), ...Object.keys(parts).filter((id) => parts[id] > 0)];
 }
 
 /** Split the raw entry list into live entries and recently deleted ones (newest deletion first). */
@@ -218,7 +249,7 @@ export function isPersonUsed(personId, entries) {
   return entries.some((e) =>
     e.type === 'payment'
       ? e.from === personId || e.to === personId
-      : e.paidBy === personId || (e.split?.parts && e.split.parts[personId]),
+      : expensePayers(e)[personId] > 0 || (e.split?.parts && e.split.parts[personId]),
   );
 }
 
@@ -235,7 +266,24 @@ export function pairwiseDebts(entries) {
   };
   for (const e of entries) {
     if (e.type === 'payment') add(e.to, e.from, e.amount); // paying back = the receiver now "owes" it back
-    else for (const [id, v] of Object.entries(expenseShares(e))) add(id, e.paidBy, v);
+    else {
+      // Per expense: whoever paid less than their share owes those who paid more. With one payer
+      // that's simply "everyone owes the payer their share". Ids are sorted so all phones agree
+      const net = { ...expensePayers(e) };
+      for (const [id, v] of Object.entries(expenseShares(e))) net[id] = (net[id] || 0) - v;
+      const ids = Object.keys(net).sort();
+      const lenders = ids.filter((id) => net[id] > 0);
+      for (const id of ids) {
+        while (net[id] < 0 && lenders.length) {
+          const to = lenders[0];
+          const v = Math.min(-net[id], net[to]);
+          add(id, to, v);
+          net[id] += v;
+          net[to] -= v;
+          if (!net[to]) lenders.shift();
+        }
+      }
+    }
   }
   const out = [];
   const seen = new Set();

@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createTrip, tripExists } from '../api.js';
 import { navigate } from '../router.js';
-import { normalizeCode } from '../logic.js';
+import { normalizeCode, viewIdFrom } from '../logic.js';
 import { getRecent, forgetTrip, setSeen } from '../storage.js';
-import { ChevronRight, X, Plus, Zap, WifiOff, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ChevronRight, Eye, X, Plus, Zap, WifiOff, ShieldCheck, ArrowRight } from 'lucide-react';
 import { CURRENCIES, colorFor } from './ui.jsx';
 import { InstallCard } from './Pwa.jsx';
 import { Collapse } from './motion.jsx';
@@ -63,6 +63,8 @@ export default function Home() {
   async function onJoin(e) {
     e.preventDefault();
     setJoinError('');
+    const view = viewIdFrom(code);
+    if (view) return navigate(`/v/${view}`);
     const c = normalizeCode(code);
     if (c.length < 6) return setJoinError('That code looks too short');
     setBusy(true);
@@ -115,13 +117,15 @@ export default function Home() {
           <div className="card-head" style={{ padding: '16px 16px 4px' }}><h2>Your recent trips</h2></div>
           <ul className="list">
             {recent.map((t) => (
-              <li key={t.code} className="list-item clickable" onClick={() => navigate(`/t/${t.code}`)}>
+              <li key={t.code} className="list-item clickable" onClick={() => navigate(`/${t.view ? 'v' : 't'}/${t.code}`)}>
                 <span className="trip-tile" style={{ background: colorFor(t.code) }} aria-hidden="true">
                   {(t.name || '?').trim()[0]?.toUpperCase()}
                 </span>
                 <div className="grow">
                   <div className="title-line ellipsis">{t.name}</div>
-                  <div className="sub-line mono">{t.code}</div>
+                  {t.view
+                    ? <div className="sub-line view-tag"><Eye size={13} aria-hidden="true" /> View only</div>
+                    : <div className="sub-line mono">{t.code}</div>}
                 </div>
                 <button
                   className="icon-btn"

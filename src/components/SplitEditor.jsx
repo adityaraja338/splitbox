@@ -12,6 +12,43 @@ const MODES = [
 ];
 
 /**
+ * One person's amount or percentage. Typing locks it; the lock (or emptying it) makes it automatic
+ * again. While focused it may be empty; the automatic value only comes back on blur.
+ */
+export function PartInput({ name, label, percent = false, text = '', locked, currency, onType, onRelease }) {
+  const [empty, setEmpty] = useState(false);
+  return (
+    <div className={`money-input small-input ${percent ? 'pct-input' : ''} ${locked ? 'locked' : 'auto'}`}>
+      {locked && (
+        <button
+          type="button"
+          className="lock-btn"
+          onClick={onRelease}
+          aria-label={`Unlock ${name}, adjust automatically`}
+          title="Fixed. Tap to adjust automatically"
+        >
+          <Lock size={13} />
+        </button>
+      )}
+      {!percent && currency && !locked && <span className="prefix">{currency}</span>}
+      <input
+        value={empty ? '' : text}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => {
+          setEmpty(e.target.value === '');
+          onType(e.target.value);
+        }}
+        onBlur={() => setEmpty(false)}
+        inputMode="decimal"
+        placeholder={text || '0'}
+        aria-label={label}
+      />
+      {percent && <span className="suffix">%</span>}
+    </div>
+  );
+}
+
+/**
  * Tabs + people list for splitting an expense. In Exact and Shares, a typed value is locked and
  * everyone else adjusts to fill the rest (see split.js). Emptying a field or tapping its lock
  * makes that person automatic again.
@@ -19,8 +56,6 @@ const MODES = [
 export default function SplitEditor({
   people, mode, onMode, included, onInclude, onIncludeAll, plan, money, amount, currency, onType, onRelease, onReset,
 }) {
-  // While a field is focused it may be empty; it only goes back to automatic on blur
-  const [focused, setFocused] = useState(null);
   const allIncluded = people.every((p) => included[p.id]);
   const custom = mode !== 'equal';
   const locked = custom ? plan.manual : [];
@@ -50,7 +85,6 @@ export default function SplitEditor({
         {people.map((p) => {
           const on = included[p.id];
           const isLocked = locked.includes(p.id);
-          const typing = focused?.id === p.id && focused.empty;
           return (
             <li key={p.id} className={on ? '' : 'off'}>
               <label className="check">
@@ -67,34 +101,18 @@ export default function SplitEditor({
                 <span className="muted small share-amt">{money[p.id] ? formatMoney(money[p.id], currency) : '–'}</span>
               )}
               {custom && on && (
-                  // key: fades in again between Exact and Shares
-                  <div key={mode} className={`money-input small-input ${mode === 'shares' ? 'pct-input' : ''} ${isLocked ? 'locked' : 'auto'}`}>
-                    {isLocked && (
-                      <button
-                        type="button"
-                        className="lock-btn"
-                        onClick={() => onRelease(p.id)}
-                        aria-label={`Unlock ${p.name}, adjust automatically`}
-                        title="Fixed. Tap to adjust automatically"
-                      >
-                        <Lock size={13} />
-                      </button>
-                    )}
-                    {mode === 'exact' && currency && !isLocked && <span className="prefix">{currency}</span>}
-                    <input
-                      value={typing ? '' : plan.text[p.id] ?? ''}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => {
-                        setFocused({ id: p.id, empty: e.target.value === '' });
-                        onType(p.id, e.target.value);
-                      }}
-                      onBlur={() => setFocused(null)}
-                      inputMode="decimal"
-                      placeholder={plan.text[p.id] || '0'}
-                      aria-label={`${p.name}'s ${mode === 'exact' ? 'amount' : 'percentage'}`}
-                    />
-                    {mode === 'shares' && <span className="suffix">%</span>}
-                  </div>
+                // key: fades in again between Exact and Shares
+                <PartInput
+                  key={mode}
+                  name={p.name}
+                  label={`${p.name}'s ${mode === 'exact' ? 'amount' : 'percentage'}`}
+                  percent={mode === 'shares'}
+                  text={plan.text[p.id]}
+                  locked={isLocked}
+                  currency={currency}
+                  onType={(v) => onType(p.id, v)}
+                  onRelease={() => onRelease(p.id)}
+                />
               )}
             </li>
           );

@@ -33,10 +33,11 @@ build that points at the emulator. This exact mistake once took the live app dow
 | --- | --- |
 | `src/logic.js` | Pure money logic: `parseAmount`, `formatMoney` (₹ uses Indian grouping; whole amounts drop ".00"), `distribute` (largest remainder, ids sorted first), `expenseShares`, `computeBalances` (→ balances/paid/spent), `suggestSettlements` (simplified), `pairwiseDebts` (direct), `DUST`/`isSettled` (under one whole unit counts as settled). Unit-tested. |
 | `src/split.js` | Pure Exact/Shares editing model: `planSplit` (typed people fixed, the rest share what's left), `seedManual` (reopen a saved split), messages. Unit-tested in `split.test.js`. UI: `components/SplitEditor.jsx`. |
+| `src/view.js` | Pure `packView`/`unpackView` for view-only links (see "View-only links"). Unit-tested. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/router.js` | Tiny history router: `/` and `/t/:CODE`; restores Home's scroll position. |
+| `src/router.js` | Tiny history router: `/`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
 | `src/components/motion.jsx` | `<Collapse>` and `usePresence()`: smooth opening and closing. **Mandatory** for new UI, see "UI". |
 | `src/useNew.js` | The "new" dots: what other devices added or edited since this one last looked. |
@@ -66,10 +67,15 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
   people: [{ id, name }]          APPEND-ONLY (rules). id = random hex; order = avatar colour
   personMeta?: { id: { name?, removed? } }   renames and soft removals, overlaid by tripPeople()
   simplify?: bool                 absent => ON (only an explicit false turns it off)
+  viewId?: 16 chars               the view-only link, if there is one
+
+views/{viewId}                    { data: JSON text, v: format version, updatedAt } read-only copy
+views/{viewId}/keys/{uid}         { code } proof that a device knows the trip code; never readable
 
 trips/{CODE}/entries/{id}
   expense: { type:'expense', title, amount, paidBy, date:'YYYY-MM-DD',
              split:{ mode:'equal'|'exact'|'shares', parts:{ personId: n }, manual?:[personId] },
+             payers?: { personId: minor units }|null,   only with 2+ payers; paidBy = who paid most
              category?: id|null,     only when picked by hand; absent or null = guess from the title
              createdAt, updatedAt, createdBy, updatedBy?, deletedAt?, deletedBy?,
              createdUid?, updatedUid }
@@ -101,6 +107,9 @@ trips/{CODE}/entries/{id}
   Reads stay open to anyone with the code.
 - `createdAt`, `createdBy`, `createdUid` and `type` can't change after creation.
 
+- **Read who paid with `expensePayers(e)`, never `e.paidBy` alone** (labels: `payerLabel`; saving:
+  `payerFields`). Going back to one payer saves `payers: null`. The rules can't add up a map, so if
+  `payers` doesn't match the amount, `expensePayers` scales it.
 - **All money is integer minor units (paise/cents).** Never use floats for amounts.
 - `stats.spent[id]` = that person's share of expenses (the People tab "cost per person");
   `stats.paid[id]` = what they paid for the group; `stats.balances[id]` = paid − share ± payments.
@@ -109,6 +118,24 @@ trips/{CODE}/entries/{id}
   writes will be rejected, then deployed with `npx firebase deploy --only firestore:rules`. New rules
   take about a minute to propagate.
 - A person can't be removed while any live entry references them (`isPersonUsed`).
+
+## View-only links
+
+The trip code is the edit key, so a view-only link can't contain it, and hiding buttons isn't enough.
+`/v/{viewId}` shows a separate copy, `views/{viewId}`, which never includes the code, device ids or
+deleted entries. `<Trip readOnly>` renders it: any new control that writes must be hidden when
+`readOnly` (`e2e/view-link.cjs` checks this).
+
+- **No server, so the phones keep the copy fresh.** `keepViewFresh()` (api.js) runs while a trip with a
+  link is open: it compares the copy with what the server has and rewrites it if different. Whoever
+  made the change goes first (0.15s), others wait 2.5–5s. If nobody has the trip open after a change
+  (the phone closed too early), the copy stays old until someone opens the trip.
+- `packView` must give identical text on every phone (sorted keys and entries). **If you change what
+  it outputs, raise `VIEW_VERSION`**, or old and new app versions keep overwriting each other.
+- **Rules:** writing the copy needs `views/{id}/keys/{uid}` holding the code of a trip whose `viewId`
+  is this id. Nobody can read keys. `viewId` can be added or removed, never swapped. Turning a link
+  off deletes the copy; a new link gets a new id.
+- Up to 900,000 characters per copy (thousands of expenses); beyond that the rules refuse updates.
 
 ## Hosting, updates and PWA
 

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addEntry, updateEntry } from '../api.js';
 import { deleteWithUndo } from '../settle.jsx';
-import { parseAmount, toInput, formatMoney, expenseShares, validateExpense } from '../logic.js';
-import { planSplit, seedManual, splitProblem } from '../split.js';
+import { parseAmount, toInput, formatMoney, expenseShares, expensePayers, payerFields, validateExpense } from '../logic.js';
+import { planSplit, seedManual, splitProblem, paidProblem } from '../split.js';
 import { CATEGORIES, categoryFor, categoryLabel } from '../category.js';
 import { ChevronDown, Trash2 } from 'lucide-react';
-import { Modal, Avatar, AuditLine, CategoryTile, askConfirm } from './ui.jsx';
+import { Modal, AuditLine, CategoryTile, askConfirm } from './ui.jsx';
 import SplitEditor from './SplitEditor.jsx';
+import PayerPicker from './PayerPicker.jsx';
 import { Collapse } from './motion.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
@@ -16,7 +17,11 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const initParts = entry?.split?.parts || {};
   const [title, setTitle] = useState(entry?.title || '');
   const [amountStr, setAmountStr] = useState(entry ? toInput(entry.amount) : '');
-  const [paidBy, setPaidBy] = useState(entry?.paidBy || me || people[0]?.id || '');
+  // Who paid: one person, or several with an amount each (typed amounts stay, the others fill the rest)
+  const [several, setSeveral] = useState(() => Boolean(entry) && Object.keys(expensePayers(entry)).length > 1);
+  const [payers, setPayers] = useState(() => (entry ? Object.keys(expensePayers(entry)) : [me || people[0]?.id].filter(Boolean)));
+  const [paidTyped, setPaidTyped] = useState(() =>
+    (several ? seedManual({ mode: 'exact', parts: expensePayers(entry) }, entry.amount).exact : {}));
   const [date, setDate] = useState(entry?.date || today());
   const [mode, setMode] = useState(entry?.split?.mode || 'equal');
   // A saved part of 0 still means "included" (someone fixed the others to the whole total)
@@ -35,6 +40,11 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const parsed = parseAmount(amountStr);
   const amount = Number.isNaN(parsed) ? 0 : parsed;
 
+  const paidPlan = useMemo(
+    () => planSplit({ mode: 'exact', amount, ids: people.filter((p) => payers.includes(p.id)).map((p) => p.id), manual: paidTyped }),
+    [people, payers, amount, paidTyped],
+  );
+
   const { plan, draft } = useMemo(() => {
     const ids = people.filter((p) => included[p.id]).map((p) => p.id);
     const p = mode === 'equal' ? null : planSplit({ mode, amount, ids, manual: manual[mode], precise: seed.precise });
@@ -43,11 +53,14 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
       : { mode, parts: Object.fromEntries(ids.map((id) => [id, 1])) };
     // null (not left out) when editing, so a category picked earlier is really cleared
     const cat = category || entry?.category ? { category } : {};
-    return { plan: p, draft: { type: 'expense', title: title.trim(), amount, paidBy, date, split, ...cat } };
-  }, [category, entry, people, included, mode, manual, seed, title, amount, paidBy, date]);
+    // Same for payers: null clears them when it's back to one person
+    const paid = several ? payerFields(paidPlan.parts) : { paidBy: payers[0] || '', payers: null };
+    if (!paid.payers && !entry?.payers) delete paid.payers;
+    return { plan: p, draft: { type: 'expense', title: title.trim(), amount, ...paid, date, split, ...cat } };
+  }, [category, entry, people, included, mode, manual, seed, title, amount, several, payers, paidPlan, date]);
 
   // Clear the message when the person changes something, not when fresh trip data re-creates the draft
-  useEffect(() => setError(''), [title, amountStr, paidBy, date, mode, included, manual]);
+  useEffect(() => setError(''), [title, amountStr, several, payers, paidTyped, date, mode, included, manual]);
 
   const current = categoryFor(title, category).id;
   const money = useMemo(() => (draft.amount > 0 ? expenseShares(draft) : {}), [draft]);
@@ -55,6 +68,16 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const type = (id, text) => setManual((m) => ({ ...m, [mode]: { ...m[mode], [id]: text } }));
   const without = (map, id) => Object.fromEntries(Object.entries(map).filter(([k]) => k !== id));
   const release = (id) => setManual((m) => ({ ...m, [mode]: without(m[mode], id) }));
+  const togglePayer = (id) => {
+    if (!several) return setPayers([id]);
+    if (payers.includes(id)) setPaidTyped((m) => without(m, id));
+    return setPayers(payers.includes(id) ? payers.filter((x) => x !== id) : [...payers, id]);
+  };
+  const switchSeveral = (on) => {
+    setSeveral(on);
+    setPaidTyped({});
+    if (!on) setPayers(draft.paidBy ? [draft.paidBy] : payers.slice(0, 1)); // whoever paid the most
+  };
   const include = (id, on) => {
     setIncluded((inc) => ({ ...inc, [id]: on }));
     // Leaving the expense forgets what was typed for them; they come back as automatic
@@ -71,6 +94,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
     const equalParts = Object.fromEntries(Object.keys(draft.split.parts).map((id) => [id, 1]));
     const nameOf = (id) => people.find((p) => p.id === id)?.name || 'someone';
     const err = validateExpense({ ...draft, split: { mode: 'equal', parts: equalParts } })
+      || (several && paidProblem(paidPlan, currency, nameOf))
       || (plan && splitProblem(plan, mode, currency, nameOf));
     if (err) return setError(err);
     setBusy(true);
@@ -169,25 +193,19 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
             </Collapse>
           </div>
         </div>
-        <div className="field">
-          <span>Paid by</span>
-          <div className="chip-row payer-chips" role="radiogroup" aria-label="Paid by">
-            {people.map((p) => (
-              <button
-                type="button"
-                key={p.id}
-                role="radio"
-                aria-checked={paidBy === p.id}
-                data-name={p.name}
-                className={`person-chip payer-chip ${paidBy === p.id ? 'active' : ''}`}
-                onClick={() => setPaidBy(p.id)}
-              >
-                <Avatar person={p} size={28} />
-                <span>{p.name}{p.id === me && <span className="you"> (you)</span>}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <PayerPicker
+          people={people}
+          me={me}
+          several={several}
+          onSeveral={switchSeveral}
+          payers={payers}
+          onToggle={togglePayer}
+          plan={paidPlan}
+          amount={amount}
+          currency={currency}
+          onType={(id, text) => setPaidTyped((m) => ({ ...m, [id]: text }))}
+          onRelease={(id) => setPaidTyped((m) => without(m, id))}
+        />
         <label className="field">
           <span>Date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

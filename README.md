@@ -20,6 +20,8 @@ settles up groups of up to 9).
 - Everyone picks who they are on their own phone (remembered on that device).
 - Add expenses: who paid, who was involved, and split **equally**, by **exact amounts** or by **shares**.
 - **Who pays whom**: your balance, everyone's debts and a per-person breakdown. Tap **Mark paid** when someone settles up.
+- **Several payers**: when two or more people paid for one thing, enter what each of them paid.
+- **View-only link**: share the trip with people who should see it but not change it. Turn it off any time.
 - **Simplify debts** (on by default): the fewest payments to settle everyone, or switch it off to repay exactly who paid for you.
 - **Cost per person**: what the trip cost each person, adding up to the trip total.
 - Real-time sync between phones, works offline, installable as an app (PWA), dark mode.

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { ArrowRight, ReceiptText, SearchX, Sparkles } from 'lucide-react';
-import { expenseShares, formatMoney } from '../logic.js';
+import { expensePayers, expenseShares, formatMoney, payerLabel } from '../logic.js';
 import { filterEntries, isFiltering, NO_FILTER } from '../filter.js';
 import { categoryOf } from '../category.js';
 import { CategoryTile } from './ui.jsx';
@@ -19,7 +19,7 @@ function dateLabel(d) {
   return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
-export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
+export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
   const on = isFiltering(filter);
   const shown = useMemo(
     () => (on ? filterEntries(entries, filter, (id) => byId[id]?.name || '', categoryOf) : entries),
@@ -34,8 +34,8 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
       <div className="empty">
         <div className="empty-art"><ReceiptText size={38} /></div>
         <h3>No expenses yet</h3>
-        <p>{hasPeople ? 'Add the first one: hotel, cab, that round of chai. Everyone sees it instantly.' : 'Add the people on this trip above to get started.'}</p>
-        {hasPeople && (
+        <p>{readOnly ? 'They show up here as soon as someone in the group adds them.' : hasPeople ? 'Add the first one: hotel, cab, that round of chai. Everyone sees it instantly.' : 'Add the people on this trip above to get started.'}</p>
+        {hasPeople && !readOnly && (
           <button className="btn primary" onClick={onAdd}><Sparkles size={17} /> Add the first expense</button>
         )}
       </div>
@@ -110,7 +110,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
                 let mine = null;
                 if (me) {
                   const owed = shares[me] || 0;
-                  const paid = e.paidBy === me ? e.amount : 0;
+                  const paid = expensePayers(e)[me] || 0;
                   const net = paid - owed;
                   if (net > 0) mine = <div className="impact pos">you lent {formatMoney(net, currency)}</div>;
                   else if (net < 0) mine = <div className="impact neg">you owe {formatMoney(-net, currency)}</div>;
@@ -122,8 +122,8 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
                     <span className="tile-wrap"><CategoryTile title={e.title} category={e.category} />{dot(e)}</span>
                     <div className="grow">
                       <div className="title-line clamp-2" title={e.title}>{e.title}</div>
-                      <div className="sub-line">
-                        {name(e.paidBy)} paid · {n === activeCount ? 'everyone' : `${n} ${n === 1 ? 'person' : 'people'}`}
+                      <div className="sub-line clamp-2">
+                        {payerLabel(e, name, me)} paid · {n === activeCount ? 'everyone' : `${n} ${n === 1 ? 'person' : 'people'}`}
                         {e.split?.mode !== 'equal' && ` · ${e.split?.mode === 'exact' ? 'exact amounts' : 'by percentage'}`}
                       </div>
                     </div>

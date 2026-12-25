@@ -9,7 +9,7 @@ import MySummary from './MySummary.jsx';
 
 const PREVIEW = 5; // rows shown in "Everyone" before "Show all"
 
-export default function Balances({ people, byId, stats, settlements, simplify, me, currency, code, flash, onShare, onRecord, onPickMe }) {
+export default function Balances({ people, byId, stats, settlements, simplify, me, currency, code, flash, onShare, onRecord, onPickMe, readOnly }) {
   const [busyKey, setBusyKey] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(null); // expanded person id in "Per person"
@@ -56,14 +56,14 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
           </div>
           <span className={`amount ${s.to === me ? 'pos' : s.from === me ? 'neg' : ''}`}>{formatMoney(s.amount, currency)}</span>
         </div>
-        <div className="row-actions">
+        {!readOnly && <div className="row-actions">
           <button className="btn small-btn" disabled={busyKey === `${s.from}-${s.to}`} onClick={() => settle(s)}>
             Mark paid
           </button>
           <button className="icon-btn" title="Record a different amount" aria-label="Record a different amount" onClick={() => onRecord(s)}>
             <Pencil size={16} />
           </button>
-        </div>
+        </div>}
       </li>
   );
   const hasDust = people.some((p) => {
@@ -83,6 +83,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
           flash={flash}
           onPickMe={onPickMe}
           onEdit={onRecord}
+          readOnly={readOnly}
         />
 
         <section className="card">
@@ -97,7 +98,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
               </button>
             )}
           </div>
-          {!simplify && settlements.length - simplifiedCount >= 3 && (
+          {!readOnly && !simplify && settlements.length - simplifiedCount >= 3 && (
             <button className="hint" onClick={toggleSimplify}>
               <Lightbulb size={17} />
               <span>Turn on <strong>Simplify debts</strong> to settle with {simplifiedCount} payments instead of {settlements.length}.</span>
@@ -126,7 +127,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
           {hasDust && (
             <p className="dust-note"><Info size={14} /> Differences under {currency.trim() || ''}1 from rounding count as settled.</p>
           )}
-          <div className="card-foot">
+          {!readOnly && <div className="card-foot">
             <button className="link-btn" onClick={() => onRecord(null)}><Plus size={15} /> Record a payment</button>
             <span className="simplify-ctl">
               <button type="button" className="why-btn" onClick={() => setWhy(!why)} aria-expanded={why} aria-label="What does Simplify debts do?">
@@ -137,7 +138,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
                 <input type="checkbox" checked={simplify} onChange={toggleSimplify} aria-label="Simplify debts" />
               </label>
             </span>
-          </div>
+          </div>}
           <Collapse>
             {why && (
               <p className="why-text muted small">

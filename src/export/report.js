@@ -1,5 +1,5 @@
 import { byCategory, categoryLabel, categoryOf } from '../category.js';
-import { computeBalances, expenseShares } from '../logic.js';
+import { computeBalances, expensePayers, expenseShares, payerLabel, toInput } from '../logic.js';
 
 /** Everything the PDF and Excel files show, oldest first. Amounts stay in minor units. */
 export function buildReport({ name, currency, people, entries, settlements, byId }) {
@@ -12,9 +12,12 @@ export function buildReport({ name, currency, people, entries, settlements, byId
 
   const expenses = sorted.filter((e) => e.type !== 'payment').map((e) => {
     const shares = expenseShares(e);
+    const payers = Object.entries(expensePayers(e)).sort((a, b) => b[1] - a[1]);
     const sharers = ids.filter((id) => shares[id] > 0);
     return {
-      date: e.date, title: e.title, category: categoryLabel(categoryOf(e)), paidBy: who(e.paidBy), amount: e.amount, shares,
+      date: e.date, title: e.title, category: categoryLabel(categoryOf(e)), amount: e.amount, shares,
+      paidBy: payerLabel(e, who),
+      paidByFull: payers.length > 1 ? payers.map(([id, v]) => `${who(id)} (${toInput(v)})`).join(', ') : payerLabel(e, who),
       forWhom: sharers.length === people.length && people.length > 1 ? 'Everyone' : sharers.length > 3 ? `${sharers.length} people` : sharers.map(who).join(', '),
     };
   });

@@ -1117,3 +1117,23 @@ li:last-child > .cat-row { border-bottom: 0; }
 .switch.mini input::after { border-radius: 999px; transition: transform 0.26s var(--ease), width 0.2s var(--ease); }
 .switch.mini input:active::after { width: 21px; }
 .switch.mini input:checked:active::after { transform: translateX(9px); }
+
+/* Several payers, and view-only links */
+.field-head > span { font-size: 0.8rem; font-weight: 650; color: var(--text-2); }
+.several-btn { white-space: nowrap; }
+.payer-amounts { padding-top: 10px; }
+.payer-amounts p { margin: 0; }
+.payer-amounts .split-list { margin: 0; }
+.payer-amounts .payer-left { padding-top: 6px; font-weight: 600; }
+.view-badge {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; white-space: nowrap;
+  padding: 8px 12px; border-radius: 999px; background: var(--chip); color: var(--text-2); font-size: 0.82rem; font-weight: 650;
+}
+@media (max-width: 839px) { .sidebar .view-badge { display: none; } }
+.view-tag { display: flex; align-items: center; gap: 5px; }
+.view-box .eyebrow { display: flex; align-items: center; gap: 5px; }
+.view-box .btn { flex: none; }
+.view-off { padding-top: 10px; }
+.entry-details .big-line .amount { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; }
+.entry-details > p { margin: 2px 0 8px; }
+.entry-details .split-list { margin-top: 6px; }

@@ -20,10 +20,12 @@ export default function App() {
       </div>
     );
   }
-  const m = path.match(/^\/t\/([A-Za-z0-9]+)\/?$/);
+  // /t/CODE: the trip, editable. /v/ID: its read-only copy (view-only link)
+  const m = path.match(/^\/([tv])\/([A-Za-z0-9]+)\/?$/);
+  const id = m?.[2].toUpperCase();
   return (
     <>
-      {m ? <Trip key={m[1].toUpperCase()} code={m[1].toUpperCase()} /> : <Home />}
+      {m ? <Trip key={m[1] + id} code={id} readOnly={m[1] === 'v'} /> : <Home />}
       <UpdateBanner />
       <ConfirmHost />
     </>

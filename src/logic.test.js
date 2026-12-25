@@ -3,6 +3,7 @@ import {
   parseAmount, formatMoney, distribute, expenseShares, validateExpense,
   computeBalances, suggestSettlements, normalizeCode, generateCode,
   splitDeleted, canRestore, isPersonUsed, tripPeople,
+  entryPeople, expensePayers, payerFields, payerLabel,
 } from './logic.js';
 
 describe('amounts', () => {
@@ -175,5 +176,55 @@ describe('rounding dust', () => {
     // …and the phone that got it back from the server (sorted keys) sees everyone at exactly zero
     const reader = [exp({ a1: 1, c9: 1, f3: 1 }), ...pays];
     expect(Object.values(computeBalances(people, reader).balances)).toEqual([0, 0, 0]);
+  });
+});
+
+describe('several payers', () => {
+  const nameOf = (id) => ({ a: 'You', b: 'Bob', c: 'Cat', d: 'Dev' })[id];
+  const people = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const hotel = (extra) => ({ type: 'expense', title: 'Hotel', amount: 100000, paidBy: 'a', split: { mode: 'equal', parts: { a: 1, b: 1, c: 1, d: 1 } }, ...extra });
+
+  it('credits each payer with what they paid', () => {
+    const { balances, paid } = computeBalances(people, [hotel({ payers: { a: 60000, b: 40000 } })]);
+    expect(paid).toEqual({ a: 60000, b: 40000, c: 0, d: 0 });
+    expect(balances).toEqual({ a: 35000, b: 15000, c: -25000, d: -25000 });
+  });
+
+  it('scales the payers if only the amount was changed', () => {
+    expect(expensePayers(hotel({ amount: 50001, payers: { a: 60000, b: 40000 } }))).toEqual({ a: 30001, b: 20000 });
+  });
+
+  it('works as before with one payer, and with payers cleared', () => {
+    expect(expensePayers(hotel())).toEqual({ a: 100000 });
+    expect(expensePayers(hotel({ payers: null }))).toEqual({ a: 100000 });
+  });
+
+  it('direct debts match the balances to the paisa, whatever the key order', () => {
+    const odd = (payers, parts) => hotel({ amount: 100001, payers, split: { mode: 'equal', parts } });
+    const one = [odd({ a: 33334, b: 33334, c: 33333 }, { a: 1, b: 1, c: 1, d: 1 }), hotel({ paidBy: 'd' })];
+    const two = [odd({ c: 33333, b: 33334, a: 33334 }, { d: 1, c: 1, b: 1, a: 1 }), hotel({ paidBy: 'd' })];
+    expect(pairwiseDebts(one)).toEqual(pairwiseDebts(two));
+    const net = { a: 0, b: 0, c: 0, d: 0 };
+    for (const s of pairwiseDebts(one)) { net[s.from] -= s.amount; net[s.to] += s.amount; }
+    expect(net).toEqual(computeBalances(people, one).balances);
+  });
+
+  it('saves the biggest payer as paidBy and drops zeros', () => {
+    expect(payerFields({ a: 100, b: 300, c: 0 })).toEqual({ paidBy: 'b', payers: { b: 300, a: 100 } });
+    expect(payerFields({ a: 100, b: 0 })).toEqual({ paidBy: 'a', payers: null });
+    expect(payerFields({})).toEqual({ paidBy: '', payers: null });
+  });
+
+  it('labels who paid', () => {
+    expect(payerLabel(hotel(), nameOf, 'a')).toBe('You');
+    expect(payerLabel(hotel({ paidBy: 'b', payers: { a: 40000, b: 60000 } }), nameOf, 'a')).toBe('You and Bob');
+    expect(payerLabel(hotel({ payers: { a: 1, b: 1, c: 99998 } }), nameOf, 'a')).toBe('You and 2 others');
+    expect(payerLabel(hotel({ payers: { d: 1, b: 1, c: 99998 } }), nameOf, 'a')).toBe('3 people');
+  });
+
+  it('counts every payer as part of the expense', () => {
+    const e = hotel({ payers: { a: 50000, b: 50000 }, split: { mode: 'equal', parts: { c: 1 } } });
+    expect(isPersonUsed('b', [e])).toBe(true);
+    expect(entryPeople(e).sort()).toEqual(['a', 'b', 'c']);
   });
 });

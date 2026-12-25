@@ -49,7 +49,7 @@ export function xlsxBytes(r) {
     ], [24, 16, 14, 14, 14])],
     ['Expenses', sheet([
       ['Date', 'Expense', 'Category', 'Paid by', amount, ...r.people.map((p) => `${p.name}'s share`)].map(head),
-      ...r.expenses.map((e) => [date(e.date), e.title, e.category, e.paidBy, money(e.amount), ...r.people.map((p) => (e.shares[p.id] ? money(e.shares[p.id]) : ''))]),
+      ...r.expenses.map((e) => [date(e.date), e.title, e.category, e.paidByFull, money(e.amount), ...r.people.map((p) => (e.shares[p.id] ? money(e.shares[p.id]) : ''))]),
       ['', head('Total'), '', '', boldMoney(r.total), ...r.people.map((p) => boldMoney(p.share))],
     ], [12, 34, 15, 16, 15, ...r.people.map(() => 15)], true)],
     ['Payments', sheet([

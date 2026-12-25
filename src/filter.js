@@ -1,4 +1,4 @@
-import { entryPeople, toInput } from './logic.js';
+import { entryPeople, expensePayers, toInput } from './logic.js';
 
 export const NO_FILTER = { text: '', type: 'all', person: null, role: 'involved', category: null };
 export const isFiltering = (f) => Boolean(f.text.trim() || f.type !== 'all' || f.person || f.category);
@@ -21,12 +21,12 @@ export function filterEntries(entries, f, nameOf, categoryOf) {
     if (f.type !== 'all' && (f.type === 'payment') !== payment) return false;
     if (f.category && (payment || categoryOf(e) !== f.category)) return false;
     if (f.person) {
-      const ids = f.role === 'paid' ? [payment ? e.from : e.paidBy] : entryPeople(e);
+      const ids = f.role === 'paid' ? (payment ? [e.from] : Object.keys(expensePayers(e))) : entryPeople(e);
       if (!ids.includes(f.person)) return false;
     }
     if (!words.length) return true;
     // Names: who paid (and who received). Everyone who shares would make a name match nearly all
-    const names = (payment ? [e.from, e.to] : [e.paidBy]).map(nameOf);
+    const names = (payment ? [e.from, e.to] : Object.keys(expensePayers(e))).map(nameOf);
     const text = plain([e.title, e.note, ...names].filter(Boolean).join(' '));
     const amount = toInput(e.amount);
     return words.every((w) => {

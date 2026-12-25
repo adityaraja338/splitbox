@@ -1,9 +1,10 @@
 import {
   doc, collection, getDoc, setDoc, updateDoc,
-  onSnapshot, runTransaction, serverTimestamp, deleteField, query, orderBy,
+  onSnapshot, runTransaction, writeBatch, serverTimestamp, deleteField, query, orderBy,
 } from 'firebase/firestore';
 import { db, ensureUser, currentUid } from './firebase.js';
 import { generateCode, newId, tripPeople } from './logic.js';
+import { VIEW_VERSION, packView, unpackView } from './view.js';
 
 const tripRef = (code) => doc(db, 'trips', code);
 const entriesRef = (code) => collection(db, 'trips', code, 'entries');
@@ -161,4 +162,92 @@ export async function restoreEntry(code, id, by) {
     updatedBy: by ?? null,
     updatedUid: currentUid(),
   });
+}
+
+/* ---- View-only links (see "View-only links" in CLAUDE.md) ---- */
+
+const viewRef = (viewId) => doc(db, 'views', viewId);
+const keyRef = (viewId) => doc(db, 'views', viewId, 'keys', currentUid());
+const viewDoc = (data) => ({ data, v: VIEW_VERSION, updatedAt: serverTimestamp() });
+
+/** Make a view-only link, with its copy of the trip, in one go. `viewId` comes from newViewId(). */
+export async function createViewLink(code, viewId, trip, entries) {
+  await ensureUser();
+  return writeBatch(db)
+    .update(tripRef(code), { viewId })
+    .set(keyRef(viewId), { code })
+    .set(viewRef(viewId), viewDoc(packView(trip, entries)))
+    .commit();
+}
+
+/** Turn the link off for good: the copy is deleted. A new link gets a new id. */
+export async function removeViewLink(code, viewId) {
+  await ensureUser();
+  // First on its own: the rules only accept a key while the trip still has this link
+  const key = setDoc(keyRef(viewId), { code });
+  const off = writeBatch(db).delete(viewRef(viewId)).update(tripRef(code), { viewId: deleteField() }).commit();
+  return Promise.all([key, off]);
+}
+
+/** What someone with a view-only link sees. onData(trip | null, entries, { fromCache }) */
+export function watchView(viewId, onData, onError) {
+  return onSnapshot(
+    viewRef(viewId),
+    { includeMetadataChanges: true },
+    (snap) => {
+      const view = snap.exists() ? unpackView(snap.data()) : null;
+      onData(view?.trip ?? null, view?.entries ?? [], { fromCache: snap.metadata.fromCache });
+    },
+    onError,
+  );
+}
+
+/**
+ * Keep the view-only copy up to date while a trip is open. There's no server to do it, so every
+ * phone with the trip open checks the copy against what the SERVER has (never unsynced changes)
+ * and rewrites it when it differs. Whoever made the change goes first; the others wait a few
+ * seconds and usually find it already done. If a phone closes too early, the next one to open
+ * the trip catches up.
+ */
+export function keepViewFresh(code, viewId) {
+  let trip, entries, view;
+  let timer;
+  let refused; // don't keep retrying something the server turned down
+  const synced = (snap) => !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+
+  const pending = () => {
+    if (!trip || !entries || view === undefined) return null;
+    if (trip.viewId !== viewId || view?.v > VIEW_VERSION) return null;
+    const data = packView(trip, entries);
+    return data === view?.data || data === refused ? null : data;
+  };
+  const check = () => {
+    clearTimeout(timer);
+    if (!pending()) return;
+    const newest = entries.reduce((a, e) => ((e.updatedAt?.toMillis?.() || 0) > (a?.updatedAt?.toMillis?.() || 0) ? e : a), null);
+    const mine = newest?.updatedUid === currentUid();
+    timer = setTimeout(publish, !view || mine ? 150 : 2500 + Math.random() * 2500);
+  };
+  const publish = async () => {
+    const data = pending();
+    if (!data) return;
+    try {
+      await ensureUser();
+      await writeBatch(db).set(keyRef(viewId), { code }).set(viewRef(viewId), viewDoc(data)).commit();
+    } catch {
+      refused = data;
+    }
+  };
+
+  const opts = { includeMetadataChanges: true };
+  const ignore = () => {};
+  const stops = [
+    onSnapshot(tripRef(code), opts, (s) => { trip = synced(s) ? s.data() : null; check(); }, ignore),
+    onSnapshot(query(entriesRef(code), orderBy('createdAt', 'desc')), opts, (s) => {
+      entries = synced(s) ? s.docs.map((d) => ({ id: d.id, ...d.data() })) : null;
+      check();
+    }, ignore),
+    onSnapshot(viewRef(viewId), opts, (s) => { view = synced(s) ? s.data() ?? null : undefined; check(); }, ignore),
+  ];
+  return () => { clearTimeout(timer); stops.forEach((stop) => stop()); };
 }

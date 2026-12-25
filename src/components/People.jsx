@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { addPerson, renamePerson, removePerson, restorePerson, updateTrip } from '../api.js';
 import { isPersonUsed, formatMoney } from '../logic.js';
-import { Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
+import { Eye, Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import Categories from './Categories.jsx';
 
-export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory }) {
+export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory, readOnly, viewLink }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -93,9 +93,9 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
       <section className="card">
         <div className="summary-head">
           <h2>Cost per person</h2>
-          <button className="link-btn" onClick={() => { setEditMode(!editMode); setEditingId(null); }}>
+          {!readOnly && <button className="link-btn" onClick={() => { setEditMode(!editMode); setEditingId(null); }}>
             {editMode ? 'Done' : 'Edit'}
-          </button>
+          </button>}
         </div>
         <ul className="list cost-list">
           {people.map((p) => {
@@ -142,13 +142,13 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
             </div>
           )}
         </Collapse>
-        <form className="add-person-row" onSubmit={add}>
+        {!readOnly && <form className="add-person-row" onSubmit={add}>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" maxLength={40} />
           <button className="btn soft" disabled={!name.trim()}><UserPlus size={16} /> Add</button>
-        </form>
+        </form>}
         <Collapse>{error && <p className="error">{error}</p>}</Collapse>
         <Collapse>
-          {removed.length > 0 && (
+          {removed.length > 0 && !readOnly && (
             <div className="removed-people top-gap">
               <h4 className="muted small">Removed</h4>
               <ul className="list">
@@ -170,7 +170,7 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
         <Collapse>
           {categories.length > 0 && <Categories categories={categories} total={totalCost} currency={cur} onOpen={onCategory} />}
         </Collapse>
-        <section className="card">
+        {!readOnly && <section className="card">
           <h2>Trip settings</h2>
           <form className="row" onSubmit={(e) => { e.preventDefault(); if (tripName.trim()) saveTrip({ name: tripName.trim() }); }}>
             <input value={tripName} onChange={(e) => setTripName(e.target.value)} maxLength={80} aria-label="Trip name" />
@@ -189,8 +189,20 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
             </div>
             <button type="button" className="btn small-btn soft" onClick={copyCode}><Copy size={14} /> Copy link</button>
           </div>
-          <p className="muted small">Anyone with the link can view and edit this trip, so only share it with your group.</p>
-        </section>
+          <p className="muted small">Anyone with this link can view and edit the trip, so only share it with your group.</p>
+          <div className="code-box view-box">
+            <div className="grow">
+              <div className="eyebrow"><Eye size={13} aria-hidden="true" /> View-only link</div>
+              <span className="muted small">People can see everything but change nothing.</span>
+            </div>
+            <button type="button" className="btn small-btn soft" onClick={viewLink.on ? viewLink.copy : viewLink.create}>
+              {viewLink.on ? <><Copy size={14} /> Copy link</> : 'Create link'}
+            </button>
+          </div>
+          <Collapse>
+            {viewLink.on && <button type="button" className="link-btn small view-off" onClick={viewLink.remove}>Turn off view-only link</button>}
+          </Collapse>
+        </section>}
       </div>
     </div>
   );

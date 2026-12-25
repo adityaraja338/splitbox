@@ -4,7 +4,7 @@ import { UserPlus, Eye } from 'lucide-react';
 import { Modal, Avatar } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
-export default function WhoAreYou({ people, code, current, onPick, onClose, flash }) {
+export default function WhoAreYou({ people, code, current, onPick, onClose, flash, readOnly }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,10 +35,10 @@ export default function WhoAreYou({ people, code, current, onPick, onClose, flas
           </button>
         ))}
       </div>
-      <form onSubmit={addMe} className="add-person-row top-gap">
+      {!readOnly && <form onSubmit={addMe} className="add-person-row top-gap">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Not listed? Add your name" maxLength={40} />
         <button className="btn soft" disabled={busy || !name.trim()}><UserPlus size={16} /> Add me</button>
-      </form>
+      </form>}
       <Collapse>{error && <p className="error">{error}</p>}</Collapse>
       {current && (
         <button className="link-btn top-gap" onClick={() => onPick(null)}><Eye size={15} /> I'm just looking (don't pick anyone)</button>

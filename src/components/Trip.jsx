@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { watchTrip, watchEntries } from '../api.js';
-import { ChevronLeft, ChevronDown, UserPlus, ReceiptText, ArrowLeftRight, Users, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
+import { watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
+import { newViewId } from '../view.js';
+import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, ArrowLeftRight, Users, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
 import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
@@ -11,7 +12,7 @@ import { NO_FILTER } from '../filter.js';
 import { byCategory } from '../category.js';
 import { entryPeople } from '../logic.js';
 import ShareSheet from './ShareSheet.jsx';
-import { Avatar, AvatarStack, Toast, setTripPeople, SlideThumb } from './ui.jsx';
+import { Avatar, AvatarStack, Toast, askConfirm, setTripPeople, SlideThumb } from './ui.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
 import ExpenseList from './ExpenseList.jsx';
@@ -20,6 +21,7 @@ import PaymentForm from './PaymentForm.jsx';
 import Balances from './Balances.jsx';
 import People from './People.jsx';
 import Deleted from './Deleted.jsx';
+import EntryDetails from './EntryDetails.jsx';
 
 const TABS = [
   ['expenses', 'Expenses', ReceiptText],
@@ -100,7 +102,8 @@ function TripSkeleton() {
   );
 }
 
-export default function Trip({ code }) {
+/** `readOnly`: opened with a view-only link. Then `code` is the link's id, never the trip code. */
+export default function Trip({ code, readOnly = false }) {
   const [trip, setTrip] = useState(undefined); // undefined = loading, null = not found
   const [offline, setOffline] = useState(false); // data shown is only from this device's cache
   const [slow, setSlow] = useState(false); // still waiting on the server after a while
@@ -113,7 +116,7 @@ export default function Trip({ code }) {
   const [filter, setFilter] = useState(NO_FILTER); // kept here so it survives changing tabs
   const [filterOpen, setFilterOpen] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'deleted', entry?, preset?}
+  const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'details'|'share'|'deleted', entry?, preset?}
   const [toast, setToast] = useState(null); // { message, undo?, id }
   const toastTimer = useRef();
   const scrolled = useScrolled();
@@ -131,20 +134,25 @@ export default function Trip({ code }) {
   useEffect(() => {
     const onErr = (e) => setError(e.message || 'Could not load trip');
     let offlineTimer;
-    const u1 = watchTrip(
-      code,
-      (t, { fromCache }) => {
-        // Only flag offline if it lasts a few seconds (the first snapshot often comes from cache)
-        clearTimeout(offlineTimer);
-        if (fromCache) offlineTimer = setTimeout(() => setOffline(true), 3000);
-        else setOffline(false);
-        // A cache miss isn't proof the trip doesn't exist: keep waiting for the server.
-        if (t === null && fromCache) return;
-        setTrip(t);
-      },
-      onErr,
-    );
+    const onTrip = (t, { fromCache }) => {
+      // Only flag offline if it lasts a few seconds (the first snapshot often comes from cache)
+      clearTimeout(offlineTimer);
+      if (fromCache) offlineTimer = setTimeout(() => setOffline(true), 3000);
+      else setOffline(false);
+      // A cache miss isn't proof the trip doesn't exist: keep waiting for the server.
+      if (t === null && fromCache) return;
+      setTrip(t);
+    };
     const timer = setTimeout(() => setSlow(true), 8000);
+    if (readOnly) {
+      const stop = watchView(code, (t, list, meta) => {
+        setAllEntries(list);
+        setEntriesReady(true);
+        onTrip(t, meta);
+      }, onErr);
+      return () => { stop(); clearTimeout(timer); clearTimeout(offlineTimer); };
+    }
+    const u1 = watchTrip(code, onTrip, onErr);
     const u2 = watchEntries(code, (list, { fromCache }) => {
       setAllEntries(list);
       setEntriesReady(true);
@@ -153,15 +161,19 @@ export default function Trip({ code }) {
     // On a bad connection, show the trip without its expenses rather than wait for long
     const entriesTimer = setTimeout(() => setEntriesReady(true), 2500);
     return () => { u1(); u2(); clearTimeout(timer); clearTimeout(entriesTimer); clearTimeout(offlineTimer); };
-  }, [code]);
+  }, [code, readOnly]);
+
+  // While this trip has a view-only link, keep the copy behind it up to date
+  const viewId = trip?.viewId;
+  useEffect(() => (viewId && !readOnly ? keepViewFresh(code, viewId) : undefined), [code, viewId, readOnly]);
 
   useEffect(() => {
     if (trip) {
-      rememberTrip(code, trip.name);
+      rememberTrip(code, trip.name, readOnly);
       document.title = `${trip.name} · Splitbox`;
     }
     return () => { document.title = 'Splitbox'; };
-  }, [trip?.name, code]);
+  }, [trip?.name, code, readOnly]);
 
   const { live: entries, deleted } = useMemo(() => splitDeleted(allEntries), [allEntries]);
   const news = useNew({ code, entries, loaded: entriesLoaded, viewing: tab === 'expenses' });
@@ -179,8 +191,8 @@ export default function Trip({ code }) {
 
   // Ask who you are on first visit (once people exist)
   useEffect(() => {
-    if (trip && people.length && !meValid) setPicking(true);
-  }, [trip, people.length, meValid]);
+    if (trip && people.length && !meValid && !readOnly) setPicking(true);
+  }, [trip, people.length, meValid, readOnly]);
 
   const setMe = (id) => {
     storeMe(code, id);
@@ -197,17 +209,48 @@ export default function Trip({ code }) {
   const categories = useMemo(() => byCategory(entries), [entries]);
   const total = useMemo(() => entries.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0), [entries]);
 
-  async function share() {
-    const url = `${location.origin}/t/${code}`;
-    const text = `Join "${trip.name}" on Splitbox to add and track our shared expenses`;
+  const shareUrl = `${location.origin}/${readOnly ? 'v' : 't'}/${code}`;
+  const share = () => sendLink(shareUrl, `Join "${trip.name}" on Splitbox to add and track our shared expenses`);
+
+  /** The trip's view-only link, made the first time it's needed. Not awaited: sharing must start with the tap. */
+  function viewUrl() {
+    const id = viewId || newViewId();
+    if (!viewId) createViewLink(code, id, trip, allEntries).catch((e) => flash(`Couldn't create the link: ${e.message}`));
+    return `${location.origin}/v/${id}`;
+  }
+  const shareView = () => sendLink(readOnly ? shareUrl : viewUrl(), `See "${trip.name}" on Splitbox (view only)`);
+  const viewLink = {
+    on: Boolean(viewId),
+    create: () => { viewUrl(); flash('View-only link created'); },
+    copy: () => copyLink(viewUrl()),
+    remove: async () => {
+      const ok = await askConfirm({
+        title: 'Turn off the view-only link?',
+        body: 'It stops working for everyone who has it. You can create a new link later, but this one won\'t come back.',
+        confirmLabel: 'Turn off',
+        tone: 'danger',
+      });
+      if (!ok) return;
+      removeViewLink(code, viewId).catch((e) => flash(`Failed: ${e.message}`));
+      flash('View-only link turned off');
+    },
+  };
+
+  /** Phone's share sheet, or copy where there isn't one. Returns false if they changed their mind. */
+  async function sendLink(url, text) {
     if (navigator.share) {
       try {
         await navigator.share({ title: trip.name, text, url });
-        return;
+        return true;
       } catch (e) {
-        if (e.name === 'AbortError') return;
+        if (e.name === 'AbortError') return false;
       }
     }
+    await copyLink(url);
+    return true;
+  }
+
+  async function copyLink(url) {
     try {
       await navigator.clipboard.writeText(url);
       flash('Link copied to clipboard');
@@ -223,7 +266,7 @@ export default function Trip({ code }) {
 
   async function shareSummary() {
     const text = tripSummary({
-      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId, url: `${location.origin}/t/${code}`,
+      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId, url: shareUrl,
     });
     // The link is part of the text: passing `url` as well makes some apps show it twice
     if (navigator.share) {
@@ -263,7 +306,7 @@ export default function Trip({ code }) {
           <div className="empty-art"><WifiOff size={36} /></div>
           <h3>Can't reach the server</h3>
           <p>
-            Still trying to load trip <span className="mono">{code}</span>. Check your internet connection. If you're on
+            Still trying to load {readOnly ? 'this trip' : <>trip <span className="mono">{code}</span></>}. Check your internet connection. If you're on
             mobile data, try Wi-Fi (or the other way round).
           </p>
           <button className="btn primary" onClick={() => location.reload()}>Try again</button>
@@ -276,8 +319,10 @@ export default function Trip({ code }) {
       <div className="page narrow">
         <div className="empty">
           <div className="empty-art"><ReceiptText size={36} /></div>
-          <h3>Trip not found</h3>
-          <p>No trip exists with code <span className="mono">{code}</span>. Check the link and try again.</p>
+          <h3>{readOnly ? "This link doesn't work" : 'Trip not found'}</h3>
+          {readOnly
+            ? <p>It may have been turned off. Ask someone in the group for a new one.</p>
+            : <p>No trip exists with code <span className="mono">{code}</span>. Check the link and try again.</p>}
           <button className="btn" onClick={() => navigate('/')}>Go home</button>
         </div>
       </div>
@@ -297,7 +342,7 @@ export default function Trip({ code }) {
 
   // Takes the place of the "3 people" line, so going offline doesn't push the page down
   const offlineNote = (
-    <p className="sub-line offline-note" role="status"><WifiOff size={13} /> Offline · changes sync later</p>
+    <p className="sub-line offline-note" role="status"><WifiOff size={13} /> {readOnly ? 'Offline · may be out of date' : 'Offline · changes sync later'}</p>
   );
 
   const balanceText = !meValid
@@ -324,15 +369,17 @@ export default function Trip({ code }) {
           </button>
         </div>
         <TabBar tab={tab} onTab={switchTab} dot={news.unseen ? 'expenses' : null} />
-        {people.length > 0 && entries.length > 0 && (tab === 'expenses' || wide) && (
+        {!readOnly && people.length > 0 && entries.length > 0 && (tab === 'expenses' || wide) && (
           <button className={`fab ${scrolled && !wide ? 'collapsed' : ''}`} onClick={addExpense} aria-label="Add expense">
             <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
           </button>
         )}
-        <button className="btn soft block side-invite" onClick={share}><UserPlus size={17} /> Invite people</button>
+        {readOnly
+          ? <span className="view-badge side-invite"><Eye size={16} aria-hidden="true" /> View only</span>
+          : <button className="btn soft block side-invite" onClick={share}><UserPlus size={17} /> Invite people</button>}
       </aside>
       {/* Sideways the sidebar's Add button is often scrolled out of view, so there's one here as well */}
-      {sideways && tab === 'expenses' && people.length > 0 && entries.length > 0 && (
+      {sideways && tab === 'expenses' && !readOnly && people.length > 0 && entries.length > 0 && (
         <button className={`fab fab-float ${scrolled ? 'collapsed' : ''}`} onClick={addExpense} aria-label="Add expense">
           <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
         </button>
@@ -347,9 +394,13 @@ export default function Trip({ code }) {
             <h1>{trip.name}</h1>
             {offline ? offlineNote : <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'}</p>}
           </div>
-          <button className="btn soft pill invite-btn code-chip" onClick={share} title="Share this trip">
-            <UserPlus size={17} /> Invite
-          </button>
+          {readOnly ? (
+            <span className="view-badge"><Eye size={16} aria-hidden="true" /> View only</span>
+          ) : (
+            <button className="btn soft pill invite-btn code-chip" onClick={share} title="Share this trip">
+              <UserPlus size={17} /> Invite
+            </button>
+          )}
         </header>
 
         {tab === 'expenses' && (
@@ -378,8 +429,8 @@ export default function Trip({ code }) {
                 )
               ) : (
                 <>
-                  <div className="hero-label">Welcome aboard</div>
-                  <div className="hero-amount settled">Who are you?</div>
+                  <div className="hero-label">{readOnly ? 'View only' : 'Welcome aboard'}</div>
+                  <div className="hero-amount settled">{readOnly ? 'Just looking' : 'Who are you?'}</div>
                 </>
               )}
             </div>
@@ -392,7 +443,7 @@ export default function Trip({ code }) {
                     <ChevronDown size={16} />
                   </>
                 ) : (
-                  <span style={{ paddingLeft: 8 }}>Choose who you are</span>
+                  <span style={{ paddingLeft: 8 }}>{readOnly ? 'In this trip? Pick your name' : 'Choose who you are'}</span>
                 )}
               </button>
               {meValid && !settled && (
@@ -408,7 +459,7 @@ export default function Trip({ code }) {
           {tab === 'expenses' && (
             <div className="exp-layout">
               <div className="exp-side">
-                <PeopleStrip people={people} me={meValid} balances={stats.balances} code={code} currency={cur} flash={flash} />
+                <PeopleStrip people={people} me={meValid} balances={stats.balances} code={code} currency={cur} flash={flash} readOnly={readOnly} />
               </div>
               <div className="exp-main">
                 <ExpenseList
@@ -419,8 +470,9 @@ export default function Trip({ code }) {
                   currency={cur}
                   marks={news.marks}
                   onOpen={(entry) => {
+                    if (readOnly) return setEditing({ kind: 'details', entry });
                     news.open(entry);
-                    setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry });
+                    return setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry });
                   }}
                   onAdd={addExpense}
                   people={filterPeople}
@@ -430,6 +482,7 @@ export default function Trip({ code }) {
                   filterOpen={filterOpen}
                   onFilterOpen={setFilterOpen}
                   hasPeople={people.length > 0}
+                  readOnly={readOnly}
                 />
                 {(total > 0 || deleted.length > 0) && (
                   <p className="center deleted-link">
@@ -456,6 +509,7 @@ export default function Trip({ code }) {
               onShare={total > 0 ? () => setEditing({ kind: 'share' }) : null}
               onRecord={(preset) => setEditing({ kind: 'payment', preset })}
               onPickMe={() => setPicking(true)}
+              readOnly={readOnly}
             />
           )}
           {tab === 'people' && (
@@ -469,6 +523,8 @@ export default function Trip({ code }) {
               stats={stats}
               flash={flash}
               onPickMe={() => setPicking(true)}
+              readOnly={readOnly}
+              viewLink={viewLink}
               categories={categories}
               onCategory={(category) => {
                 setFilter({ ...NO_FILTER, category });
@@ -488,7 +544,11 @@ export default function Trip({ code }) {
           onPick={setMe}
           onClose={() => setPicking(false)}
           flash={flash}
+          readOnly={readOnly}
         />
+      )}
+      {editing?.kind === 'details' && (
+        <EntryDetails entry={editing.entry} byId={byId} me={meValid} currency={cur} onClose={() => setEditing(null)} />
       )}
       {editing?.kind === 'expense' && (
         <ExpenseForm
@@ -519,6 +579,7 @@ export default function Trip({ code }) {
         <ShareSheet
           data={{ name: trip.name, currency: cur, people, entries, settlements, byId }}
           onMessage={async () => { if (await shareSummary()) setEditing(null); }}
+          onViewLink={async () => { if (await shareView()) setEditing(null); }}
           onClose={() => setEditing(null)}
           flash={flash}
         />

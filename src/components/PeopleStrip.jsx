@@ -6,8 +6,8 @@ import { Avatar } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
 /** Horizontal list of trip members with a quick "+ Add" right on the main screen. */
-export default function PeopleStrip({ people, me, balances, code, currency, flash }) {
-  const [adding, setAdding] = useState(people.length === 0);
+export default function PeopleStrip({ people, me, balances, code, currency, flash, readOnly }) {
+  const [adding, setAdding] = useState(people.length === 0 && !readOnly);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -47,7 +47,7 @@ export default function PeopleStrip({ people, me, balances, code, currency, flas
             </div>
           );
         })}
-        {!adding && (
+        {!adding && !readOnly && (
           <button className="strip-person strip-add" onClick={() => setAdding(true)} aria-label="Add person">
             <span className="add-circle"><Plus size={20} /></span>
             <span className="strip-name">Add</span>

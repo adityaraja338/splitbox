@@ -5,7 +5,7 @@ import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
 
 /** "Who do I owe / who owes me" card for the current person. */
-export default function MySummary({ me, byId, settlements, currency, code, flash, onPickMe, onEdit }) {
+export default function MySummary({ me, byId, settlements, currency, code, flash, onPickMe, onEdit, readOnly }) {
   const [busy, setBusy] = useState(null);
 
   if (!me) {
@@ -48,14 +48,14 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
           </div>
           <span className={`amount ${mine ? 'neg' : 'pos'}`}>{formatMoney(s.amount, currency)}</span>
         </div>
-        <div className="row-actions">
+        {!readOnly && <div className="row-actions">
           <button className={`btn small-btn ${mine ? 'primary' : 'soft'}`} disabled={busy === key} onClick={() => settle(s)}>
             {mine ? 'I paid' : 'Got it'}
           </button>
           <button className="icon-btn" title="Record a different amount" aria-label="Record a different amount" onClick={() => onEdit(s)}>
             <Pencil size={16} />
           </button>
-        </div>
+        </div>}
       </li>
     );
   };

@@ -14,6 +14,7 @@ const CHECKS = [
   ['why simplify', '.why-text', '.why-btn', '.why-btn', [tab('Balances')]],
   ['person details', '.person-detail', '.person-row:has-text("Ravi") .person-head', '.person-row:has-text("Ravi") .person-head', []],
   ['split help', '.split-help', '.segmented button:has-text("Exact")', '.segmented button:has-text("Equal")', [tab('Expenses'), '.fab']],
+  ['payer amounts', '.payer-amounts', '.several-btn', '.several-btn', []],
   ['category choices', '.cat-chips', '.cat-btn', '.cat-btn', []],
 ];
 
