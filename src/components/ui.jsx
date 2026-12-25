@@ -213,6 +213,41 @@ export function CategoryTile({ title, category, size = 40 }) {
   );
 }
 
+/* ---------- Tabs ---------- */
+
+/**
+ * The highlight behind the active tab. It slides there, stretching on the way and squashing as it
+ * lands (styles.css, "Tabs"). First child of any row or column of tabs with class "slider".
+ */
+export function SlideThumb({ index, count }) {
+  const last = useRef({ index, turn: 0, move: 0 });
+  if (last.current.index !== index) {
+    last.current = { index, turn: last.current.turn + 1, move: index - last.current.index };
+  }
+  const { turn, move } = last.current;
+  const style = {
+    '--i': index,
+    '--n': count,
+    '--far': Math.abs(move), // further = stretchier
+    '--front': move > 0 ? '100%' : '0%', // the leading edge stays put, so it never leaves the bar
+    // Two identical animations, taking turns, so each tap restarts it. None on first load
+    animationName: turn ? `squash-${turn % 2}` : 'none',
+  };
+  return <span className="slide-thumb" style={style} aria-hidden="true" />;
+}
+
+/** Small tabs inside a page or form. `options` = [[id, label]]. */
+export function Segmented({ options, value, onChange, label }) {
+  return (
+    <div className="segmented slider" role="group" aria-label={label}>
+      <SlideThumb index={options.findIndex(([id]) => id === value)} count={options.length} />
+      {options.map(([id, text]) => (
+        <button type="button" key={id} className={value === id ? 'active' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- Feedback ---------- */
 
 /** `toast` = { message, undo?, id }. A new id restarts the animation. */

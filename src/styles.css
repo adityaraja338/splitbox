@@ -392,10 +392,10 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .tabs button {
   flex: 1; font: inherit; font-size: 0.72rem; font-weight: 700; border: 0; background: none; color: var(--muted);
   border-radius: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  transition: color 0.15s, background 0.2s var(--ease);
+  transition: color 0.2s, background 0.15s;
 }
 .tabs button:hover { color: var(--text-2); }
-.tabs button.active { color: var(--brand); background: var(--brand-soft); }
+.tabs button.active { color: var(--brand); }
 .tabs button svg { transition: transform 0.2s var(--ease); }
 .tabs button.active svg { transform: translateY(-1px); }
 
@@ -489,9 +489,9 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .segmented { display: flex; background: var(--chip); border-radius: 13px; padding: 4px; gap: 2px; }
 .segmented button {
   flex: 1; border: 0; background: none; font: inherit; font-size: 0.88rem; padding: 8px 4px; border-radius: 10px;
-  color: var(--text-2); cursor: pointer; font-weight: 650; transition: background 0.2s var(--ease), color 0.15s, box-shadow 0.2s;
+  color: var(--text-2); cursor: pointer; font-weight: 650; transition: color 0.2s;
 }
-.segmented button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12); }
+.segmented button.active { color: var(--text); }
 
 /* person chips (paid by / from / to) */
 .chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px; scrollbar-width: none; }
@@ -805,7 +805,7 @@ html[data-nav='back'] { --slide: -18px; }
 
   /* the phone tab bar becomes a vertical nav list */
   .tabs {
-    position: static; transform: none; width: auto; height: auto; flex-direction: column; gap: 2px;
+    position: relative; left: auto; bottom: auto; z-index: auto; transform: none; width: auto; height: auto; flex-direction: column; gap: 2px;
     padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .tabs button {
@@ -813,7 +813,7 @@ html[data-nav='back'] { --slide: -18px; }
     font-size: 0.93rem; border-radius: 12px;
   }
   .tabs button:hover { background: var(--chip); color: var(--text); }
-  .tabs button.active { background: var(--brand-soft); color: var(--brand); }
+  .tabs button.active { background: none; color: var(--brand); }
   .tabs button.active svg { transform: none; }
 
   /* the floating Add button becomes the sidebar's primary action */
@@ -1046,3 +1046,56 @@ li:last-child > .cat-row { border-bottom: 0; }
   .code-box { gap: 6px; padding-left: 10px; padding-right: 10px; }
   .code-box .btn { padding-left: 9px; padding-right: 9px; }
 }
+
+/* Tabs: one highlight (<SlideThumb> in ui.jsx) slides to the active tab. It stretches on the way,
+   squashes as it lands and springs back. --pad and --gap must match the container's padding and gap */
+.slider { --pad: 4px; --gap: 2px; }
+.slide-thumb {
+  --stretch: calc(1 + 0.16 * var(--far)) 0.82;
+  --squash: 0.9 1.05;
+  --rebound: 1.025 0.985;
+  position: absolute; top: var(--pad); bottom: var(--pad); left: var(--pad); pointer-events: none;
+  width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
+  translate: calc(var(--i) * (100% + var(--gap))) 0; transition: translate 0.28s var(--ease);
+  transform-origin: var(--front) 50%; animation: 0.42s ease-in-out;
+  border-radius: 10px; background: var(--card); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
+}
+@keyframes squash-0 {
+  30% { scale: var(--stretch); }
+  62% { scale: var(--squash); }
+  82% { scale: var(--rebound); }
+  100% { scale: 1; }
+}
+@keyframes squash-1 {
+  30% { scale: var(--stretch); }
+  62% { scale: var(--squash); }
+  82% { scale: var(--rebound); }
+  100% { scale: 1; }
+}
+.slider > button { position: relative; min-width: 0; flex-basis: 0; }
+.slider > button > *, .segmented > button { transition: color 0.2s, scale 0.18s var(--ease); }
+.slider > button:active > *, .segmented > button:active { scale: 0.93; }
+.segmented { position: relative; }
+.tabs.slider { --pad: 6px; --gap: 4px; }
+.tabs .slide-thumb { border-radius: 16px; background: var(--brand-soft); box-shadow: none; }
+@media (min-width: 840px) { /* a column in the sidebar */
+  .tabs.slider { --pad: 0px; --gap: 2px; }
+  .tabs .slide-thumb {
+    --stretch: 0.95 calc(1 + 0.16 * var(--far));
+    --squash: 1.01 0.86;
+    --rebound: 0.997 1.03;
+    right: 0; bottom: auto; width: auto; height: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: 12px;
+    translate: 0 calc(var(--i) * (100% + var(--gap))); transform-origin: 50% var(--front);
+  }
+}
+/* While the page changes, show the live tab bar, not a cross-fade with a picture of the old one
+   (which would leave a ghost of the highlight). :only-child = entering or leaving a trip: fade */
+::view-transition-old(tabs):not(:only-child), ::view-transition-old(sidebar):not(:only-child) { display: none; }
+::view-transition-new(tabs):not(:only-child), ::view-transition-new(sidebar):not(:only-child) { animation: none; }
+
+/* What a tab changes fades in */
+.list-swap, .split-list .small-input, .split-list .share-amt, .split-name .num, .adds-up { animation: fade-in 0.2s ease both; }
+/* The Simplify switch: the knob squashes wider while pressed, then snaps round on the other side */
+.switch.mini input::after { border-radius: 999px; transition: transform 0.26s var(--ease), width 0.2s var(--ease); }
+.switch.mini input:active::after { width: 21px; }
+.switch.mini input:checked:active::after { transform: translateX(9px); }

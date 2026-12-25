@@ -2,7 +2,7 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { NO_FILTER } from '../filter.js';
 import { categoryLabel } from '../category.js';
 import { formatMoney } from '../logic.js';
-import { Avatar, CategoryTile } from './ui.jsx';
+import { Avatar, CategoryTile, Segmented } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
 const TYPES = [['all', 'All'], ['expense', 'Expenses'], ['payment', 'Payments']];
@@ -13,13 +13,6 @@ export default function ExpenseFilter({ filter, onChange, open, onOpen, people, 
   const set = (patch) => onChange({ ...filter, ...patch });
   const chosen = (filter.type !== 'all') + Boolean(filter.person) + Boolean(filter.category);
   const sorted = [...people].sort((a, b) => (b.id === me) - (a.id === me));
-  const seg = (options, value, onPick, label) => (
-    <div className="segmented" role="group" aria-label={label}>
-      {options.map(([id, text]) => (
-        <button type="button" key={id} className={value === id ? 'active' : ''} aria-pressed={value === id} onClick={() => onPick(id)}>{text}</button>
-      ))}
-    </div>
-  );
   return (
     <div className="exp-filter" role="search">
       <div className="search-row">
@@ -44,7 +37,7 @@ export default function ExpenseFilter({ filter, onChange, open, onOpen, people, 
       <Collapse>
         {open && (
           <div className="filter-panel">
-            {seg(TYPES, filter.type, (type) => set(type === 'payment' ? { type, category: null } : { type }), 'Show')}
+            <Segmented label="Show" options={TYPES} value={filter.type} onChange={(type) => set(type === 'payment' ? { type, category: null } : { type })} />
             <div className="chip-row">
               {sorted.map((p) => (
                 <button
@@ -58,7 +51,7 @@ export default function ExpenseFilter({ filter, onChange, open, onOpen, people, 
                 </button>
               ))}
             </div>
-            <Collapse>{filter.person && seg(ROLES, filter.role, (role) => set({ role }), 'How they took part')}</Collapse>
+            <Collapse>{filter.person && <Segmented label="How they took part" options={ROLES} value={filter.role} onChange={(role) => set({ role })} />}</Collapse>
             {(categories.length > 1 || filter.category) && (
               <div className="chip-row">
                 {categories.map((c) => (

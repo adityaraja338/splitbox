@@ -76,6 +76,42 @@ const CHECKS = [
       console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}${label}: 0→${full} in ${between(o)} steps, back in ${between(c)}, ends at ${c.at(-1)}`);
       if (!good) process.exitCode = 1;
     }
+
+    // Tabs: the highlight slides, stretches and squashes, stays inside its bar, and lands in shape
+    const slide = async (label, bar, tap) => {
+      await p.evaluate((s) => {
+        const el = [...document.querySelectorAll(`${s} > .slide-thumb`)].at(-1);
+        const at = () => { const r = el.getBoundingClientRect(); const b = el.parentElement.getBoundingClientRect(); return [r.left - b.left, r.top - b.top, r.width, r.height, b.width, b.height]; };
+        window.__x = [at()];
+        window.__done = false;
+        const end = performance.now() + 650;
+        const f = () => { window.__x.push(at()); if (performance.now() < end) requestAnimationFrame(f); else window.__done = true; };
+        requestAnimationFrame(f);
+      }, bar);
+      await p.click(tap);
+      await p.waitForFunction(() => window.__done);
+      const x = await p.evaluate(() => window.__x);
+      const [a, z] = [x[0], x.at(-1)];
+      const k = Math.abs(z[0] - a[0]) > 5 ? 0 : 1; // moves sideways or down
+      const lo = Math.min(a[k], z[k]) + 1, hi = Math.max(a[k], z[k]) - 1;
+      const between = new Set(x.map((v) => Math.round(v[k])).filter((v) => v > lo && v < hi)).size;
+      const sizes = x.map((v) => v[k + 2] / a[k + 2]);
+      const inside = x.every((v) => v[k] > -1 && v[k] + v[k + 2] < v[k + 4] + 1);
+      const shape = Math.abs(sizes.at(-1) - 1) < 0.01;
+      const [min, max] = [Math.min(...sizes), Math.max(...sizes)];
+      const good = Math.abs(z[k] - a[k]) > 20 && inside && shape && (reducedMotion === 'reduce' || (between >= 3 && max > 1.08 && min < 0.95));
+      console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}${label}: ${Math.round(a[k])}→${Math.round(z[k])} in ${between} steps, size ${min.toFixed(2)}–${max.toFixed(2)}, inside ${inside}, ends in shape ${shape}`);
+      if (!good) process.exitCode = 1;
+    };
+    await slide('split tabs slide', '.modal .segmented', '.modal .segmented button:has-text("Shares")');
+    await p.click('.modal-foot >> text=Cancel');
+    await p.waitForSelector('.modal', { state: 'detached' });
+    if (!(await p.$('.filter-panel'))) { await p.click('.filter-btn'); await p.waitForTimeout(400); }
+    await slide('filter tabs slide', '.filter-panel .segmented', '.filter-panel button:has-text("Payments")');
+    await slide('main tabs slide', '.tabs', tab('People'));
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await p.waitForTimeout(400);
+    await slide('sidebar tabs slide', '.tabs', tab('Expenses'));
     await ctx.close();
   };
   await run('no-preference');

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
 import { formatMoney } from '../logic.js';
 import { leftLabel } from '../split.js';
-import { Avatar } from './ui.jsx';
+import { Avatar, Segmented } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
 const MODES = [
@@ -30,11 +30,7 @@ export default function SplitEditor({
     <>
       <div className="field">
         <span>Split</span>
-        <div className="segmented">
-          {MODES.map(([id, label]) => (
-            <button type="button" key={id} className={mode === id ? 'active' : ''} onClick={() => onMode(id)}>{label}</button>
-          ))}
-        </div>
+        <Segmented label="Split" options={MODES} value={mode} onChange={onMode} />
       </div>
 
       <div className="split-head">
@@ -71,7 +67,8 @@ export default function SplitEditor({
                 <span className="muted small share-amt">{money[p.id] ? formatMoney(money[p.id], currency) : '–'}</span>
               )}
               {custom && on && (
-                  <div className={`money-input small-input ${mode === 'shares' ? 'pct-input' : ''} ${isLocked ? 'locked' : 'auto'}`}>
+                  // key: fades in again between Exact and Shares
+                  <div key={mode} className={`money-input small-input ${mode === 'shares' ? 'pct-input' : ''} ${isLocked ? 'locked' : 'auto'}`}>
                     {isLocked && (
                       <button
                         type="button"

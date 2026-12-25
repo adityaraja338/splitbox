@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { ArrowRight, ReceiptText, SearchX, Sparkles } from 'lucide-react';
 import { expenseShares, formatMoney } from '../logic.js';
 import { filterEntries, isFiltering, NO_FILTER } from '../filter.js';
@@ -25,6 +25,10 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
     () => (on ? filterEntries(entries, filter, (id) => byId[id]?.name || '', categoryOf) : entries),
     [entries, filter, on, byId],
   );
+  // Picking another filter fades the new list in (typing doesn't, nor does the first load)
+  const picked = [filter.type, filter.person, filter.role, filter.category].join();
+  const swap = useRef({ picked, on: false });
+  if (swap.current.picked !== picked) swap.current = { picked, on: true };
   if (!entries.length) {
     return (
       <div className="empty">
@@ -64,6 +68,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
           found={on ? { count: shown.length, all: entries.length, total: shown.reduce((a, e) => (e.type === 'payment' ? a : a + e.amount), 0) } : null}
         />
       )}
+      <div key={picked} className={swap.current.on ? 'list-swap' : ''}>
       {on && !shown.length && (
         <div className="empty no-match">
           <div className="empty-art"><SearchX size={34} /></div>
@@ -133,6 +138,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
           </section>
         );
       })}
+      </div>
     </div>
   );
 }

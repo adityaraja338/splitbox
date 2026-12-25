@@ -11,7 +11,7 @@ import { NO_FILTER } from '../filter.js';
 import { byCategory } from '../category.js';
 import { entryPeople } from '../logic.js';
 import ShareSheet from './ShareSheet.jsx';
-import { Avatar, AvatarStack, Toast, setTripPeople } from './ui.jsx';
+import { Avatar, AvatarStack, Toast, setTripPeople, SlideThumb } from './ui.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
 import ExpenseList from './ExpenseList.jsx';
@@ -54,7 +54,8 @@ function useScrolled() {
 
 function TabBar({ tab, onTab, dot }) {
   return (
-    <nav className="tabs" role="tablist" aria-label="Trip sections">
+    <nav className="tabs slider" role="tablist" aria-label="Trip sections">
+      <SlideThumb index={TABS.findIndex(([id]) => id === tab)} count={TABS.length} />
       {TABS.map(([id, label, Icon]) => (
         <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => onTab?.(id)}>
           <span className="tab-icon">

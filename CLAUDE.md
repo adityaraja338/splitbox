@@ -219,13 +219,14 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   | What | Use |
   | --- | --- |
   | New page or tab | `transition()` in `src/transition.js` (via `navigate()` / `switchTab`) |
+  | Any tabs or segmented control | `<Segmented>` in `ui.jsx`, or class `slider` with `<SlideThumb index count />` as first child: one highlight slides to the active tab, stretching on the way and squashing as it lands. What the tab changes fades in |
   | Sheet or dialog | `Modal` / `askConfirm()`; the exit is built in (`useExitAnimation`) |
   | Panel, details, form, hint, error, "show more" inside a page | `<Collapse>{open && <Panel/>}</Collapse>` in `components/motion.jsx` |
   | Floating message or banner | `usePresence(value, ms)` + a `.closing` CSS animation (see `Toast`) |
   | Small badge, icon or button that pops up | the `pop-in` or `fade-in` keyframes |
   | Colour, border or pressed state | a CSS `transition` (0.12–0.2s) |
 
-  Rules: 120–280ms, exits quicker than entrances, easing `var(--ease)`; animate only `transform`,
+  Rules: 120–280ms (the tab squash settles by 420ms), exits quicker than entrances, easing `var(--ease)`; animate only `transform`,
   `opacity` and Collapse's grid rows; nothing animates on first load; reduced motion must still
   work (the global CSS block handles CSS; JS timers must not depend on `transitionend`); never
   block taps while animating. Data arriving from other phones doesn't need an animation.
