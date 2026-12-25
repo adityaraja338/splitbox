@@ -55,7 +55,7 @@
   --switch-off: #cfd4dc;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --nav-h: 64px;
+  --nav-h: 68px;
   color-scheme: light;
 }
 
@@ -384,7 +384,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .tabs {
   position: fixed; z-index: 15; left: 50%; transform: translateX(-50%);
   bottom: calc(12px + env(safe-area-inset-bottom)); width: min(420px, calc(100% - 24px)); height: var(--nav-h);
-  display: flex; gap: 4px; padding: 6px; border-radius: 22px;
+  display: flex; gap: 4px; padding: 6px; border-radius: 24px;
   background: color-mix(in srgb, var(--card) 86%, transparent);
   -webkit-backdrop-filter: saturate(1.8) blur(18px); backdrop-filter: saturate(1.8) blur(18px);
   border: 1px solid var(--hairline); box-shadow: 0 12px 32px -12px rgba(16, 24, 40, 0.35);
@@ -396,8 +396,6 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 }
 .tabs button:hover { color: var(--text-2); }
 .tabs button.active { color: var(--brand); }
-.tabs button svg { transition: transform 0.2s var(--ease); }
-.tabs button.active svg { transform: translateY(-1px); }
 
 .fab {
   position: fixed; z-index: 16; right: max(16px, calc((100vw - 720px) / 2 + 16px));
@@ -814,7 +812,6 @@ html[data-nav='back'] { --slide: -18px; }
   }
   .tabs button:hover { background: var(--chip); color: var(--text); }
   .tabs button.active { background: none; color: var(--brand); }
-  .tabs button.active svg { transform: none; }
 
   /* the floating Add button becomes the sidebar's primary action */
   .fab {
@@ -857,7 +854,7 @@ html[data-nav='back'] { --slide: -18px; }
   .hero-amount.settled { font-size: 1.3rem; }
   .hero-chip { min-height: 34px; }
   .appbar { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; }
-  :root { --nav-h: 54px; }
+  :root { --nav-h: 52px; }
   .sidebar { top: 12px; max-height: calc(100vh - 24px); gap: 10px; }
   .page.trip-page { padding-top: 12px; }
   .side-back { margin-bottom: 6px; }
@@ -908,9 +905,20 @@ html[data-nav='back'] { --slide: -18px; }
 
 /* Sidebar items never shrink (the column scrolls instead) */
 .sidebar > * { flex-shrink: 0; }
-/* Short phone-width windows: smaller tab labels in the bottom bar */
+/* Bottom bar: the highlight wraps icon + label, so both need clear space above and below (8px,
+   checked by e2e/responsive.cjs). The icon sits a little closer to its label */
+@media (max-width: 839px) {
+  .tabs button { gap: 3px; }
+  .tabs button > span { line-height: 1.2; }
+  .tab-icon { height: 21px; }
+}
+/* Phones held sideways: icon beside the label, as iOS does, so a slim bar still has room */
 @media (max-height: 520px) and (max-width: 839px) {
-  .tabs button span { font-size: 0.68rem; }
+  .tabs button { flex-direction: row; gap: 7px; }
+}
+@media (max-height: 520px) and (max-width: 400px) {
+  .tabs button { gap: 5px; font-size: 0.68rem; }
+  .tabs button svg { width: 18px; }
 }
 /* Wide but short (phone landscape): the sidebar already shows total + your balance */
 @media (min-width: 840px) and (max-height: 520px) {
@@ -1077,7 +1085,7 @@ li:last-child > .cat-row { border-bottom: 0; }
 .slider > button:active > *, .segmented > button:active { scale: 0.93; }
 .segmented { position: relative; }
 .tabs.slider { --pad: 6px; --gap: 4px; }
-.tabs .slide-thumb { border-radius: 16px; background: var(--brand-soft); box-shadow: none; }
+.tabs .slide-thumb { border-radius: 18px; background: var(--brand-soft); box-shadow: none; }
 @media (min-width: 840px) { /* a column in the sidebar */
   .tabs.slider { --pad: 0px; --gap: 2px; }
   .tabs .slide-thumb {

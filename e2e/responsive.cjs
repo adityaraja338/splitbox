@@ -87,6 +87,22 @@ const only = process.argv[2]; // optional: screenshot only this width
     await p.click('.tabs >> text=People');
     await shot('people');
   }
+  // Bottom bar: icon and label need clear space inside the highlight, also sideways
+  for (const [width, height] of only ? [] : [[320, 640], [390, 844], [740, 360], [320, 500]]) {
+    await p.setViewportSize({ width, height });
+    await p.goto(url);
+    await p.waitForSelector('.expense-list');
+    await p.waitForTimeout(300);
+    const room = await p.evaluate(() => {
+      const pill = document.querySelector('.tabs .slide-thumb').getBoundingClientRect();
+      const parts = [...document.querySelectorAll('.tabs button.active svg, .tabs button.active > span')].map((e) => e.getBoundingClientRect());
+      const min = (k) => Math.min(...parts.map((r) => r[k])), max = (k) => Math.max(...parts.map((r) => r[k]));
+      return { top: min('top') - pill.top, bottom: pill.bottom - max('bottom'), side: Math.min(min('left') - pill.left, pill.right - max('right')) };
+    });
+    const good = room.top >= 7.5 && room.bottom >= 7.5 && room.side >= 4 && Math.abs(room.top - room.bottom) <= 1;
+    report.push(`${good ? 'ok  ' : 'FAIL'} tab bar room at ${width}x${height}: ${JSON.stringify(room)}`);
+    if (!good) process.exitCode = 1;
+  }
   console.log(report.join('\n'));
   console.log('ERRORS', errs);
   await br.close();

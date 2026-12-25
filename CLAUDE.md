@@ -247,6 +247,8 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   - compact < 600 and medium 600–839: one pane; the `<aside class="sidebar">` uses
     `display: contents`, so only its `.tabs` (bottom bar) and `.fab` (extended FAB that collapses
     to a round + while scrolling) show, both fixed.
+    The bar is 68px (`--nav-h`) so icon + label keep 8px above and below inside the highlight;
+    sideways (height < 520) it's 52px with the icon beside the label.
   - expanded ≥ 840: the sidebar is a sticky left column (trip, "You are…" + balance, vertical nav,
     Add expense, Invite); the app bar is hidden; `useMedia('(min-width: 840px)')` keeps the Add
     button on every tab there.
