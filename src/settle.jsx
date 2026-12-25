@@ -1,7 +1,33 @@
 import { ArrowRight } from 'lucide-react';
-import { addEntry } from './api.js';
+import { addEntry, deleteEntry, restoreEntry, newEntryId } from './api.js';
 import { formatMoney } from './logic.js';
 import { Avatar, askConfirm } from './components/ui.jsx';
+
+const failed = (flash) => (e) => flash(`Failed: ${e.message}`);
+
+/** Save a new payment and offer Undo. Doesn't wait for the server, so it works offline too. */
+export function recordPayment({ code, payment, me, flash }) {
+  const id = newEntryId(code);
+  addEntry(code, { type: 'payment', ...payment, createdBy: me || null }, id).catch(failed(flash));
+  flash('Payment recorded', {
+    undo: () => {
+      deleteEntry(code, id, me).catch(failed(flash));
+      flash('Payment undone');
+    },
+  });
+}
+
+/** Delete an expense or payment and offer Undo. */
+export function deleteWithUndo({ code, entry, me, flash }) {
+  const what = entry.type === 'payment' ? 'Payment' : 'Expense';
+  deleteEntry(code, entry.id, me).catch(failed(flash));
+  flash(`${what} deleted`, {
+    undo: () => {
+      restoreEntry(code, entry.id, me).catch(failed(flash));
+      flash(`${what} restored`);
+    },
+  });
+}
 
 /** Ask for confirmation, then record that `s.from` paid `s.to` `s.amount`. Returns true if recorded. */
 export async function markPaid({ code, s, me, byId, currency, flash }) {
@@ -25,15 +51,9 @@ export async function markPaid({ code, s, me, byId, currency, flash }) {
     ),
   });
   if (!ok) return false;
-  try {
-    await addEntry(code, {
-      type: 'payment', from: s.from, to: s.to, amount: s.amount,
-      date: new Date().toLocaleDateString('en-CA'), note: '', createdBy: me || null,
-    });
-    flash('Payment recorded');
-    return true;
-  } catch (e) {
-    flash(`Failed: ${e.message}`);
-    return false;
-  }
+  recordPayment({
+    code, me, flash,
+    payment: { from: s.from, to: s.to, amount: s.amount, date: new Date().toLocaleDateString('en-CA'), note: '' },
+  });
+  return true;
 }

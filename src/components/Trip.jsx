@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { watchTrip, watchEntries } from '../api.js';
 import { ChevronLeft, ChevronDown, UserPlus, ReceiptText, ArrowLeftRight, Users, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
 import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
 import { transition } from '../transition.js';
+import { tripSummary } from '../summary.js';
 import { Avatar, AvatarStack, Toast, setTripPeople } from './ui.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
@@ -101,14 +102,17 @@ export default function Trip({ code }) {
   const [tab, setTab] = useState('expenses');
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'deleted', entry?, preset?}
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null); // { message, undo?, id }
+  const toastTimer = useRef();
   const scrolled = useScrolled();
   // Material 3 "expanded" width: sidebar navigation instead of the bottom bar
   const wide = useMedia('(min-width: 840px)');
 
-  const flash = useCallback((msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 2200);
+  // Short message at the bottom; with `undo` it gets a button and stays longer
+  const flash = useCallback((message, { undo } = {}) => {
+    clearTimeout(toastTimer.current);
+    setToast({ message, undo, id: Date.now() });
+    toastTimer.current = setTimeout(() => setToast(null), undo ? 7000 : 2200);
   }, []);
 
   useEffect(() => {
@@ -185,6 +189,27 @@ export default function Trip({ code }) {
       flash('Link copied to clipboard');
     } catch {
       prompt('Copy this link', url);
+    }
+  }
+
+  async function shareSummary() {
+    const text = tripSummary({
+      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId, url: `${location.origin}/t/${code}`,
+    });
+    // The link is part of the text: passing `url` as well makes some apps show it twice
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: trip.name, text });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      flash('Summary copied. Paste it in your group chat');
+    } catch {
+      flash("Couldn't copy the summary");
     }
   }
 
@@ -381,6 +406,7 @@ export default function Trip({ code }) {
               currency={cur}
               code={code}
               flash={flash}
+              onShare={total > 0 ? shareSummary : null}
               onRecord={(preset) => setEditing({ kind: 'payment', preset })}
               onPickMe={() => setPicking(true)}
             />
@@ -438,7 +464,7 @@ export default function Trip({ code }) {
           flash={flash}
         />
       )}
-      <Toast message={toast} />
+      <Toast toast={toast} />
     </div>
   );
 }

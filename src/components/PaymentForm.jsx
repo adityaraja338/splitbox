@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { addEntry, updateEntry, deleteEntry } from '../api.js';
+import { updateEntry } from '../api.js';
+import { recordPayment, deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput } from '../logic.js';
 import { ArrowDown, Trash2 } from 'lucide-react';
 import { Modal, AuditLine, Avatar, askConfirm } from './ui.jsx';
@@ -26,9 +27,10 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
     setBusy(true);
     const data = { type: 'payment', from, to, amount, date, note: note.trim() };
     try {
-      if (isEdit) updateEntry(code, entry.id, { ...data }, me).catch((er) => flash(`Failed to save: ${er.message}`));
-      else addEntry(code, { ...data, createdBy: me || null }).catch((er) => flash(`Failed to save: ${er.message}`));
-      flash(isEdit ? 'Payment updated' : 'Payment recorded');
+      if (isEdit) {
+        updateEntry(code, entry.id, { ...data }, me).catch((er) => flash(`Failed to save: ${er.message}`));
+        flash('Payment updated');
+      } else recordPayment({ code, payment: data, me, flash });
       onClose();
     } catch (er) {
       setError(er.message);
@@ -44,8 +46,7 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
       tone: 'danger',
     });
     if (!ok) return;
-    await deleteEntry(code, entry.id, me);
-    flash('Payment deleted');
+    deleteWithUndo({ code, entry, me, flash });
     onClose();
   }
 

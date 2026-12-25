@@ -39,6 +39,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `balances.cjs` | Your-balance card, direct vs simplified debts, the toggle syncing to others, "I paid" |
 | `people-tab.cjs` | Cost per person and total (payments excluded), Edit mode rename |
 | `deleted.cjs` | Delete moves an entry to Recently deleted (synced to others), Restore brings it back, a removed person blocks restoring until restored from People → Removed, re-adding a removed name brings the same person back, "Added by / last edited by" line |
+| `undo-share.cjs` | Undo after deleting an expense and after "Mark paid" (online and offline), and the text of Share summary |
 | `split.cjs` | Exact and Shares: typed values stay fixed and the others adjust, also after saving, reopening and changing the total; the two tabs are independent; unlock, clear, Reset to equal, and resetting by saving another tab |
 | `layout-shift.cjs` | Nothing jumps: measures every layout shift while loading, moving between pages and tabs, and opening sheets, on phone and desktop with a slow font and network |
 | `quick-edit.cjs` | Editing an expense right after adding it, and adding + editing while offline, both sync once the server is reachable |

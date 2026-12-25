@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addEntry, updateEntry, deleteEntry } from '../api.js';
+import { addEntry, updateEntry } from '../api.js';
+import { deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput, formatMoney, expenseShares, validateExpense } from '../logic.js';
 import { planSplit, seedManual, splitProblem } from '../split.js';
 import { Trash2 } from 'lucide-react';
@@ -89,8 +90,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
       tone: 'danger',
     });
     if (!ok) return;
-    await deleteEntry(code, entry.id, me);
-    flash('Expense deleted');
+    deleteWithUndo({ code, entry, me, flash });
     onClose();
   }
 

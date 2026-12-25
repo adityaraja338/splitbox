@@ -39,7 +39,8 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/router.js` | Tiny history router: `/` and `/t/:CODE`; restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), recent trips, install hint dismissed. |
-| `src/settle.jsx` | `markPaid()`: in-app confirm sheet, then record a payment entry. |
+| `src/settle.jsx` | `markPaid()` (confirm sheet, then record), `recordPayment()` and `deleteWithUndo()`: both show a toast with **Undo**. |
+| `src/summary.js` | `tripSummary()`: the text sent by Balances → Share. Unit-tested. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
 | `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (first 5 + Show all; a small Simplify switch + ⓘ in the card footer, hint when off), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
@@ -132,6 +133,10 @@ trips/{CODE}/entries/{id}
   - At 350px and below the field wraps under the name (`.split-list.custom`).
   - A part of 0 is kept so the person stays included; it doesn't count as "involved".
   - Expenses without `manual` reopen as all automatic if even, all typed if uneven.
+- **Never `await` a Firestore write in the UI.** The promise only settles once the server replies,
+  so offline it never does. The screen updates immediately anyway; use `.catch(flash)`.
+- **Undo** (`flash(msg, { undo })`, 7s): undoing a payment soft-deletes it, undoing a delete
+  restores it. New entries get their id on the phone (`newEntryId`) so this works before syncing.
 - Simplify debts is on by default. Off means direct pairwise debts.
 - Amount splits use largest-remainder rounding so parts always sum exactly to the total.
 - **Splits must not depend on map key order.** The real Firestore returns maps sorted by key, while

@@ -644,7 +644,14 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 }
 .toast svg { color: #5eead4; flex: none; }
 .toast.bad svg { color: #ffb4a8; }
-@media (prefers-color-scheme: dark) { .toast { background: #f2f4f7; color: #0c1322; } .toast svg { color: #0e7c6b; } .toast.bad svg { color: #d92d20; } }
+.toast.has-undo { padding: 5px 6px 5px 13px; }
+.toast-undo {
+  font: inherit; font-weight: 750; color: #5eead4; background: none; border: 0; border-radius: 10px;
+  min-height: 40px; padding: 0 12px; margin-left: 4px; cursor: pointer;
+}
+.toast-undo:hover { background: rgba(127, 127, 127, 0.18); }
+.share-summary { flex: none; }
+@media (prefers-color-scheme: dark) { .toast { background: #f2f4f7; color: #0c1322; } .toast svg { color: #0e7c6b; } .toast.bad svg { color: #d92d20; } .toast-undo { color: #0a5f53; } }
 .page.narrow ~ .toast, .toast.home { bottom: calc(24px + env(safe-area-inset-bottom)); }
 .update-banner {
   position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top)); z-index: 70;

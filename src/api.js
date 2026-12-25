@@ -1,5 +1,5 @@
 import {
-  doc, collection, getDoc, setDoc, addDoc, updateDoc,
+  doc, collection, getDoc, setDoc, updateDoc,
   onSnapshot, runTransaction, serverTimestamp, deleteField, query, orderBy,
 } from 'firebase/firestore';
 import { db, ensureUser, currentUid } from './firebase.js';
@@ -104,10 +104,17 @@ export async function restorePerson(code, id) {
   return updateDoc(tripRef(code), { [`personMeta.${id}.removed`]: deleteField() });
 }
 
-export async function addEntry(code, entry) {
+/** A fresh entry id, made on the phone so an entry can be undone before the server has replied. */
+export const newEntryId = (code) => doc(entriesRef(code)).id;
+
+/**
+ * Like every write here, the promise settles only once the SERVER has the data (never, while
+ * offline), though the screen updates at once. So don't await it in the UI: use .catch().
+ */
+export async function addEntry(code, entry, id = newEntryId(code)) {
   await ensureUser(); // instant for a device that has signed in before, even offline
   const uid = currentUid();
-  return addDoc(entriesRef(code), {
+  return setDoc(doc(entriesRef(code), id), {
     ...entry,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),

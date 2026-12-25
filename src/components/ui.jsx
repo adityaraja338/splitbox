@@ -226,13 +226,16 @@ export function CategoryTile({ title, size = 40 }) {
 
 /* ---------- Feedback ---------- */
 
-export function Toast({ message }) {
-  if (!message) return null;
+/** `toast` = { message, undo?, id }. A new id restarts the animation. */
+export function Toast({ toast }) {
+  if (!toast) return null;
+  const { message, undo, id } = toast;
   const bad = /fail|couldn|can't|cannot|error|part of some/i.test(message);
   return (
-    <div className={`toast ${bad ? 'bad' : ''}`} role="status">
+    <div key={id} className={`toast ${bad ? 'bad' : ''} ${undo ? 'has-undo' : ''}`} role="status">
       {bad ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
       <span>{message}</span>
+      {undo && <button type="button" className="toast-undo" onClick={undo}>Undo</button>}
     </div>
   );
 }

@@ -9,6 +9,7 @@ const SUITE = [
   'balances.cjs', // your balance card, simplify toggle, I paid / Got it
   'people-tab.cjs', // cost per person + total, edit mode
   'deleted.cjs', // soft delete, Recently deleted + restore, audit line
+  'undo-share.cjs', // Undo on delete / mark paid (also offline), Share summary
   'split.cjs', // exact/percent: typed values stay fixed, the rest adjust, across save + reopen
   'layout-shift.cjs', // nothing jumps while loading, changing tabs or opening sheets
   'quick-edit.cjs', // edits right after adding / while offline still sync

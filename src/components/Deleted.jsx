@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { restoreEntry } from '../api.js';
 import { canRestore, entryPeople, formatMoney } from '../logic.js';
 import { RotateCcw } from 'lucide-react';
@@ -11,21 +10,15 @@ function when(ts) {
 
 /** Soft-deleted expenses and payments, with Restore. Nothing is ever permanently deleted. */
 export default function Deleted({ code, entries, people, byId, me, currency, onClose, flash }) {
-  const [busy, setBusy] = useState(null);
   const name = (id) => byId[id]?.name || 'someone';
   const active = new Set(people.map((p) => p.id));
   const gone = (e) => entryPeople(e).filter((id) => !active.has(id)).map(name);
 
-  async function restore(e) {
-    setBusy(e.id);
-    try {
-      await restoreEntry(code, e.id, me);
-      flash(e.type === 'payment' ? 'Payment restored' : 'Expense restored');
-      if (entries.length === 1) onClose();
-    } catch (er) {
-      flash(`Couldn't restore: ${er.message}`);
-    }
-    setBusy(null);
+  function restore(e) {
+    // Not awaited: offline, the server's answer never comes, but the list updates at once
+    restoreEntry(code, e.id, me).catch((er) => flash(`Couldn't restore: ${er.message}`));
+    flash(e.type === 'payment' ? 'Payment restored' : 'Expense restored');
+    if (entries.length === 1) onClose();
   }
 
   return (
@@ -52,7 +45,7 @@ export default function Deleted({ code, entries, people, byId, me, currency, onC
                   </div>
                 )}
               </div>
-              <button className="btn small-btn soft" disabled={!ok || busy === e.id} onClick={() => restore(e)}><RotateCcw size={14} /> Restore</button>
+              <button className="btn small-btn soft" disabled={!ok} onClick={() => restore(e)}><RotateCcw size={14} /> Restore</button>
             </li>
           );
         })}

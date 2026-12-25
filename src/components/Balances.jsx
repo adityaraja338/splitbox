@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { updateTrip } from '../api.js';
-import { ArrowRight, ChevronRight, Lightbulb, Pencil, Plus, Info, PartyPopper } from 'lucide-react';
+import { ArrowRight, ChevronRight, Lightbulb, Pencil, Plus, Info, PartyPopper, Share2 } from 'lucide-react';
 import { formatMoney, suggestSettlements, isSettled } from '../logic.js';
 import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
@@ -8,7 +8,7 @@ import MySummary from './MySummary.jsx';
 
 const PREVIEW = 5; // rows shown in "Everyone" before "Show all"
 
-export default function Balances({ people, byId, stats, settlements, simplify, me, currency, code, flash, onRecord, onPickMe }) {
+export default function Balances({ people, byId, stats, settlements, simplify, me, currency, code, flash, onShare, onRecord, onPickMe }) {
   const [busyKey, setBusyKey] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(null); // expanded person id in "Per person"
@@ -64,8 +64,15 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
 
         <section className="card">
           <div className="summary-head">
-            <h2>Everyone · who owes whom</h2>
-            {settlements.length > 0 && <span className="muted small nowrap">{settlements.length} {settlements.length === 1 ? 'payment' : 'payments'}</span>}
+            <div>
+              <h2>Everyone · who owes whom</h2>
+              {settlements.length > 0 && <span className="muted small nowrap">{settlements.length} {settlements.length === 1 ? 'payment' : 'payments'}</span>}
+            </div>
+            {onShare && (
+              <button className="btn soft small-btn share-summary" onClick={onShare} aria-label="Share summary" title="Send who owes whom to your group chat">
+                <Share2 size={15} /> Share
+              </button>
+            )}
           </div>
           {!simplify && settlements.length - simplifiedCount >= 3 && (
             <button className="hint" onClick={toggleSimplify}>
