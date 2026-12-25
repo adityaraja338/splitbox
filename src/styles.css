@@ -95,6 +95,8 @@
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* Phones held sideways: keep clear of the camera notch */
+body { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 html { -webkit-text-size-adjust: 100%; }
 /* Keep the scrollbar's space, so short pages and open dialogs don't shift everything sideways */
 html { scrollbar-gutter: stable; }
@@ -398,7 +400,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .tabs button.active { color: var(--brand); }
 
 .fab {
-  position: fixed; z-index: 16; right: max(16px, calc((100vw - 720px) / 2 + 16px));
+  position: fixed; z-index: 16; right: max(16px + env(safe-area-inset-right), calc((100vw - 720px) / 2 + 16px));
   bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
   display: inline-flex; align-items: center; gap: 8px; height: 54px; padding: 0 22px 0 18px; border-radius: 18px;
   background: var(--brand); color: var(--on-brand); border: 0; font: inherit; font-weight: 750; font-size: 0.95rem; cursor: pointer;

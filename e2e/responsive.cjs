@@ -103,6 +103,36 @@ const only = process.argv[2]; // optional: screenshot only this width
     report.push(`${good ? 'ok  ' : 'FAIL'} tab bar room at ${width}x${height}: ${JSON.stringify(room)}`);
     if (!good) process.exitCode = 1;
   }
+  // Sideways with a camera notch: nothing readable or tappable under it, on any tab
+  // (rows that scroll sideways are clipped by their card or form, so their hidden items don't count)
+  const cdp = await ctx.newCDPSession(p);
+  const NOTCH = 59;
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: NOTCH, right: NOTCH, bottom: 21 } });
+  for (const [width, height] of only ? [] : [[667, 375], [780, 360], [852, 393], [932, 430]]) {
+    await p.setViewportSize({ width, height });
+    await p.goto(url);
+    await p.waitForSelector('.expense-list');
+    const bad = [];
+    const look = async (where) => {
+      await p.waitForTimeout(450);
+      bad.push(...await p.evaluate(([notch, at]) => [...document.querySelectorAll('button, a, input, h1, h2, .card, .tabs, .avatar')]
+        .filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.strip, .chip-row') && (r.left < notch - 1 || r.right > innerWidth - notch + 1); })
+        .map((e) => `${at}: ${e.tagName}.${e.className}`).slice(0, 3), [NOTCH, where]));
+    };
+    await look('expenses');
+    if (width === 852) await p.screenshot({ path: `${S}notch-sidebar.png` });
+    if (width === 780) await p.screenshot({ path: `${S}notch-bar.png` });
+    await p.click('.fab');
+    await look('add expense');
+    if (width === 780) await p.screenshot({ path: `${S}notch-form.png` });
+    await p.click('.modal-foot >> text=Cancel');
+    await p.waitForSelector('.modal', { state: 'detached' });
+    for (const t of ['Balances', 'People']) { await p.click(`.tabs >> text=${t}`); await look(t); }
+    await p.goto(BASE);
+    await look('home');
+    report.push(`${bad.length ? 'FAIL' : 'ok  '} clear of the notch at ${width}x${height} ${bad.join(', ')}`);
+    if (bad.length) process.exitCode = 1;
+  }
   console.log(report.join('\n'));
   console.log('ERRORS', errs);
   await br.close();

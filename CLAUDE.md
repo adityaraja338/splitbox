@@ -254,6 +254,8 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
     button on every tab there.
   - large ≥ 1200: Expenses is two panes (list + sticky people column); Balances and People use
     two columns.
+  - The installed app rotates (no `orientation` in the manifest; it was locked to portrait before).
+    `body` has side safe-area padding for the notch; fixed elements at a side need their own.
   - short windows (height < 520, phones in landscape): slim chrome; with the sidebar showing, the
     balance card is hidden (the sidebar already shows total and your balance).
   - `(hover: none)` removes sticky hover highlights; `(pointer: coarse)` enlarges small buttons.

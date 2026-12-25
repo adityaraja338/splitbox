@@ -33,7 +33,7 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
+        // No `orientation`: the installed app follows the phone's own auto-rotate setting
         background_color: '#0a0c0f',
         theme_color: '#0f766e',
         categories: ['finance', 'travel', 'utilities'],
