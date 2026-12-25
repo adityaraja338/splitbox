@@ -17,9 +17,9 @@ const S = SHOTS;
   await a.click('text=Create trip');
   await a.waitForSelector('text=Who are you?'); await a.click('.pick:has-text("Asha")');
   const url = a.url();
-  console.log('online load OK; banner shown online?', !!(await a.$('.offline-banner')));
+  console.log('online load OK; banner shown online?', !!(await a.$('.offline-note')));
   await a.waitForTimeout(3500);
-  console.log('banner after 3.5s online?', !!(await a.$('.offline-banner')));
+  console.log('banner after 3.5s online?', !!(await a.$('.offline-note')));
 
   // Case 1: brand-new device, no network to the database
   const ctxB = await br.newContext({ viewport: { width: 412, height: 900 } });
@@ -45,7 +45,7 @@ const S = SHOTS;
   await a.goto(url);
   await a.waitForTimeout(5000);
   const at = await a.innerText('body');
-  console.log('cached device offline -> shows trip?', at.includes('Offline test'), '| banner?', !!(await a.$('.offline-banner')));
+  console.log('cached device offline -> shows trip?', at.includes('Offline test'), '| banner?', !!(await a.$('.offline-note')));
   await a.screenshot({ path: S + 'offline-cached.png' });
   await br.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

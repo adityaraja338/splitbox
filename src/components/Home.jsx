@@ -93,8 +93,6 @@ export default function Home() {
         </div>
       </header>
 
-      <InstallCard />
-
       <form className="card" onSubmit={onJoin}>
         <h2>Open a trip</h2>
         <div className="join-row">
@@ -192,6 +190,9 @@ export default function Home() {
         {error && <p className="error">{error}</p>}
         <button className="btn primary block" disabled={busy}>{busy ? 'Creating…' : <>Create trip <ArrowRight size={18} /></>}</button>
       </form>
+
+      {/* Last: the browser offers installing a moment after load, which would push the forms down */}
+      <InstallCard />
     </div>
   );
 }

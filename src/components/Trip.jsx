@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronDown, UserPlus, ReceiptText, ArrowLeftRight, Users,
 import { computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
 import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
+import { transition } from '../transition.js';
 import { Avatar, AvatarStack, Toast, setTripPeople } from './ui.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
@@ -45,11 +46,56 @@ function useScrolled() {
   return scrolled;
 }
 
+function TabBar({ tab, onTab }) {
+  return (
+    <nav className="tabs" role="tablist" aria-label="Trip sections">
+      {TABS.map(([id, label, Icon]) => (
+        <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => onTab?.(id)}>
+          <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Same layout and sizes as the loaded page, so nothing moves when the data arrives. */
+function TripSkeleton() {
+  return (
+    <div className="page trip-page" aria-label="Loading" role="status">
+      <aside className="sidebar">
+        <div className="side-top">
+          <button className="link-btn side-back" onClick={() => navigate('/')}><ChevronLeft size={17} /> All trips</button>
+          <div className="skeleton skel-side-title" />
+          <div className="skeleton skel-side-me" />
+        </div>
+        <TabBar tab="expenses" />
+        <div className="skeleton skel-side-add" />
+      </aside>
+      <div className="trip-main">
+        <header className="appbar">
+          <button className="icon-btn back" onClick={() => navigate('/')} aria-label="All trips"><ChevronLeft size={24} /></button>
+          <div className="skeleton skel-title" />
+        </header>
+        <div className="skeleton skel-hero" />
+        <div className="exp-layout">
+          <div className="exp-side"><div className="skeleton skel-strip" /></div>
+          <div className="exp-main">
+            <div className="skeleton skel-date" />
+            <div className="skeleton skel-list" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Trip({ code }) {
   const [trip, setTrip] = useState(undefined); // undefined = loading, null = not found
   const [offline, setOffline] = useState(false); // data shown is only from this device's cache
   const [slow, setSlow] = useState(false); // still waiting on the server after a while
   const [allEntries, setAllEntries] = useState([]); // includes soft-deleted ones
+  const [entriesReady, setEntriesReady] = useState(false); // avoids flashing "₹0, no expenses"
   const [error, setError] = useState('');
   const [me, setMeState] = useState(() => getMe(code));
   const [tab, setTab] = useState('expenses');
@@ -82,8 +128,10 @@ export default function Trip({ code }) {
       onErr,
     );
     const timer = setTimeout(() => setSlow(true), 8000);
-    const u2 = watchEntries(code, setAllEntries, onErr);
-    return () => { u1(); u2(); clearTimeout(timer); clearTimeout(offlineTimer); };
+    const u2 = watchEntries(code, (list) => { setAllEntries(list); setEntriesReady(true); }, onErr);
+    // On a bad connection, show the trip without its expenses rather than wait for long
+    const entriesTimer = setTimeout(() => setEntriesReady(true), 2500);
+    return () => { u1(); u2(); clearTimeout(timer); clearTimeout(entriesTimer); clearTimeout(offlineTimer); };
   }, [code]);
 
   useEffect(() => {
@@ -152,27 +200,19 @@ export default function Trip({ code }) {
       </div>
     );
   }
-  if (trip === undefined) {
+  if (trip === undefined || (trip && !entriesReady)) {
+    if (!(trip === undefined && (slow || offline))) return <TripSkeleton />;
     return (
       <div className="page narrow">
-        {(slow || offline) ? (
-          <div className="empty">
-            <div className="empty-art"><WifiOff size={36} /></div>
-            <h3>Can't reach the server</h3>
-            <p>
-              Still trying to load trip <span className="mono">{code}</span>. Check your internet connection. If you're on
-              mobile data, try Wi-Fi (or the other way round).
-            </p>
-            <button className="btn primary" onClick={() => location.reload()}>Try again</button>
-          </div>
-        ) : (
-          <div aria-label="Loading" role="status">
-            <div className="skeleton skel-hero" />
-            <div className="skeleton skel-row" />
-            <div className="skeleton skel-row" />
-            <div className="skeleton skel-row" />
-          </div>
-        )}
+        <div className="empty">
+          <div className="empty-art"><WifiOff size={36} /></div>
+          <h3>Can't reach the server</h3>
+          <p>
+            Still trying to load trip <span className="mono">{code}</span>. Check your internet connection. If you're on
+            mobile data, try Wi-Fi (or the other way round).
+          </p>
+          <button className="btn primary" onClick={() => location.reload()}>Try again</button>
+        </div>
       </div>
     );
   }
@@ -194,9 +234,16 @@ export default function Trip({ code }) {
 
   const settled = isSettled(myBal);
   const switchTab = (id) => {
-    setTab(id);
-    window.scrollTo({ top: 0 });
+    if (id === tab) return window.scrollTo({ top: 0, behavior: 'smooth' });
+    const at = (t) => TABS.findIndex(([x]) => x === t);
+    transition(at(id) > at(tab) ? 'forward' : 'back', () => setTab(id));
+    return undefined;
   };
+
+  // Takes the place of the "3 people" line, so going offline doesn't push the page down
+  const offlineNote = (
+    <p className="sub-line offline-note" role="status"><WifiOff size={13} /> Offline · changes sync later</p>
+  );
 
   const balanceText = !meValid
     ? 'Choose who you are'
@@ -211,7 +258,7 @@ export default function Trip({ code }) {
         <div className="side-top">
           <button className="link-btn side-back" onClick={() => navigate('/')}><ChevronLeft size={17} /> All trips</button>
           <div className="side-title" role="heading" aria-level={1}>{trip.name}</div>
-          <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'} · {formatMoney(total, cur)} spent</p>
+          {offline ? offlineNote : <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'} · {formatMoney(total, cur)} spent</p>}
           <button className="side-me" onClick={() => setPicking(true)} title="Change who you are">
             {meValid && <Avatar person={byId[meValid]} size={30} />}
             <span className="grow">
@@ -221,14 +268,7 @@ export default function Trip({ code }) {
             <ChevronDown size={16} className="muted" />
           </button>
         </div>
-        <nav className="tabs" role="tablist" aria-label="Trip sections">
-          {TABS.map(([id, label, Icon]) => (
-            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => switchTab(id)}>
-              <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
+        <TabBar tab={tab} onTab={switchTab} />
         {people.length > 0 && entries.length > 0 && (tab === 'expenses' || wide) && (
           <button className={`fab ${scrolled && !wide ? 'collapsed' : ''}`} onClick={() => setEditing({ kind: 'expense' })} aria-label="Add expense">
             <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
@@ -244,18 +284,12 @@ export default function Trip({ code }) {
           </button>
           <div className="appbar-title">
             <h1>{trip.name}</h1>
-            <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'}</p>
+            {offline ? offlineNote : <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'}</p>}
           </div>
           <button className="btn soft pill invite-btn code-chip" onClick={share} title="Share this trip">
             <UserPlus size={17} /> Invite
           </button>
         </header>
-
-        {offline && (
-          <div className="offline-banner" role="status">
-            <WifiOff size={16} /> Offline: showing saved data. Changes you make will sync when you're back online.
-          </div>
-        )}
 
         {tab === 'expenses' && (
           <section className="hero-card">

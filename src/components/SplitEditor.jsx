@@ -36,17 +36,6 @@ export default function SplitEditor({
         </div>
       </div>
 
-      {custom && (
-        <div className="split-help">
-          <span className="muted small">
-            {mode === 'exact' ? 'Amounts' : 'Percentages'} you type stay fixed. Everyone else adjusts to fill the rest.
-          </span>
-          {locked.length > 0 && (
-            <button type="button" className="link-btn split-reset" onClick={onReset}><RotateCcw size={14} /> Reset to equal</button>
-          )}
-        </div>
-      )}
-
       <div className="split-head">
         <button type="button" className="link-btn" onClick={() => onIncludeAll(!allIncluded)}>
           {allIncluded ? 'Select none' : 'Select all'}
@@ -113,6 +102,18 @@ export default function SplitEditor({
           );
         })}
       </ul>
+
+      {/* Below the list, so switching tabs doesn't move the rows */}
+      {custom && (
+        <div className="split-help">
+          <span className="muted small">
+            {mode === 'exact' ? 'Amounts' : 'Percentages'} you type stay fixed. Everyone else adjusts to fill the rest.
+          </span>
+          {locked.length > 0 && (
+            <button type="button" className="link-btn split-reset" onClick={onReset}><RotateCcw size={14} /> Reset to equal</button>
+          )}
+        </div>
+      )}
     </>
   );
 }

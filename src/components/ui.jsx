@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { inTransition } from '../transition.js';
 import {
   X, AlertCircle, CheckCircle2, Plane, TrainFront, Bus, Fuel, Car, BedDouble, Wine, Coffee, Utensils,
   ShoppingCart, Ticket, ShoppingBag, Pill, ReceiptText,
@@ -49,8 +50,30 @@ function useBackToClose(onClose) {
   }, []);
 }
 
+/**
+ * Slide the sheet away instead of cutting it off. However it was closed, React has already
+ * removed its element, so put that element back for a moment, inert, just for the exit animation.
+ */
+function useExitAnimation() {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => queueMicrotask(() => {
+      // Still connected: a StrictMode remount, not a close
+      if (el.isConnected || inTransition() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      el.classList.add('closing');
+      el.inert = true;
+      el.setAttribute('aria-hidden', 'true');
+      document.body.append(el);
+      setTimeout(() => el.remove(), 200); // matches sheet-out / dialog-out
+    });
+  }, []);
+  return ref;
+}
+
 export function Modal({ title, onClose, children, footer, className = '' }) {
   useBackToClose(onClose);
+  const exitRef = useExitAnimation();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -62,7 +85,7 @@ export function Modal({ title, onClose, children, footer, className = '' }) {
     };
   }, [onClose]);
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={exitRef} className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet-handle" aria-hidden="true" />
         <div className="modal-head">

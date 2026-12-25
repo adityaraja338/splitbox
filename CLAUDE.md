@@ -36,7 +36,8 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/router.js` | Tiny history router: `/` and `/t/:CODE`. |
+| `src/router.js` | Tiny history router: `/` and `/t/:CODE`; restores Home's scroll position. |
+| `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), recent trips, install hint dismissed. |
 | `src/settle.jsx` | `markPaid()`: in-app confirm sheet, then record a payment entry. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
@@ -196,6 +197,15 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
 
 - Design tokens (colours, radii, shadows, motion) are CSS variables at the top of `src/styles.css`,
   with a dark-mode block. Use them; don't hard-code colours.
+- **Motion:** page and tab changes go through `transition()` (`src/transition.js`, View Transitions
+  API; plain switch where unsupported or with reduced motion). The app bar, tab bar, FAB and sidebar
+  have a `view-transition-name`, so they stay put; keep names unique on screen. Sheets animate out
+  via `useExitAnimation` in `ui.jsx`.
+- **No layout shifts** (`e2e/layout-shift.cjs` measures them): `TripSkeleton` must match the loaded
+  page's sizes; the trip waits for its first entries snapshot (max 2.5s) so "₹0" never flashes;
+  things that appear late must not push content (the offline note replaces the "3 people" line, the
+  install card is last on the home page, the split help is below the list). Fonts are preloaded in
+  `index.html`, with a size-matched Arial fallback; `scrollbar-gutter: stable` keeps the width.
 - Font: Plus Jakarta Sans (variable), self-hosted via `@fontsource-variable/plus-jakarta-sans` and
   precached by the service worker (`woff2` in `globPatterns`). The ₹ glyph lives in its latin-ext
   subset. Icons: `lucide-react`.

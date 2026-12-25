@@ -10,6 +10,7 @@ const SUITE = [
   'people-tab.cjs', // cost per person + total, edit mode
   'deleted.cjs', // soft delete, Recently deleted + restore, audit line
   'split.cjs', // exact/percent: typed values stay fixed, the rest adjust, across save + reopen
+  'layout-shift.cjs', // nothing jumps while loading, changing tabs or opening sheets
   'quick-edit.cjs', // edits right after adding / while offline still sync
   'back-button.cjs', // phone back closes add/edit forms instead of leaving the trip
   'big-group.cjs', // 12-person trip: per-person list, show all, simplify hint

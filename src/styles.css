@@ -2,8 +2,15 @@
    Splitbox design system
    ===================================================================== */
 
+/* Arial stretched to Plus Jakarta Sans' width and height: while the real font loads, lines wrap
+   in the same places */
+@font-face {
+  font-family: 'Jakarta Fallback'; src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 105.3%; ascent-override: 98.6%; descent-override: 21.1%; line-gap-override: 0%;
+}
+
 :root {
-  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
 
   /* surfaces */
@@ -89,6 +96,13 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
+/* Keep the scrollbar's space, so short pages and open dialogs don't shift everything sideways */
+html { scrollbar-gutter: stable; }
+/* ...and dim that space along with the page behind a dialog, which can't cover it itself */
+@media (hover: hover) and (min-width: 840px) {
+  html { background: var(--bg); transition: background-color 0.2s; }
+  html:has(body.no-scroll) { background: color-mix(in srgb, var(--bg) 50%, rgb(8, 12, 18)); }
+}
 body {
   font-family: var(--font);
   background: var(--bg-grad), var(--bg);
@@ -505,7 +519,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .split-list li.off { opacity: 0.45; }
 .check { display: flex; align-items: center; gap: 11px; flex: 1; cursor: pointer; min-width: 0; font-weight: 600; }
 /* typed values are fixed (bold + lock); automatic ones look quieter */
-.split-help { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: -6px 0 10px; }
+.split-help { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; }
 .split-help > .muted { flex: 1 1 220px; }
 .split-name { line-height: 1.3; }
 .small-input.locked { border-color: var(--brand); }
@@ -621,10 +635,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .code-box .mono { font-weight: 700; font-size: 1rem; letter-spacing: 0.12em; }
 
 /* ---------- Banners & toasts ---------- */
-.offline-banner {
-  display: flex; align-items: center; gap: 8px; background: var(--warn-bg); color: var(--warn-text);
-  border-radius: var(--r-sm); padding: 10px 12px; font-size: 0.84rem; font-weight: 550; margin-bottom: 12px;
-}
+.sub-line.offline-note { display: flex; align-items: center; gap: 5px; color: var(--warn-text); font-weight: 600; white-space: nowrap; }
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 9px; background: #101828; color: #fff; padding: 11px 16px 11px 13px;
@@ -649,8 +660,18 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 
 /* ---------- Loading ---------- */
 .skeleton { background: linear-gradient(90deg, var(--chip) 25%, var(--inset) 50%, var(--chip) 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite linear; border-radius: 12px; }
-.skel-hero { height: 196px; border-radius: var(--r-lg); margin: 58px 0 18px; }
-.skel-row { height: 62px; margin-bottom: 10px; }
+/* sizes match the loaded trip page */
+.skel-title { width: 130px; height: 20px; margin: 11px 0; }
+.skel-hero { height: 208px; border-radius: var(--r-lg); margin-bottom: 18px; }
+.skel-strip { height: 129px; border-radius: var(--r); margin-bottom: 14px; }
+.skel-date { width: 90px; height: 14px; margin: 0 6px 10px; }
+.skel-list { height: 208px; border-radius: var(--r); }
+.skel-side-title { height: 28px; width: 70%; margin-bottom: 37px; }
+.skel-side-me { height: 68px; border-radius: var(--r); }
+.skel-side-add { height: 48px; border-radius: 14px; }
+@media (max-width: 839px) { .skel-side-add { display: none; } }
+@media (min-width: 600px) { .skel-hero { height: 230px; } .skel-strip { height: 153px; } }
+@media (min-width: 1200px) { .skel-strip { height: 195px; } }
 .spinner {
   width: 36px; height: 36px; margin: 80px auto; border-radius: 50%;
   border: 3px solid var(--border); border-top-color: var(--brand); animation: spin 0.8s linear infinite;
@@ -668,7 +689,35 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 @keyframes drop-in { from { opacity: 0; transform: translate(-50%, -10px); } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.85); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-.tab-panel { animation: rise 0.28s var(--ease) both; }
+@supports not (view-transition-name: none) { .tab-panel { animation: rise 0.28s var(--ease) both; } }
+
+/* Sheets and dialogs leaving (useExitAnimation in ui.jsx, 200ms) */
+.modal-backdrop.closing { pointer-events: none; animation: backdrop-out 0.2s ease both; }
+.closing .modal { animation: dialog-out 0.18s ease-in both; }
+@media (max-width: 560px) { .closing .modal { animation: sheet-out 0.2s ease-in both; } }
+@keyframes backdrop-out { to { background-color: rgba(8, 12, 18, 0); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes dialog-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+
+/* Page and tab transitions (src/transition.js). Named parts stay in place; the rest
+   fades out quickly, then the new screen fades in with a small slide, so their text barely overlaps. */
+@media (max-width: 839px) {
+  .appbar { view-transition-name: appbar; }
+  .tabs { view-transition-name: tabs; }
+  .fab { view-transition-name: fab; }
+}
+@media (min-width: 840px) { .sidebar { view-transition-name: sidebar; } }
+::view-transition { background: var(--bg); pointer-events: none; } /* taps go to the new screen */
+::view-transition-group(*) { animation-duration: 0.24s; animation-timing-function: var(--ease); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.2s; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+::view-transition-old(root) { animation: 0.09s ease-out both vt-out; }
+::view-transition-new(root) { animation: 0.22s var(--ease) 0.05s both vt-in; }
+html { --slide: 0px; }
+html[data-nav='forward'] { --slide: 18px; }
+html[data-nav='back'] { --slide: -18px; }
+@keyframes vt-out { to { opacity: 0; transform: translateX(calc(var(--slide) * -0.4)); } }
+@keyframes vt-in { from { opacity: 0; transform: translateX(var(--slide)); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
@@ -882,6 +931,9 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .fab.collapsed { padding: 0 16px; gap: 0; }
 .fab.collapsed .fab-label { max-width: 0; opacity: 0; }
 @media (max-width: 380px) { .you-are { display: none; } }
+
+/* Same row height in Equal, Exact and Shares */
+.split-list li { min-height: 58px; }
 
 /* Very small phones: the split field wraps under the name, so the name and share stay readable */
 @media (max-width: 350px) {
