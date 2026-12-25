@@ -8,6 +8,7 @@ import { transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
 import { useNew } from '../useNew.js';
 import { NO_FILTER } from '../filter.js';
+import { byCategory } from '../category.js';
 import { entryPeople } from '../logic.js';
 import ShareSheet from './ShareSheet.jsx';
 import { Avatar, AvatarStack, Toast, setTripPeople } from './ui.jsx';
@@ -191,6 +192,7 @@ export default function Trip({ code }) {
     () => (simplify ? suggestSettlements(stats.balances) : pairwiseDebts(entries)),
     [simplify, stats, entries],
   );
+  const categories = useMemo(() => byCategory(entries), [entries]);
   const total = useMemo(() => entries.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0), [entries]);
 
   async function share() {
@@ -414,6 +416,7 @@ export default function Trip({ code }) {
                   }}
                   onAdd={addExpense}
                   people={filterPeople}
+                  categories={categories}
                   filter={filter}
                   onFilter={setFilter}
                   filterOpen={filterOpen}
@@ -448,7 +451,23 @@ export default function Trip({ code }) {
             />
           )}
           {tab === 'people' && (
-            <People trip={trip} code={code} people={people} allPeople={allPeople} entries={entries} me={meValid} stats={stats} flash={flash} onPickMe={() => setPicking(true)} />
+            <People
+              trip={trip}
+              code={code}
+              people={people}
+              allPeople={allPeople}
+              entries={entries}
+              me={meValid}
+              stats={stats}
+              flash={flash}
+              onPickMe={() => setPicking(true)}
+              categories={categories}
+              onCategory={(category) => {
+                setFilter({ ...NO_FILTER, category });
+                setFilterOpen(false);
+                switchTab('expenses');
+              }}
+            />
           )}
         </main>
       </div>

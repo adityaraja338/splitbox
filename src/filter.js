@@ -1,23 +1,25 @@
 import { entryPeople, toInput } from './logic.js';
 
-export const NO_FILTER = { text: '', type: 'all', person: null, role: 'involved' };
-export const isFiltering = (f) => Boolean(f.text.trim() || f.type !== 'all' || f.person);
+export const NO_FILTER = { text: '', type: 'all', person: null, role: 'involved', category: null };
+export const isFiltering = (f) => Boolean(f.text.trim() || f.type !== 'all' || f.person || f.category);
 
 // Case and accents don't matter: "cafe" finds "Café". Only Latin accents (U+0300–036F) are dropped,
 // since in Hindi and other scripts the combining marks are the vowels
-const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /**
  * Filter entries. Every word typed must match something: title, note, a name, or the start of
  * the amount ("1,200" and "₹1200" both work).
  *   type    'all' | 'expense' | 'payment'
+ *   category  id; needs categoryOf(entry) (passed in, since category.js uses this file)
  *   person  id, with role 'involved' (paid, shares, sends or receives) or 'paid'
  */
-export function filterEntries(entries, f, nameOf) {
+export function filterEntries(entries, f, nameOf, categoryOf) {
   const words = plain(f.text).split(/\s+/).filter(Boolean);
   return entries.filter((e) => {
     const payment = e.type === 'payment';
     if (f.type !== 'all' && (f.type === 'payment') !== payment) return false;
+    if (f.category && (payment || categoryOf(e) !== f.category)) return false;
     if (f.person) {
       const ids = f.role === 'paid' ? [payment ? e.from : e.paidBy] : entryPeople(e);
       if (!ids.includes(f.person)) return false;

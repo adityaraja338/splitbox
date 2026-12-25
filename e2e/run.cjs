@@ -8,6 +8,7 @@ const SUITE = [
   'new-trip-people.cjs', // people rows on the start page, quick-add strip
   'balances.cjs', // your balance card, simplify toggle, I paid / Got it
   'people-tab.cjs', // cost per person + total, edit mode
+  'categories.cjs', // guessed and picked categories, totals, tap to filter
   'deleted.cjs', // soft delete, Recently deleted + restore, audit line
   'new-dot.cjs', // dots on what others added or edited since the last visit
   'search-export.cjs', // search + filters, PDF and Excel files

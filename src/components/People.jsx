@@ -4,8 +4,9 @@ import { isPersonUsed, formatMoney } from '../logic.js';
 import { Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
+import Categories from './Categories.jsx';
 
-export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe }) {
+export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -165,27 +166,32 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
         <button className="link-btn top-gap" onClick={onPickMe}>{me ? 'Change who you are' : 'Choose who you are'}</button>
       </section>
 
-      <section className="card">
-        <h2>Trip settings</h2>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (tripName.trim()) saveTrip({ name: tripName.trim() }); }}>
-          <input value={tripName} onChange={(e) => setTripName(e.target.value)} maxLength={80} aria-label="Trip name" />
-          <button className="btn" disabled={!tripName.trim() || tripName.trim() === trip.name}>Rename</button>
-        </form>
-        <label className="field top-gap">
-          <span>Currency</span>
-          <select value={cur} onChange={(e) => saveTrip({ currency: e.target.value })}>
-            {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
-          </select>
-        </label>
-        <div className="code-box">
-          <div>
-            <div className="eyebrow">Trip code</div>
-            <span className="mono">{code}</span>
+      <div className="people-side">
+        <Collapse>
+          {categories.length > 0 && <Categories categories={categories} total={totalCost} currency={cur} onOpen={onCategory} />}
+        </Collapse>
+        <section className="card">
+          <h2>Trip settings</h2>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); if (tripName.trim()) saveTrip({ name: tripName.trim() }); }}>
+            <input value={tripName} onChange={(e) => setTripName(e.target.value)} maxLength={80} aria-label="Trip name" />
+            <button className="btn" disabled={!tripName.trim() || tripName.trim() === trip.name}>Rename</button>
+          </form>
+          <label className="field top-gap">
+            <span>Currency</span>
+            <select value={cur} onChange={(e) => saveTrip({ currency: e.target.value })}>
+              {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
+            </select>
+          </label>
+          <div className="code-box">
+            <div>
+              <div className="eyebrow">Trip code</div>
+              <span className="mono">{code}</span>
+            </div>
+            <button type="button" className="btn small-btn soft" onClick={copyCode}><Copy size={14} /> Copy link</button>
           </div>
-          <button type="button" className="btn small-btn soft" onClick={copyCode}><Copy size={14} /> Copy link</button>
-        </div>
-        <p className="muted small">Anyone with the link can view and edit this trip, so only share it with your group.</p>
-      </section>
+          <p className="muted small">Anyone with the link can view and edit this trip, so only share it with your group.</p>
+        </section>
+      </div>
     </div>
   );
 }

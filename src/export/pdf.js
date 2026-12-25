@@ -1,3 +1,4 @@
+import { percentOf } from '../category.js';
 import { formatMoney, isSettled } from '../logic.js';
 
 // Pages are drawn on a canvas and put in the PDF as pictures. PDF libraries need a font file for
@@ -91,6 +92,13 @@ function layout(ctx, r) {
     { label: 'Balance', w: 90, right: true, get: (p) => signed(p.balance, 700) },
   ], r.people);
 
+  const byCategoryTable = () => table('Spending by category', [
+    { label: 'Category', w: 215, get: (c) => ({ s: c.label, weight: 650 }) },
+    { label: 'Expenses', w: 90, right: true, get: (c) => String(c.count) },
+    { label: 'Of total', w: 100, right: true, get: (c) => percentOf(c.amount, r.total) },
+    { label: 'Amount', w: 110, right: true, get: (c) => ({ s: money(c.amount), weight: 700 }) },
+  ], r.categories);
+
   if (r.settlements.length) {
     table('To settle up', [
       { label: 'Who pays', w: 205, get: (s) => ({ s: s.from, weight: 650 }) },
@@ -103,6 +111,7 @@ function layout(ctx, r) {
     y += 32;
   }
   if (n) {
+    byCategoryTable();
     table('Expenses', [
       { label: 'Date', w: 72, get: (e) => ({ s: day(e.date), color: C.soft }) },
       { label: 'Expense', w: 173, get: (e) => ({ s: e.title, weight: 650 }) },

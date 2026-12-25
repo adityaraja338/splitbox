@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { ArrowRight, ReceiptText, SearchX, Sparkles } from 'lucide-react';
 import { expenseShares, formatMoney } from '../logic.js';
 import { filterEntries, isFiltering, NO_FILTER } from '../filter.js';
+import { categoryOf } from '../category.js';
 import { CategoryTile } from './ui.jsx';
 import ExpenseFilter from './ExpenseFilter.jsx';
 
@@ -18,10 +19,10 @@ function dateLabel(d) {
   return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
-export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople, people, filter, onFilter, filterOpen, onFilterOpen }) {
+export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
   const on = isFiltering(filter);
   const shown = useMemo(
-    () => (on ? filterEntries(entries, filter, (id) => byId[id]?.name || '') : entries),
+    () => (on ? filterEntries(entries, filter, (id) => byId[id]?.name || '', categoryOf) : entries),
     [entries, filter, on, byId],
   );
   if (!entries.length) {
@@ -57,6 +58,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
           open={filterOpen}
           onOpen={onFilterOpen}
           people={people}
+          categories={categories}
           me={me}
           currency={currency}
           found={on ? { count: shown.length, all: entries.length, total: shown.reduce((a, e) => (e.type === 'payment' ? a : a + e.amount), 0) } : null}
@@ -112,7 +114,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
                 }
                 return (
                   <li key={e.id} className="list-item clickable expense-row" onClick={() => onOpen(e)}>
-                    <span className="tile-wrap"><CategoryTile title={e.title} />{dot(e)}</span>
+                    <span className="tile-wrap"><CategoryTile title={e.title} category={e.category} />{dot(e)}</span>
                     <div className="grow">
                       <div className="title-line clamp-2" title={e.title}>{e.title}</div>
                       <div className="sub-line">

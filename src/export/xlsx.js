@@ -43,12 +43,15 @@ export function xlsxBytes(r) {
       ...(r.settlements.length
         ? [['From', 'To', 'Amount'].map(head), ...r.settlements.map((s) => [s.from, s.to, money(s.amount)])]
         : [['Everyone is settled up']]),
+      [],
+      ['Spending by category', 'Amount', 'Expenses'].map(head),
+      ...r.categories.map((c) => [c.label, money(c.amount), c.count]),
     ], [24, 16, 14, 14, 14])],
     ['Expenses', sheet([
-      ['Date', 'Expense', 'Paid by', amount, ...r.people.map((p) => `${p.name}'s share`)].map(head),
-      ...r.expenses.map((e) => [date(e.date), e.title, e.paidBy, money(e.amount), ...r.people.map((p) => (e.shares[p.id] ? money(e.shares[p.id]) : ''))]),
-      ['', head('Total'), '', boldMoney(r.total), ...r.people.map((p) => boldMoney(p.share))],
-    ], [12, 34, 16, 15, ...r.people.map(() => 15)], true)],
+      ['Date', 'Expense', 'Category', 'Paid by', amount, ...r.people.map((p) => `${p.name}'s share`)].map(head),
+      ...r.expenses.map((e) => [date(e.date), e.title, e.category, e.paidBy, money(e.amount), ...r.people.map((p) => (e.shares[p.id] ? money(e.shares[p.id]) : ''))]),
+      ['', head('Total'), '', '', boldMoney(r.total), ...r.people.map((p) => boldMoney(p.share))],
+    ], [12, 34, 15, 16, 15, ...r.people.map(() => 15)], true)],
     ['Payments', sheet([
       ['Date', 'From', 'To', amount, 'Note'].map(head),
       ...r.payments.map((p) => [date(p.date), p.from, p.to, money(p.amount), p.note]),

@@ -1,16 +1,17 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { NO_FILTER } from '../filter.js';
+import { categoryLabel } from '../category.js';
 import { formatMoney } from '../logic.js';
-import { Avatar } from './ui.jsx';
+import { Avatar, CategoryTile } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
 const TYPES = [['all', 'All'], ['expense', 'Expenses'], ['payment', 'Payments']];
 const ROLES = [['involved', 'Involved'], ['paid', 'Paid']];
 
-/** Search box plus a filter button that opens type and person choices. */
-export default function ExpenseFilter({ filter, onChange, open, onOpen, people, me, found, currency }) {
+/** Search box plus a filter button that opens type, person and category choices. */
+export default function ExpenseFilter({ filter, onChange, open, onOpen, people, categories, me, found, currency }) {
   const set = (patch) => onChange({ ...filter, ...patch });
-  const chosen = (filter.type !== 'all') + Boolean(filter.person);
+  const chosen = (filter.type !== 'all') + Boolean(filter.person) + Boolean(filter.category);
   const sorted = [...people].sort((a, b) => (b.id === me) - (a.id === me));
   const seg = (options, value, onPick, label) => (
     <div className="segmented" role="group" aria-label={label}>
@@ -43,7 +44,7 @@ export default function ExpenseFilter({ filter, onChange, open, onOpen, people, 
       <Collapse>
         {open && (
           <div className="filter-panel">
-            {seg(TYPES, filter.type, (type) => set({ type }), 'Show')}
+            {seg(TYPES, filter.type, (type) => set(type === 'payment' ? { type, category: null } : { type }), 'Show')}
             <div className="chip-row">
               {sorted.map((p) => (
                 <button
@@ -58,13 +59,28 @@ export default function ExpenseFilter({ filter, onChange, open, onOpen, people, 
               ))}
             </div>
             <Collapse>{filter.person && seg(ROLES, filter.role, (role) => set({ role }), 'How they took part')}</Collapse>
+            {(categories.length > 1 || filter.category) && (
+              <div className="chip-row">
+                {categories.map((c) => (
+                  <button
+                    type="button"
+                    key={c.id}
+                    className={`person-chip cat-chip ${filter.category === c.id ? 'active' : ''}`}
+                    aria-pressed={filter.category === c.id}
+                    onClick={() => set(filter.category === c.id ? { category: null } : { category: c.id, type: filter.type === 'payment' ? 'all' : filter.type })}
+                  >
+                    <CategoryTile category={c.id} size={26} /> {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </Collapse>
       <Collapse>
         {found && (
           <div className="filter-result" role="status">
-            <span>{found.count} of {found.all}{found.total > 0 && <> · <strong>{formatMoney(found.total, currency)}</strong> spent</>}</span>
+            <span>{filter.category && <><strong>{categoryLabel(filter.category)}</strong> · </>}{found.count} of {found.all}{found.total > 0 && <> · <strong>{formatMoney(found.total, currency)}</strong> spent</>}</span>
             <button type="button" className="link-btn small" onClick={() => onChange(NO_FILTER)}>Clear</button>
           </div>
         )}

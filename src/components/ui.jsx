@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { inTransition } from '../transition.js';
 import { usePresence } from './motion.jsx';
+import { categoryFor } from '../category.js';
 import {
   X, AlertCircle, CheckCircle2, Plane, TrainFront, Bus, Fuel, Car, BedDouble, Wine, Coffee, Utensils,
   ShoppingCart, Ticket, ShoppingBag, Pill, ReceiptText,
@@ -193,31 +194,18 @@ export function AvatarStack({ people, max = 4, size = 30 }) {
   );
 }
 
-/* ---------- Expense categories (icon picked from the title) ---------- */
+/* ---------- Expense categories (src/category.js) ---------- */
 
-const CATEGORIES = [
-  ['plane', Plane, /\b(flight|plane|airport|airfare|indigo|vistara|spicejet)\b/i],
-  ['transport', TrainFront, /\b(train|irctc|metro|railway)\b/i],
-  ['transport', Bus, /\b(bus|volvo|shuttle)\b/i],
-  ['fuel', Fuel, /\b(fuel|petrol|diesel|gas station|cng)\b/i],
-  ['transport', Car, /\b(cab|taxi|uber|ola|rapido|auto|car|jeep|ride|drive|toll|parking|scooty|scooter|bike|rental|transfer|transport)\b/i],
-  ['stay', BedDouble, /\b(hotel|stay|homestay|hostel|room|airbnb|resort|lodge|camp|camping|villa|oyo|booking)\b/i],
-  ['drinks', Wine, /\b(beer|beers|drinks?|bar|pub|wine|alcohol|liquor|whisky|rum|vodka|cocktails?)\b/i],
-  ['coffee', Coffee, /\b(chai|tea|coffee|cafe|café|starbucks)\b/i],
-  ['food', Utensils, /\b(lunch|dinner|breakfast|brunch|food|meal|meals|restaurant|dhaba|momos?|maggi|snacks?|pizza|burger|biryani|thali|zomato|swiggy|eat|eats|dessert|ice ?cream)\b/i],
-  ['groceries', ShoppingCart, /\b(grocery|groceries|supermarket|mart|water|fruits?|vegetables|blinkit|zepto|bigbasket)\b/i],
-  ['tickets', Ticket, /\b(tickets?|entry|entrance|permit|pass|guide|tour|trek|rafting|paragliding|museum|show|movie|park|activity|safari|boat|ferry|ropeway)\b/i],
-  ['shopping', ShoppingBag, /\b(shopping|clothes|jacket|jackets|boots|shoes|gear|souvenirs?|gifts?|market)\b/i],
-  ['health', Pill, /\b(medicine|medicines|pharmacy|chemist|doctor|hospital|first aid)\b/i],
-];
+const ICONS = { // icon → [colour class, component]
+  plane: ['flights', Plane], train: ['transport', TrainFront], bus: ['transport', Bus], fuel: ['fuel', Fuel], car: ['transport', Car],
+  stay: ['stay', BedDouble], drinks: ['drinks', Wine], coffee: ['coffee', Coffee], food: ['food', Utensils],
+  groceries: ['groceries', ShoppingCart], tickets: ['activities', Ticket], shopping: ['shopping', ShoppingBag],
+  health: ['health', Pill], other: ['other', ReceiptText],
+};
 
-export function categoryFor(title = '') {
-  for (const [tone, Icon, re] of CATEGORIES) if (re.test(title)) return { tone, Icon };
-  return { tone: 'other', Icon: ReceiptText };
-}
-
-export function CategoryTile({ title, size = 40 }) {
-  const { tone, Icon } = categoryFor(title);
+/** Icon for an expense: from the category if one was picked, otherwise from the title. */
+export function CategoryTile({ title, category, size = 40 }) {
+  const [tone, Icon] = ICONS[categoryFor(title, category).icon];
   return (
     <span className={`tile t-${tone}`} style={{ width: size, height: size }} aria-hidden="true">
       <Icon size={Math.round(size * 0.48)} strokeWidth={2} />

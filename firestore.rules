@@ -59,9 +59,11 @@ service cloud.firestore {
         && validAmount(d.amount)
         && (
           (d.type == 'expense'
-            && d.keys().hasOnly(['type', 'title', 'amount', 'paidBy', 'date', 'split', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deletedAt', 'deletedBy', 'createdUid', 'updatedUid'])
+            && d.keys().hasOnly(['type', 'title', 'amount', 'paidBy', 'date', 'split', 'category', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deletedAt', 'deletedBy', 'createdUid', 'updatedUid'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 100
             && d.paidBy is string
+            && (!('category' in d) || d.category == null
+              || d.category in ['stay', 'food', 'transport', 'flights', 'activities', 'groceries', 'shopping', 'health', 'other'])
             && d.split is map && d.split.mode in ['equal', 'exact', 'shares'] && validParts(d.split.parts))
           ||
           (d.type == 'payment'

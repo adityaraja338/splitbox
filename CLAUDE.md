@@ -43,6 +43,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), last seen change (`seen:CODE`), recent trips, install hint dismissed. |
 | `src/settle.jsx` | `markPaid()` (confirm sheet, then record), `recordPayment()` and `deleteWithUndo()`: both show a toast with **Undo**. |
 | `src/filter.js` | `filterEntries()`: search and filters for the expense list (shown from 6 entries). UI: `components/ExpenseFilter.jsx`. Unit-tested. |
+| `src/category.js` | Spending categories: `categoryFor(title, chosen)` guesses from the title (first match wins) unless someone picked one, `byCategory()` totals. Unit-tested, including that the ids match `firestore.rules`. UI: `components/Categories.jsx` (People tab; a tap filters the expense list) and the picker in `ExpenseForm.jsx`. |
 | `src/export/` | PDF and Excel files, lazy-loaded by `components/ShareSheet.jsx`. `report.js` = the data, `xlsx.js` (zip via `fflate`), `pdf.js` (pages drawn on a canvas, so any script and emoji work; text isn't selectable). Always the whole trip, never the filtered list; no trip link inside, since the link gives edit access. |
 | `src/summary.js` | `tripSummary()`: the text sent by Share → Message. Unit-tested. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
@@ -50,7 +51,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
 | `src/components/Deleted.jsx` | "Recently deleted" dialog with Restore. |
 | `src/components/Pwa.jsx` | `UpdateBanner` (only when a deploy lands while the app is open) and `InstallCard` (Android prompt / iOS steps). |
-| `src/components/ui.jsx` | `Modal` (bottom sheet on phones, dialog on desktop), `askConfirm()` + `<ConfirmHost/>` (in-app confirm; **never use `window.confirm`**), `Avatar`/`AvatarStack` (colour by position in trip via `setTripPeople`), `CategoryTile`/`categoryFor` (icon from the expense title), `Toast`, `CURRENCIES`. |
+| `src/components/ui.jsx` | `Modal` (bottom sheet on phones, dialog on desktop), `askConfirm()` + `<ConfirmHost/>` (in-app confirm; **never use `window.confirm`**), `Avatar`/`AvatarStack` (colour by position in trip via `setTripPeople`), `CategoryTile` (icon from the category or title), `Toast`, `CURRENCIES`. |
 | `firestore.rules` | Security rules with strict schema checks. |
 | `e2e/` | Playwright scripts + runner. `scripts/` holds the deploy guard, screenshot, cover and icon generators. |
 | `docs/screenshots/` | App screenshots (demo data, trip code masked) used by the README. |
@@ -69,6 +70,7 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
 trips/{CODE}/entries/{id}
   expense: { type:'expense', title, amount, paidBy, date:'YYYY-MM-DD',
              split:{ mode:'equal'|'exact'|'shares', parts:{ personId: n }, manual?:[personId] },
+             category?: id|null,     only when picked by hand; absent or null = guess from the title
              createdAt, updatedAt, createdBy, updatedBy?, deletedAt?, deletedBy?,
              createdUid?, updatedUid }
            equal: parts = {id: 1}; exact: parts = {id: minor units}; shares: parts = {id: fraction}

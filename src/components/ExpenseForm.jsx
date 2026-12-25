@@ -3,7 +3,8 @@ import { addEntry, updateEntry } from '../api.js';
 import { deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput, formatMoney, expenseShares, validateExpense } from '../logic.js';
 import { planSplit, seedManual, splitProblem } from '../split.js';
-import { Trash2 } from 'lucide-react';
+import { CATEGORIES, categoryFor, categoryLabel } from '../category.js';
+import { ChevronDown, Trash2 } from 'lucide-react';
 import { Modal, Avatar, AuditLine, CategoryTile, askConfirm } from './ui.jsx';
 import SplitEditor from './SplitEditor.jsx';
 import { Collapse } from './motion.jsx';
@@ -25,6 +26,9 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   // Typed values, kept separately per mode; people not in here adjust automatically (split.js)
   const [seed] = useState(() => seedManual(entry?.split, entry?.amount || 0));
   const [manual, setManual] = useState({ exact: seed.exact, shares: seed.shares });
+  // Picked by hand; null = go by the title
+  const [category, setCategory] = useState(entry?.category || null);
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -37,12 +41,15 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
     const split = p
       ? { mode, parts: p.parts, manual: p.manual }
       : { mode, parts: Object.fromEntries(ids.map((id) => [id, 1])) };
-    return { plan: p, draft: { type: 'expense', title: title.trim(), amount, paidBy, date, split } };
-  }, [people, included, mode, manual, seed, title, amount, paidBy, date]);
+    // null (not left out) when editing, so a category picked earlier is really cleared
+    const cat = category || entry?.category ? { category } : {};
+    return { plan: p, draft: { type: 'expense', title: title.trim(), amount, paidBy, date, split, ...cat } };
+  }, [category, entry, people, included, mode, manual, seed, title, amount, paidBy, date]);
 
   // Clear the message when the person changes something, not when fresh trip data re-creates the draft
   useEffect(() => setError(''), [title, amountStr, paidBy, date, mode, included, manual]);
 
+  const current = categoryFor(title, category).id;
   const money = useMemo(() => (draft.amount > 0 ? expenseShares(draft) : {}), [draft]);
 
   const type = (id, text) => setManual((m) => ({ ...m, [mode]: { ...m[mode], [id]: text } }));
@@ -120,13 +127,48 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
             />
           </div>
         </div>
-        <label className="field">
-          <span>What was it for?</span>
-          <div className="input-with-tile">
-            <CategoryTile title={title} size={34} />
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dinner, taxi, hotel…" maxLength={100} />
+        <div className="field">
+          <div className="field-head">
+            <label htmlFor="exp-title">What was it for?</label>
+            <button
+              type="button"
+              className={`cat-btn ${picking ? 'open' : ''}`}
+              aria-expanded={picking}
+              aria-label={`Category: ${categoryLabel(current)}. Change`}
+              onClick={() => setPicking(!picking)}
+            >
+              {title.trim() || category ? categoryLabel(current) : 'Category'} <ChevronDown size={15} aria-hidden="true" />
+            </button>
           </div>
-        </label>
+          <div>
+            <div className="input-with-tile">
+              <CategoryTile title={title} category={category} size={34} />
+              <input id="exp-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dinner, taxi, hotel…" maxLength={100} />
+            </div>
+            <Collapse>
+              {picking && (
+                <div className="chip-row chip-wrap cat-chips" role="radiogroup" aria-label="Category">
+                  {CATEGORIES.map((c) => (
+                    <button
+                      type="button"
+                      key={c.id}
+                      role="radio"
+                      aria-checked={current === c.id}
+                      className={`person-chip cat-chip ${current === c.id ? 'active' : ''}`}
+                      onClick={() => {
+                        // Same as the title suggests: keep following the title
+                        setCategory(c.id === categoryFor(title).id ? null : c.id);
+                        setPicking(false);
+                      }}
+                    >
+                      <CategoryTile category={c.id} size={26} /> {c.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Collapse>
+          </div>
+        </div>
         <div className="field">
           <span>Paid by</span>
           <div className="chip-row payer-chips" role="radiogroup" aria-label="Paid by">

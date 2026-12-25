@@ -31,7 +31,7 @@ export default function Deleted({ code, entries, people, byId, me, currency, onC
           const by = e.deletedBy && byId[e.deletedBy]?.name;
           return (
             <li key={e.id} className="list-item">
-              <CategoryTile title={e.type === 'payment' ? '' : e.title} size={36} />
+              <CategoryTile title={e.type === 'payment' ? '' : e.title} category={e.category} size={36} />
               <div className="grow">
                 <div className="strong clamp-2">
                   {e.type === 'payment' ? `${name(e.from)} paid ${name(e.to)}` : e.title}
