@@ -52,6 +52,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   // Share summary
   await tab(a, 'Balances');
   await a.click('.share-summary');
+  await a.click('.share-row:has-text("Message")');
   await a.waitForSelector('.toast:has-text("Summary copied")');
   const text = await a.evaluate(() => navigator.clipboard.readText());
   console.log(text);

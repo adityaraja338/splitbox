@@ -1,0 +1,48 @@
+import { describe, it, expect } from 'vitest';
+import { unzipSync, strFromU8 } from 'fflate';
+import { buildReport, fileName } from './report.js';
+import { xlsxBytes } from './xlsx.js';
+import { pdfBytes } from './pdf.js';
+
+const people = [{ id: 'a', name: 'Asha' }, { id: 'r', name: 'Ravi & <Co>' }];
+const byId = { ...Object.fromEntries(people.map((p) => [p.id, p])), g: { id: 'g', name: 'Gone' } };
+const entries = [
+  { type: 'payment', from: 'r', to: 'a', amount: 10000, date: '2026-12-03', note: '' },
+  { type: 'expense', title: '=1+1', amount: 90000, paidBy: 'a', date: '2026-12-02', split: { mode: 'equal', parts: { a: 1, r: 1 } } },
+  { type: 'expense', title: 'Taxi', amount: 30000, paidBy: 'g', date: '2026-12-01', split: { mode: 'equal', parts: { a: 1, r: 1, g: 1 } } },
+];
+const report = buildReport({ name: 'Goa', currency: '₹', people, byId, entries, settlements: [{ from: 'r', to: 'a', amount: 25000 }] });
+
+describe('trip export', () => {
+  it('adds up: paid − share + payments = balance, and balances cancel out', () => {
+    for (const p of report.people) expect(p.paid - p.share + p.payments).toBe(p.balance);
+    expect(report.people.reduce((a, p) => a + p.balance, 0)).toBe(0);
+    expect(report.people.reduce((a, p) => a + p.share, 0)).toBe(report.total);
+    expect(report.total).toBe(120000);
+  });
+  it('keeps removed people who have money in the trip, oldest expense first', () => {
+    expect(report.people.map((p) => p.name)).toEqual(['Asha', 'Ravi & <Co>', 'Gone']);
+    expect(report.expenses.map((e) => e.title)).toEqual(['Taxi', '=1+1']);
+  });
+  it('writes real numbers and dates, and text that is never a formula', () => {
+    const files = unzipSync(xlsxBytes(report));
+    const s = strFromU8(files['xl/worksheets/sheet2.xml']);
+    expect(s).toContain('<t xml:space="preserve">=1+1</t>');
+    expect(s).not.toContain('<f>');
+    expect(s).toContain('<v>900</v>');
+    expect(s).toContain('<v>46357</v>'); // 2026-12-01
+    expect(s).toContain('Ravi &amp; &lt;Co&gt;');
+  });
+  it('makes safe file names', () => {
+    expect(fileName('Goa 12/26: "fun"', 'pdf')).toBe('Goa 12 26 fun - Splitbox.pdf');
+    expect(fileName('गोवा 🌴', 'xlsx')).toBe('गोवा 🌴 - Splitbox.xlsx');
+    expect(fileName('///', 'pdf')).toBe('Trip - Splitbox.pdf');
+  });
+  it('PDF object offsets are right', async () => {
+    const raw = new Uint8Array(await pdfBytes([{ bytes: new Uint8Array([255, 216]), w: 1, h: 1 }], 'गोवा').arrayBuffer());
+    const t = new TextDecoder('latin1').decode(raw);
+    const offs = [...t.matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
+    offs.forEach((o, i) => expect(t.slice(o).startsWith(`${i + 1} 0 obj`)).toBe(true));
+    expect(offs).toHaveLength(6);
+  });
+});

@@ -69,7 +69,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
               {settlements.length > 0 && <span className="muted small nowrap">{settlements.length} {settlements.length === 1 ? 'payment' : 'payments'}</span>}
             </div>
             {onShare && (
-              <button className="btn soft small-btn share-summary" onClick={onShare} aria-label="Share summary" title="Send who owes whom to your group chat">
+              <button className="btn soft small-btn share-summary" onClick={onShare} aria-label="Share trip" title="Message, PDF or Excel">
                 <Share2 size={15} /> Share
               </button>
             )}

@@ -1,0 +1,41 @@
+import { computeBalances, expenseShares } from '../logic.js';
+
+/** Everything the PDF and Excel files show, oldest first. Amounts stay in minor units. */
+export function buildReport({ name, currency, people, entries, settlements, byId }) {
+  const who = (id) => byId[id]?.name || 'Someone';
+  const at = (e) => e.createdAt?.toMillis?.() || 0;
+  const sorted = [...entries].sort((a, b) => (a.date || '').localeCompare(b.date || '') || at(a) - at(b));
+  const { balances, paid, spent } = computeBalances(people, entries);
+  // Removed people still appear if they have money in the trip
+  const ids = [...people.map((p) => p.id), ...Object.keys(balances).filter((id) => !people.some((p) => p.id === id))];
+
+  const expenses = sorted.filter((e) => e.type !== 'payment').map((e) => {
+    const shares = expenseShares(e);
+    const sharers = ids.filter((id) => shares[id] > 0);
+    return {
+      date: e.date, title: e.title, paidBy: who(e.paidBy), amount: e.amount, shares,
+      forWhom: sharers.length === people.length && people.length > 1 ? 'Everyone' : sharers.length > 3 ? `${sharers.length} people` : sharers.map(who).join(', '),
+    };
+  });
+  const payments = sorted.filter((e) => e.type === 'payment')
+    .map((e) => ({ date: e.date, from: who(e.from), to: who(e.to), amount: e.amount, note: e.note || '' }));
+  const dates = expenses.map((e) => e.date).filter(Boolean);
+  return {
+    name, currency, expenses, payments,
+    total: expenses.reduce((a, e) => a + e.amount, 0),
+    from: dates[0], to: dates[dates.length - 1],
+    // paid − share + payments = balance
+    people: ids.map((id) => ({
+      id, name: who(id), paid: paid[id] || 0, share: spent[id] || 0, balance: balances[id] || 0,
+      payments: (balances[id] || 0) - (paid[id] || 0) + (spent[id] || 0),
+    })),
+    settlements: settlements.map((s) => ({ from: who(s.from), to: who(s.to), amount: s.amount })),
+  };
+}
+
+/** "Goa 2026" → "Goa 2026 - Splitbox.pdf", without characters that phones or Windows refuse. */
+export function fileName(name, ext) {
+  // eslint-disable-next-line no-control-regex
+  const safe = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|\.+$/g, '');
+  return `${safe || 'Trip'} - Splitbox.${ext}`;
+}

@@ -7,6 +7,9 @@ import { navigate } from '../router.js';
 import { transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
 import { useNew } from '../useNew.js';
+import { NO_FILTER } from '../filter.js';
+import { entryPeople } from '../logic.js';
+import ShareSheet from './ShareSheet.jsx';
 import { Avatar, AvatarStack, Toast, setTripPeople } from './ui.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
@@ -105,6 +108,8 @@ export default function Trip({ code }) {
   const [error, setError] = useState('');
   const [me, setMeState] = useState(() => getMe(code));
   const [tab, setTab] = useState('expenses');
+  const [filter, setFilter] = useState(NO_FILTER); // kept here so it survives changing tabs
+  const [filterOpen, setFilterOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'deleted', entry?, preset?}
   const [toast, setToast] = useState(null); // { message, undo?, id }
@@ -162,6 +167,11 @@ export default function Trip({ code }) {
   const people = useMemo(() => allPeople.filter((p) => !p.removed), [allPeople]);
   const byId = useMemo(() => Object.fromEntries(allPeople.map((p) => [p.id, p])), [allPeople]);
   setTripPeople(allPeople);
+  // People to filter by: everyone active, plus removed people who still appear in the list
+  const filterPeople = useMemo(() => {
+    const used = new Set(entries.flatMap(entryPeople));
+    return allPeople.filter((p) => !p.removed || used.has(p.id));
+  }, [allPeople, entries]);
   const meValid = me && byId[me] && !byId[me].removed ? me : null;
 
   // Ask who you are on first visit (once people exist)
@@ -202,6 +212,11 @@ export default function Trip({ code }) {
     }
   }
 
+  function addExpense() {
+    setFilter(NO_FILTER); // or the new expense might not show up in the list
+    setEditing({ kind: 'expense' });
+  }
+
   async function shareSummary() {
     const text = tripSummary({
       name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId, url: `${location.origin}/t/${code}`,
@@ -210,9 +225,9 @@ export default function Trip({ code }) {
     if (navigator.share) {
       try {
         await navigator.share({ title: trip.name, text });
-        return;
+        return true;
       } catch (e) {
-        if (e.name === 'AbortError') return;
+        if (e.name === 'AbortError') return false; // changed their mind: keep the sheet open
       }
     }
     try {
@@ -221,6 +236,7 @@ export default function Trip({ code }) {
     } catch {
       flash("Couldn't copy the summary");
     }
+    return true;
   }
 
   if (error) {
@@ -305,7 +321,7 @@ export default function Trip({ code }) {
         </div>
         <TabBar tab={tab} onTab={switchTab} dot={news.unseen ? 'expenses' : null} />
         {people.length > 0 && entries.length > 0 && (tab === 'expenses' || wide) && (
-          <button className={`fab ${scrolled && !wide ? 'collapsed' : ''}`} onClick={() => setEditing({ kind: 'expense' })} aria-label="Add expense">
+          <button className={`fab ${scrolled && !wide ? 'collapsed' : ''}`} onClick={addExpense} aria-label="Add expense">
             <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
           </button>
         )}
@@ -396,14 +412,20 @@ export default function Trip({ code }) {
                     news.open(entry);
                     setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry });
                   }}
-                  onAdd={() => setEditing({ kind: 'expense' })}
+                  onAdd={addExpense}
+                  people={filterPeople}
+                  filter={filter}
+                  onFilter={setFilter}
+                  filterOpen={filterOpen}
+                  onFilterOpen={setFilterOpen}
                   hasPeople={people.length > 0}
                 />
-                {deleted.length > 0 && (
+                {(total > 0 || deleted.length > 0) && (
                   <p className="center deleted-link">
-                    <button className="link-btn small" onClick={() => setEditing({ kind: 'deleted' })}>
+                    {total > 0 && <button className="link-btn small" onClick={() => setEditing({ kind: 'share' })}>Export or share</button>}
+                    {deleted.length > 0 && <button className="link-btn small" onClick={() => setEditing({ kind: 'deleted' })}>
                       Recently deleted ({deleted.length})
-                    </button>
+                    </button>}
                   </p>
                 )}
               </div>
@@ -420,7 +442,7 @@ export default function Trip({ code }) {
               currency={cur}
               code={code}
               flash={flash}
-              onShare={total > 0 ? shareSummary : null}
+              onShare={total > 0 ? () => setEditing({ kind: 'share' }) : null}
               onRecord={(preset) => setEditing({ kind: 'payment', preset })}
               onPickMe={() => setPicking(true)}
             />
@@ -462,6 +484,14 @@ export default function Trip({ code }) {
           currency={cur}
           entry={editing.entry}
           preset={editing.preset}
+          onClose={() => setEditing(null)}
+          flash={flash}
+        />
+      )}
+      {editing?.kind === 'share' && (
+        <ShareSheet
+          data={{ name: trip.name, currency: cur, people, entries, settlements, byId }}
+          onMessage={async () => { if (await shareSummary()) setEditing(null); }}
           onClose={() => setEditing(null)}
           flash={flash}
         />

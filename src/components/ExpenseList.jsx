@@ -1,6 +1,11 @@
-import { ArrowRight, ReceiptText, Sparkles } from 'lucide-react';
+import { useMemo } from 'react';
+import { ArrowRight, ReceiptText, SearchX, Sparkles } from 'lucide-react';
 import { expenseShares, formatMoney } from '../logic.js';
+import { filterEntries, isFiltering, NO_FILTER } from '../filter.js';
 import { CategoryTile } from './ui.jsx';
+import ExpenseFilter from './ExpenseFilter.jsx';
+
+const SEARCH_FROM = 6; // a shorter list is quicker to read than to search
 
 function dateLabel(d) {
   if (!d) return 'Undated';
@@ -13,7 +18,12 @@ function dateLabel(d) {
   return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
-export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople }) {
+export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople, people, filter, onFilter, filterOpen, onFilterOpen }) {
+  const on = isFiltering(filter);
+  const shown = useMemo(
+    () => (on ? filterEntries(entries, filter, (id) => byId[id]?.name || '') : entries),
+    [entries, filter, on, byId],
+  );
   if (!entries.length) {
     return (
       <div className="empty">
@@ -26,7 +36,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
       </div>
     );
   }
-  const sorted = [...entries].sort((a, b) =>
+  const sorted = [...shown].sort((a, b) =>
     (b.date || '').localeCompare(a.date || '') || (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0),
   );
   const groups = [];
@@ -40,6 +50,25 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
 
   return (
     <div className="expense-list">
+      {(entries.length >= SEARCH_FROM || on) && (
+        <ExpenseFilter
+          filter={filter}
+          onChange={onFilter}
+          open={filterOpen}
+          onOpen={onFilterOpen}
+          people={people}
+          me={me}
+          currency={currency}
+          found={on ? { count: shown.length, all: entries.length, total: shown.reduce((a, e) => (e.type === 'payment' ? a : a + e.amount), 0) } : null}
+        />
+      )}
+      {on && !shown.length && (
+        <div className="empty no-match">
+          <div className="empty-art"><SearchX size={34} /></div>
+          <h3>Nothing matches</h3>
+          <button className="btn" onClick={() => onFilter(NO_FILTER)}>Show everything</button>
+        </div>
+      )}
       {groups.map((g) => {
         const dayTotal = g.items.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0);
         return (

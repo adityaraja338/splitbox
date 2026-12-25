@@ -15,6 +15,7 @@ const versionFile = () => ({
 
 export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
+  build: { assetsInlineLimit: 0 }, // the CSP blocks fonts embedded in the CSS as data: URLs
   plugins: [
     react(),
     versionFile(),

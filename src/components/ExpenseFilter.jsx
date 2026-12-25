@@ -1,0 +1,69 @@
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { NO_FILTER } from '../filter.js';
+import { formatMoney } from '../logic.js';
+import { Avatar } from './ui.jsx';
+
+const TYPES = [['all', 'All'], ['expense', 'Expenses'], ['payment', 'Payments']];
+const ROLES = [['involved', 'Involved'], ['paid', 'Paid']];
+
+/** Search box plus a filter button that opens type and person choices. */
+export default function ExpenseFilter({ filter, onChange, open, onOpen, people, me, found, currency }) {
+  const set = (patch) => onChange({ ...filter, ...patch });
+  const chosen = (filter.type !== 'all') + Boolean(filter.person);
+  const sorted = [...people].sort((a, b) => (b.id === me) - (a.id === me));
+  const seg = (options, value, onPick, label) => (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map(([id, text]) => (
+        <button type="button" key={id} className={value === id ? 'active' : ''} aria-pressed={value === id} onClick={() => onPick(id)}>{text}</button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="exp-filter" role="search">
+      <div className="search-row">
+        <div className="search-box">
+          <Search size={18} aria-hidden="true" />
+          <input
+            value={filter.text}
+            onChange={(e) => set({ text: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            placeholder="Search expenses"
+            aria-label="Search expenses"
+            enterKeyHint="search"
+            autoComplete="off"
+          />
+          {filter.text && <button type="button" className="icon-btn" aria-label="Clear search" onClick={() => set({ text: '' })}><X size={17} /></button>}
+        </div>
+        <button type="button" className={`filter-btn ${open || chosen ? 'on' : ''}`} aria-expanded={open} aria-label={chosen ? `Filters, ${chosen} on` : 'Filters'} onClick={() => onOpen(!open)}>
+          <SlidersHorizontal size={19} />
+          {chosen > 0 && <span className="filter-count" aria-hidden="true">{chosen}</span>}
+        </button>
+      </div>
+      {open && (
+        <div className="filter-panel">
+          {seg(TYPES, filter.type, (type) => set({ type }), 'Show')}
+          <div className="chip-row">
+            {sorted.map((p) => (
+              <button
+                type="button"
+                key={p.id}
+                className={`person-chip ${filter.person === p.id ? 'active' : ''}`}
+                aria-pressed={filter.person === p.id}
+                onClick={() => set({ person: filter.person === p.id ? null : p.id })}
+              >
+                <Avatar person={p} size={26} /> {p.id === me ? 'You' : p.name}
+              </button>
+            ))}
+          </div>
+          {filter.person && seg(ROLES, filter.role, (role) => set({ role }), 'How they took part')}
+        </div>
+      )}
+      {found && (
+        <div className="filter-result" role="status">
+          <span>{found.count} of {found.all}{found.total > 0 && <> · <strong>{formatMoney(found.total, currency)}</strong> spent</>}</span>
+          <button type="button" className="link-btn small" onClick={() => onChange(NO_FILTER)}>Clear</button>
+        </div>
+      )}
+    </div>
+  );
+}

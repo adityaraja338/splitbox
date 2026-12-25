@@ -41,7 +41,9 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/useNew.js` | The "new" dots: what other devices added or edited since this one last looked. |
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), last seen change (`seen:CODE`), recent trips, install hint dismissed. |
 | `src/settle.jsx` | `markPaid()` (confirm sheet, then record), `recordPayment()` and `deleteWithUndo()`: both show a toast with **Undo**. |
-| `src/summary.js` | `tripSummary()`: the text sent by Balances → Share. Unit-tested. |
+| `src/filter.js` | `filterEntries()`: search and filters for the expense list (shown from 6 entries). UI: `components/ExpenseFilter.jsx`. Unit-tested. |
+| `src/export/` | PDF and Excel files, lazy-loaded by `components/ShareSheet.jsx`. `report.js` = the data, `xlsx.js` (zip via `fflate`), `pdf.js` (pages drawn on a canvas, so any script and emoji work; text isn't selectable). Always the whole trip, never the filtered list; no trip link inside, since the link gives edit access. |
+| `src/summary.js` | `tripSummary()`: the text sent by Share → Message. Unit-tested. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
 | `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (first 5 + Show all; a small Simplify switch + ⓘ in the card footer, hint when off), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
