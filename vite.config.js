@@ -35,7 +35,10 @@ export default defineConfig({
         display: 'standalone',
         // No `orientation`: the installed app follows the phone's own auto-rotate setting
         background_color: '#0a0c0f',
-        theme_color: '#0f766e',
+        // No theme colour: Chrome on Android would paint the phone's navigation bar with it (it was
+        // green). The status bar follows <meta name="theme-color"> in index.html, light and dark.
+        // Written out, because the plugin adds its own colour when the key is missing
+        theme_color: undefined,
         categories: ['finance', 'travel', 'utilities'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

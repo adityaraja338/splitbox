@@ -119,6 +119,7 @@ export default function Trip({ code }) {
   const scrolled = useScrolled();
   // Material 3 "expanded" width: sidebar navigation instead of the bottom bar
   const wide = useMedia('(min-width: 840px)');
+  const sideways = useMedia('(min-width: 840px) and (max-height: 520px)'); // phone held sideways, with the sidebar
 
   // Short message at the bottom; with `undo` it gets a button and stays longer
   const flash = useCallback((message, { undo } = {}) => {
@@ -330,6 +331,12 @@ export default function Trip({ code }) {
         )}
         <button className="btn soft block side-invite" onClick={share}><UserPlus size={17} /> Invite people</button>
       </aside>
+      {/* Sideways the sidebar's Add button is often scrolled out of view, so there's one here as well */}
+      {sideways && tab === 'expenses' && people.length > 0 && entries.length > 0 && (
+        <button className={`fab fab-float ${scrolled ? 'collapsed' : ''}`} onClick={addExpense} aria-label="Add expense">
+          <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
+        </button>
+      )}
 
       <div className="trip-main">
         <header className={`appbar ${scrolled ? 'scrolled' : ''}`}>

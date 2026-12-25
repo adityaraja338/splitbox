@@ -103,6 +103,45 @@ const only = process.argv[2]; // optional: screenshot only this width
     report.push(`${good ? 'ok  ' : 'FAIL'} tab bar room at ${width}x${height}: ${JSON.stringify(room)}`);
     if (!good) process.exitCode = 1;
   }
+  // Sidebar: stays put to the very end of the page, and scrolls by itself when it's too tall
+  for (const [width, height] of only ? [] : [[852, 320], [900, 360], [932, 430], [1280, 700]]) {
+    await p.setViewportSize({ width, height });
+    await p.goto(url);
+    await p.waitForSelector('.expense-list');
+    await p.waitForTimeout(400);
+    const at = () => p.evaluate(() => {
+      const top = document.querySelector('.side-top').getBoundingClientRect().top, bar = document.querySelector('.sidebar');
+      bar.scrollTop = 1e6;
+      const last = document.querySelector('.side-invite').getBoundingClientRect().bottom <= innerHeight;
+      bar.scrollTop = 0;
+      return { top: Math.round(top), reachable: last, y: Math.round(scrollY) };
+    });
+    const start = await at();
+    if (width === 900) await p.screenshot({ path: `${S}sideways-top.png` });
+    await p.evaluate(() => window.scrollTo(0, 1e6));
+    await p.waitForTimeout(200);
+    const end = await at();
+    if (width === 900) await p.screenshot({ path: `${S}sideways-end.png` });
+    // Sideways there's also a floating Add button, clear of the end of the list, on Expenses only
+    const float = await p.evaluate(() => {
+      const f = document.querySelector('.fab-float')?.getBoundingClientRect();
+      const last = [...document.querySelectorAll('.expense-list .list-item')].at(-1).getBoundingClientRect();
+      return f ? { inside: f.right <= innerWidth && f.bottom <= innerHeight, clear: last.bottom <= f.top } : null;
+    });
+    let floatOk = height > 520 ? !float : Boolean(float?.inside && float.clear);
+    if (float) {
+      await p.click('.fab-float');
+      await p.waitForSelector('.modal');
+      await p.click('.modal-foot >> text=Cancel');
+      await p.waitForSelector('.modal', { state: 'detached' });
+      await p.click('.tabs >> text=Balances');
+      floatOk &&= await p.waitForSelector('.fab-float', { state: 'detached', timeout: 2000 }).then(() => true, () => false);
+    }
+    const good = floatOk && start.reachable && end.reachable && start.top === end.top && (height > 500 || end.y > 50);
+    report.push(`${good ? 'ok  ' : 'FAIL'} sidebar at ${width}x${height}: ${JSON.stringify([start, end, float])}`);
+    if (!good) process.exitCode = 1;
+  }
+
   // Sideways with a camera notch: nothing readable or tappable under it, on any tab
   // (rows that scroll sideways are clipped by their card or form, so their hidden items don't count)
   const cdp = await ctx.newCDPSession(p);

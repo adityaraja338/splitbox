@@ -112,6 +112,31 @@ const CHECKS = [
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(400);
     await slide('sidebar tabs slide', '.tabs', tab('Expenses'));
+    // Phone held sideways: the floating Add button fades with the tab change, both ways
+    await p.setViewportSize({ width: 900, height: 360 });
+    await p.waitForSelector('.fab-float');
+    await p.waitForTimeout(400);
+    for (const [name, shows] of [['Balances', false], ['Expenses', true]]) {
+      await p.evaluate(() => {
+        window.__a = new Set();
+        window.__done = false;
+        const end = performance.now() + 600;
+        const f = () => {
+          for (const a of document.getAnimations()) {
+            const pseudo = a.effect?.pseudoElement || '';
+            if (pseudo.includes('(fab)') || a.effect?.target?.matches?.('.fab-float')) window.__a.add(pseudo || a.animationName);
+          }
+          if (performance.now() < end) requestAnimationFrame(f); else window.__done = true;
+        };
+        requestAnimationFrame(f);
+      });
+      await p.click(tab(name));
+      await p.waitForFunction(() => window.__done);
+      const seen = await p.evaluate(() => [...window.__a]);
+      const good = Boolean(await p.$('.fab-float')) === shows && (reducedMotion === 'reduce' || seen.length > 0);
+      console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}floating Add button ${shows ? 'appears' : 'leaves'}: ${seen.join(', ') || 'no animation'}`);
+      if (!good) process.exitCode = 1;
+    }
     await ctx.close();
   };
   await run('no-preference');

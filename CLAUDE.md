@@ -124,6 +124,8 @@ trips/{CODE}/entries/{id}
 - **The manifest is never served from the service worker's cache** (`src/sw.js` filters it out), or a
   phone could install or update the app with the previous deploy's settings. Installed Android apps
   still pick up manifest changes late (a day or more), outside our control.
+- **No `theme_color` in the manifest:** installed Android apps paint the phone's navigation bar with it
+  (one colour for light and dark). The status bar uses the two `<meta name="theme-color">` tags.
 - `sw.js`, `index.html`, `version.json` and `manifest.webmanifest` are served with
   `Cache-Control: no-cache` (firebase.json headers). Keep it that way.
 
@@ -255,6 +257,9 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   - expanded ≥ 840: the sidebar is a sticky left column (trip, "You are…" + balance, vertical nav,
     Add expense, Invite); the app bar is hidden; `useMedia('(min-width: 840px)')` keeps the Add
     button on every tab there.
+    The page's bottom padding must not exceed the sidebar's bottom gap, or the end of the page
+    pushes the sidebar up. Sideways (height < 520) the sidebar scrolls on its own
+    when it's too tall, so Expenses also has a floating Add button (`.fab-float`).
   - large ≥ 1200: Expenses is two panes (list + sticky people column); Balances and People use
     two columns.
   - The installed app rotates (no `orientation` in the manifest; it was locked to portrait before).
