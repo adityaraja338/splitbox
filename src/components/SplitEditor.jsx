@@ -3,6 +3,7 @@ import { Check, Lock, RotateCcw } from 'lucide-react';
 import { formatMoney } from '../logic.js';
 import { leftLabel } from '../split.js';
 import { Avatar } from './ui.jsx';
+import { Collapse } from './motion.jsx';
 
 const MODES = [
   ['equal', 'Equal'],
@@ -104,16 +105,18 @@ export default function SplitEditor({
       </ul>
 
       {/* Below the list, so switching tabs doesn't move the rows */}
-      {custom && (
-        <div className="split-help">
-          <span className="muted small">
-            {mode === 'exact' ? 'Amounts' : 'Percentages'} you type stay fixed. Everyone else adjusts to fill the rest.
-          </span>
-          {locked.length > 0 && (
-            <button type="button" className="link-btn split-reset" onClick={onReset}><RotateCcw size={14} /> Reset to equal</button>
-          )}
-        </div>
-      )}
+      <Collapse>
+        {custom && (
+          <div className="split-help">
+            <span className="muted small">
+              {mode === 'exact' ? 'Amounts' : 'Percentages'} you type stay fixed. Everyone else adjusts to fill the rest.
+            </span>
+            {locked.length > 0 && (
+              <button type="button" className="link-btn split-reset" onClick={onReset}><RotateCcw size={14} /> Reset to equal</button>
+            )}
+          </div>
+        )}
+      </Collapse>
     </>
   );
 }

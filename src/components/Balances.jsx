@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight, Lightbulb, Pencil, Plus, Info, PartyPopper, S
 import { formatMoney, suggestSettlements, isSettled } from '../logic.js';
 import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
+import { Collapse } from './motion.jsx';
 import MySummary from './MySummary.jsx';
 
 const PREVIEW = 5; // rows shown in "Everyone" before "Show all"
@@ -42,7 +43,29 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
 
   if (!people.length) return <div className="empty"><p>Add people to see balances.</p></div>;
 
-  const visible = showAll ? settlements : settlements.slice(0, PREVIEW);
+  const debtRow = (s) => (
+      <li key={`${s.from}-${s.to}`} className="list-item settle">
+        <span className="pair" aria-hidden="true">
+          <Avatar person={byId[s.from]} size={32} />
+          <span className="pair-arrow"><ArrowRight size={14} /></span>
+          <Avatar person={byId[s.to]} size={32} />
+        </span>
+        <div className="grow">
+          <div className="who-line">
+            <strong>{who(s.from, true)}</strong> {s.from === me ? 'owe' : 'owes'} <strong>{who(s.to)}</strong>
+          </div>
+          <span className={`amount ${s.to === me ? 'pos' : s.from === me ? 'neg' : ''}`}>{formatMoney(s.amount, currency)}</span>
+        </div>
+        <div className="row-actions">
+          <button className="btn small-btn" disabled={busyKey === `${s.from}-${s.to}`} onClick={() => settle(s)}>
+            Mark paid
+          </button>
+          <button className="icon-btn" title="Record a different amount" aria-label="Record a different amount" onClick={() => onRecord(s)}>
+            <Pencil size={16} />
+          </button>
+        </div>
+      </li>
+  );
   const hasDust = people.some((p) => {
     const b = balances[p.id] || 0;
     return b !== 0 && isSettled(b);
@@ -88,30 +111,11 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
           ) : (
             <>
               <ul className="list top-gap">
-                {visible.map((s) => (
-                  <li key={`${s.from}-${s.to}`} className="list-item settle">
-                    <span className="pair" aria-hidden="true">
-                      <Avatar person={byId[s.from]} size={32} />
-                      <span className="pair-arrow"><ArrowRight size={14} /></span>
-                      <Avatar person={byId[s.to]} size={32} />
-                    </span>
-                    <div className="grow">
-                      <div className="who-line">
-                        <strong>{who(s.from, true)}</strong> {s.from === me ? 'owe' : 'owes'} <strong>{who(s.to)}</strong>
-                      </div>
-                      <span className={`amount ${s.to === me ? 'pos' : s.from === me ? 'neg' : ''}`}>{formatMoney(s.amount, currency)}</span>
-                    </div>
-                    <div className="row-actions">
-                      <button className="btn small-btn" disabled={busyKey === `${s.from}-${s.to}`} onClick={() => settle(s)}>
-                        Mark paid
-                      </button>
-                      <button className="icon-btn" title="Record a different amount" aria-label="Record a different amount" onClick={() => onRecord(s)}>
-                        <Pencil size={16} />
-                      </button>
-                    </div>
-                  </li>
-                ))}
+                {settlements.slice(0, PREVIEW).map(debtRow)}
               </ul>
+              <Collapse>
+                {showAll && settlements.length > PREVIEW && <ul className="list list-more">{settlements.slice(PREVIEW).map(debtRow)}</ul>}
+              </Collapse>
               {settlements.length > PREVIEW && (
                 <button className="btn block top-gap" onClick={() => setShowAll(!showAll)}>
                   {showAll ? 'Show less' : `Show all ${settlements.length}`}
@@ -134,13 +138,15 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
               </label>
             </span>
           </div>
-          {why && (
-            <p className="why-text muted small">
-              {simplify
-                ? 'Simplify (on): the fewest payments to settle everyone. You might pay someone other than the person who paid for you; everyone still ends up even.'
-                : 'Simplify (off): each person pays back exactly whoever paid for them. More payments, but easier to follow.'}
-            </p>
-          )}
+          <Collapse>
+            {why && (
+              <p className="why-text muted small">
+                {simplify
+                  ? 'Simplify (on): the fewest payments to settle everyone. You might pay someone other than the person who paid for you; everyone still ends up even.'
+                  : 'Simplify (off): each person pays back exactly whoever paid for them. More payments, but easier to follow.'}
+              </p>
+            )}
+          </Collapse>
         </section>
       </div>
 
@@ -185,35 +191,37 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
                   </span>
                   <span className="chevron" aria-hidden="true"><ChevronRight size={18} /></span>
                 </button>
-                {isOpen && (
-                  <div className="person-detail">
-                    <div className="detail-stats">
-                      <div><span className="muted small block">Paid for group</span><strong>{formatMoney(paid[p.id] || 0, currency)}</strong></div>
-                      <div><span className="muted small block">Their share</span><strong>{formatMoney(spent[p.id] || 0, currency)}</strong></div>
+                <Collapse>
+                  {isOpen && (
+                    <div className="person-detail">
+                      <div className="detail-stats">
+                        <div><span className="muted small block">Paid for group</span><strong>{formatMoney(paid[p.id] || 0, currency)}</strong></div>
+                        <div><span className="muted small block">Their share</span><strong>{formatMoney(spent[p.id] || 0, currency)}</strong></div>
+                      </div>
+                      {owes.length > 0 && (
+                        <>
+                          <div className="group-label neg">Owes · {formatMoney(owes.reduce((a, s) => a + s.amount, 0), currency)}</div>
+                          <ul className="mini-table">
+                            {owes.map((s) => (
+                              <li key={s.to}><span className="ellipsis">{who(s.to, true)}</span><span className="neg">{formatMoney(s.amount, currency)}</span></li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                      {gets.length > 0 && (
+                        <>
+                          <div className="group-label pos">Gets back · {formatMoney(gets.reduce((a, s) => a + s.amount, 0), currency)}</div>
+                          <ul className="mini-table">
+                            {gets.map((s) => (
+                              <li key={s.from}><span className="ellipsis">{who(s.from, true)}</span><span className="pos">{formatMoney(s.amount, currency)}</span></li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                      {!owes.length && !gets.length && <p className="muted small">Nothing to settle 🎉</p>}
                     </div>
-                    {owes.length > 0 && (
-                      <>
-                        <div className="group-label neg">Owes · {formatMoney(owes.reduce((a, s) => a + s.amount, 0), currency)}</div>
-                        <ul className="mini-table">
-                          {owes.map((s) => (
-                            <li key={s.to}><span className="ellipsis">{who(s.to, true)}</span><span className="neg">{formatMoney(s.amount, currency)}</span></li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    {gets.length > 0 && (
-                      <>
-                        <div className="group-label pos">Gets back · {formatMoney(gets.reduce((a, s) => a + s.amount, 0), currency)}</div>
-                        <ul className="mini-table">
-                          {gets.map((s) => (
-                            <li key={s.from}><span className="ellipsis">{who(s.from, true)}</span><span className="pos">{formatMoney(s.amount, currency)}</span></li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    {!owes.length && !gets.length && <p className="muted small">Nothing to settle 🎉</p>}
-                  </div>
-                )}
+                  )}
+                </Collapse>
               </li>
             );
           })}

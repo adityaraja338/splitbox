@@ -3,6 +3,7 @@ import { addPerson, renamePerson, removePerson, restorePerson, updateTrip } from
 import { isPersonUsed, formatMoney } from '../logic.js';
 import { Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
+import { Collapse } from './motion.jsx';
 
 export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe }) {
   const [name, setName] = useState('');
@@ -132,31 +133,35 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
             );
           })}
         </ul>
-        {!editMode && people.length > 0 && (
-          <div className="cost-total">
-            <span>Total</span>
-            <span>{formatMoney(totalCost, cur)}</span>
-          </div>
-        )}
+        <Collapse>
+          {!editMode && people.length > 0 && (
+            <div className="cost-total">
+              <span>Total</span>
+              <span>{formatMoney(totalCost, cur)}</span>
+            </div>
+          )}
+        </Collapse>
         <form className="add-person-row" onSubmit={add}>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" maxLength={40} />
           <button className="btn soft" disabled={!name.trim()}><UserPlus size={16} /> Add</button>
         </form>
-        {error && <p className="error">{error}</p>}
-        {removed.length > 0 && (
-          <div className="removed-people top-gap">
-            <h4 className="muted small">Removed</h4>
-            <ul className="list">
-              {removed.map((p) => (
-                <li key={p.id} className="list-item">
-                  <Avatar person={p} size={28} />
-                  <span className="grow muted ellipsis">{p.name}</span>
-                  <button className="btn small-btn" onClick={() => restore(p)}><RotateCcw size={14} /> Restore</button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <Collapse>{error && <p className="error">{error}</p>}</Collapse>
+        <Collapse>
+          {removed.length > 0 && (
+            <div className="removed-people top-gap">
+              <h4 className="muted small">Removed</h4>
+              <ul className="list">
+                {removed.map((p) => (
+                  <li key={p.id} className="list-item">
+                    <Avatar person={p} size={28} />
+                    <span className="grow muted ellipsis">{p.name}</span>
+                    <button className="btn small-btn" onClick={() => restore(p)}><RotateCcw size={14} /> Restore</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Collapse>
         <button className="link-btn top-gap" onClick={onPickMe}>{me ? 'Change who you are' : 'Choose who you are'}</button>
       </section>
 

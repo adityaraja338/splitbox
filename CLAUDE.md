@@ -38,6 +38,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
 | `src/router.js` | Tiny history router: `/` and `/t/:CODE`; restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
+| `src/components/motion.jsx` | `<Collapse>` and `usePresence()`: smooth opening and closing. **Mandatory** for new UI, see "UI". |
 | `src/useNew.js` | The "new" dots: what other devices added or edited since this one last looked. |
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), last seen change (`seen:CODE`), recent trips, install hint dismissed. |
 | `src/settle.jsx` | `markPaid()` (confirm sheet, then record), `recordPayment()` and `deleteWithUndo()`: both show a toast with **Undo**. |
@@ -209,10 +210,28 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
 
 - Design tokens (colours, radii, shadows, motion) are CSS variables at the top of `src/styles.css`,
   with a dark-mode block. Use them; don't hard-code colours.
-- **Motion:** page and tab changes go through `transition()` (`src/transition.js`, View Transitions
-  API; plain switch where unsupported or with reduced motion). The app bar, tab bar, FAB and sidebar
-  have a `view-transition-name`, so they stay put; keep names unique on screen. Sheets animate out
-  via `useExitAnimation` in `ui.jsx`.
+- **MANDATORY: everything that appears, disappears or changes place is animated, both in AND
+  out.** This applies to every new page, panel, sheet, message, list or button. A bare
+  `{open && <Panel/>}` that snaps is a bug. Use the existing pieces, don't invent new ones:
+
+  | What | Use |
+  | --- | --- |
+  | New page or tab | `transition()` in `src/transition.js` (via `navigate()` / `switchTab`) |
+  | Sheet or dialog | `Modal` / `askConfirm()`; the exit is built in (`useExitAnimation`) |
+  | Panel, details, form, hint, error, "show more" inside a page | `<Collapse>{open && <Panel/>}</Collapse>` in `components/motion.jsx` |
+  | Floating message or banner | `usePresence(value, ms)` + a `.closing` CSS animation (see `Toast`) |
+  | Small badge, icon or button that pops up | the `pop-in` or `fade-in` keyframes |
+  | Colour, border or pressed state | a CSS `transition` (0.12–0.2s) |
+
+  Rules: 120–280ms, exits quicker than entrances, easing `var(--ease)`; animate only `transform`,
+  `opacity` and Collapse's grid rows; nothing animates on first load; reduced motion must still
+  work (the global CSS block handles CSS; JS timers must not depend on `transitionend`); never
+  block taps while animating. Data arriving from other phones doesn't need an animation.
+  Before finishing UI work, add the new element to `e2e/motion.cjs`, which checks that things
+  open and close gradually, and run it together with `e2e/layout-shift.cjs`.
+- **Page transitions** use the View Transitions API (plain switch where unsupported). The app bar,
+  tab bar, FAB and sidebar have a `view-transition-name`, so they stay put; keep names unique on
+  screen.
 - **No layout shifts** (`e2e/layout-shift.cjs` measures them): `TripSkeleton` must match the loaded
   page's sizes; the trip waits for its first entries snapshot (max 2.5s) so "₹0" never flashes;
   things that appear late must not push content (the offline note replaces the "3 people" line, the
@@ -243,6 +262,7 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
 
 ## Working conventions
 
+- **New UI must animate in and out** (see the MANDATORY rule under "UI").
 - Test against the emulator, never production data. Check new UI at 320px and in dark mode
   (`node e2e/responsive.cjs` catches overflow).
 - Run `npm test` and `npm run e2e` before deploying; deploy with `npm run deploy` after

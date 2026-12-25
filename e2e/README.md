@@ -43,6 +43,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `search-export.cjs` | Search and filters on the expense list, and the PDF and Excel files from the Share sheet |
 | `undo-share.cjs` | Undo after deleting an expense and after "Mark paid" (online and offline), and the text of Share summary |
 | `split.cjs` | Exact and Shares: typed values stay fixed and the others adjust, also after saving, reopening and changing the total; the two tabs are independent; unlock, clear, Reset to equal, and resetting by saving another tab |
+| `motion.cjs` | Everything that opens or closes does so gradually, both ways, and still works with reduced motion. Add new UI here |
 | `layout-shift.cjs` | Nothing jumps: measures every layout shift while loading, moving between pages and tabs, and opening sheets, on phone and desktop with a slow font and network |
 | `quick-edit.cjs` | Editing an expense right after adding it, and adding + editing while offline, both sync once the server is reachable |
 | `back-button.cjs` | Phone back closes Add/Edit expense (and other dialogs) instead of leaving the trip; no stray history entries |

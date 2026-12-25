@@ -4,6 +4,7 @@ import { recordPayment, deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput } from '../logic.js';
 import { ArrowDown, Trash2 } from 'lucide-react';
 import { Modal, AuditLine, Avatar, askConfirm } from './ui.jsx';
+import { Collapse } from './motion.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
@@ -87,7 +88,7 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
           <span>Note <span className="muted small">(optional)</span></span>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="via UPI" maxLength={100} />
         </label>
-        {error && <p className="error">{error}</p>}
+        <Collapse>{error && <p className="error">{error}</p>}</Collapse>
         <p className="muted small">Use this when someone pays back money they owe (cash, UPI, bank transfer…).</p>
         {isEdit && <AuditLine entry={entry} people={allPeople || people} />}
       </form>

@@ -13,6 +13,7 @@ const SUITE = [
   'search-export.cjs', // search + filters, PDF and Excel files
   'undo-share.cjs', // Undo on delete / mark paid (also offline), Share summary
   'split.cjs', // exact/percent: typed values stay fixed, the rest adjust, across save + reopen
+  'motion.cjs', // panels, details and messages open AND close gradually
   'layout-shift.cjs', // nothing jumps while loading, changing tabs or opening sheets
   'quick-edit.cjs', // edits right after adding / while offline still sync
   'back-button.cjs', // phone back closes add/edit forms instead of leaving the trip

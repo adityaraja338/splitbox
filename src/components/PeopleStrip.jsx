@@ -3,6 +3,7 @@ import { addPerson } from '../api.js';
 import { Plus } from 'lucide-react';
 import { formatMoney, isSettled } from '../logic.js';
 import { Avatar } from './ui.jsx';
+import { Collapse } from './motion.jsx';
 
 /** Horizontal list of trip members with a quick "+ Add" right on the main screen. */
 export default function PeopleStrip({ people, me, balances, code, currency, flash }) {
@@ -53,23 +54,25 @@ export default function PeopleStrip({ people, me, balances, code, currency, flas
           </button>
         )}
       </div>
-      {adding && (
-        <form className="row strip-form" onSubmit={submit}>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Name"
-            maxLength={40}
-            autoFocus
-            aria-label="New person's name"
-          />
-          <button className="btn primary" disabled={busy || !name.trim()}>Add</button>
-          {people.length > 0 && (
-            <button type="button" className="btn" onClick={() => { setAdding(false); setName(''); setError(''); }}>Done</button>
-          )}
-        </form>
-      )}
-      {error && <p className="error" style={{ padding: '0 16px' }}>{error}</p>}
+      <Collapse>
+        {adding && (
+          <form className="row strip-form" onSubmit={submit}>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Name"
+              maxLength={40}
+              autoFocus
+              aria-label="New person's name"
+            />
+            <button className="btn primary" disabled={busy || !name.trim()}>Add</button>
+            {people.length > 0 && (
+              <button type="button" className="btn" onClick={() => { setAdding(false); setName(''); setError(''); }}>Done</button>
+            )}
+          </form>
+        )}
+      </Collapse>
+      <Collapse>{error && <p className="error" style={{ padding: '0 16px' }}>{error}</p>}</Collapse>
     </section>
   );
 }

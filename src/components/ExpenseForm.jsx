@@ -6,6 +6,7 @@ import { planSplit, seedManual, splitProblem } from '../split.js';
 import { Trash2 } from 'lucide-react';
 import { Modal, Avatar, AuditLine, CategoryTile, askConfirm } from './ui.jsx';
 import SplitEditor from './SplitEditor.jsx';
+import { Collapse } from './motion.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
@@ -165,7 +166,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           onRelease={release}
           onReset={() => setManual((m) => ({ ...m, [mode]: {} }))}
         />
-        {error && <p className="error">{error}</p>}
+        <Collapse>{error && <p className="error">{error}</p>}</Collapse>
         {isEdit && <AuditLine entry={entry} people={allPeople || people} />}
       </form>
     </Modal>

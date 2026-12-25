@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
+import { Collapse, usePresence } from './motion.jsx';
 
 const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -53,9 +54,10 @@ export function UpdateBanner() {
     };
   }, []);
 
-  if (!available) return null;
+  const { mounted, closing } = usePresence(available, 180);
+  if (!mounted) return null;
   return (
-    <div className="update-banner" role="status">
+    <div className={`update-banner ${closing ? 'closing' : ''}`} role="status" inert={closing}>
       <Sparkles size={17} style={{ color: 'var(--brand)', flex: 'none' }} />
       <span>A new version of Splitbox is available.</span>
       <button className="btn small-btn primary" onClick={() => location.reload()}>Update</button>
@@ -85,7 +87,6 @@ export function InstallCard() {
   }, []);
 
   const ios = isIos();
-  if (hidden || (!deferred && !ios)) return null;
 
   async function install() {
     if (ios) return setShowIosSteps(true);
@@ -101,22 +102,26 @@ export function InstallCard() {
   }
 
   return (
-    <div className="card install-card">
-      <img src="/icons/icon-192.png" alt="" width="44" height="44" />
-      <div className="grow">
-        <div className="strong">Install Splitbox</div>
-        {showIosSteps ? (
-          <div className="small">
-            Tap <strong>Share</strong>{' '}
-            <svg className="ios-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>{' '}
-            in Safari, then <strong>Add to Home Screen</strong>.
+    <Collapse>
+      {!hidden && (deferred || ios) && (
+        <div className="card install-card">
+          <img src="/icons/icon-192.png" alt="" width="44" height="44" />
+          <div className="grow">
+            <div className="strong">Install Splitbox</div>
+            {showIosSteps ? (
+              <div className="small">
+                Tap <strong>Share</strong>{' '}
+                <svg className="ios-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>{' '}
+                in Safari, then <strong>Add to Home Screen</strong>.
+              </div>
+            ) : (
+              <div className="muted small">Open it from your home screen like an app. Works offline.</div>
+            )}
           </div>
-        ) : (
-          <div className="muted small">Open it from your home screen like an app. Works offline.</div>
-        )}
-      </div>
-      {!showIosSteps && <button className="btn small-btn primary" onClick={install}>Install</button>}
-      <button className="icon-btn" aria-label="Dismiss" onClick={dismiss}><X size={18} /></button>
-    </div>
+          {!showIosSteps && <button className="btn small-btn primary" onClick={install}>Install</button>}
+          <button className="icon-btn" aria-label="Dismiss" onClick={dismiss}><X size={18} /></button>
+        </div>
+      )}
+    </Collapse>
   );
 }

@@ -104,7 +104,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.screenshot({ path: S + 'deleted-3-removed-people.png' });
   await a.click('.removed-people button:has-text("Restore")');
   await a.waitForSelector('.cost-row:has-text("Bob")');
-  if (await a.$('.removed-people')) fail('Removed section should be gone');
+  await a.waitForSelector('.removed-people', { state: 'detached', timeout: 2000 }).catch(() => fail('Removed section should be gone'));
   await a.click('[role=tab]:has-text("Expenses")');
   await a.click('text=Recently deleted (1)');
   await a.click('.deleted-list button:has-text("Restore")');

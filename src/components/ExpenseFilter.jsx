@@ -2,6 +2,7 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { NO_FILTER } from '../filter.js';
 import { formatMoney } from '../logic.js';
 import { Avatar } from './ui.jsx';
+import { Collapse } from './motion.jsx';
 
 const TYPES = [['all', 'All'], ['expense', 'Expenses'], ['payment', 'Payments']];
 const ROLES = [['involved', 'Involved'], ['paid', 'Paid']];
@@ -39,31 +40,35 @@ export default function ExpenseFilter({ filter, onChange, open, onOpen, people, 
           {chosen > 0 && <span className="filter-count" aria-hidden="true">{chosen}</span>}
         </button>
       </div>
-      {open && (
-        <div className="filter-panel">
-          {seg(TYPES, filter.type, (type) => set({ type }), 'Show')}
-          <div className="chip-row">
-            {sorted.map((p) => (
-              <button
-                type="button"
-                key={p.id}
-                className={`person-chip ${filter.person === p.id ? 'active' : ''}`}
-                aria-pressed={filter.person === p.id}
-                onClick={() => set({ person: filter.person === p.id ? null : p.id })}
-              >
-                <Avatar person={p} size={26} /> {p.id === me ? 'You' : p.name}
-              </button>
-            ))}
+      <Collapse>
+        {open && (
+          <div className="filter-panel">
+            {seg(TYPES, filter.type, (type) => set({ type }), 'Show')}
+            <div className="chip-row">
+              {sorted.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  className={`person-chip ${filter.person === p.id ? 'active' : ''}`}
+                  aria-pressed={filter.person === p.id}
+                  onClick={() => set({ person: filter.person === p.id ? null : p.id })}
+                >
+                  <Avatar person={p} size={26} /> {p.id === me ? 'You' : p.name}
+                </button>
+              ))}
+            </div>
+            <Collapse>{filter.person && seg(ROLES, filter.role, (role) => set({ role }), 'How they took part')}</Collapse>
           </div>
-          {filter.person && seg(ROLES, filter.role, (role) => set({ role }), 'How they took part')}
-        </div>
-      )}
-      {found && (
-        <div className="filter-result" role="status">
-          <span>{found.count} of {found.all}{found.total > 0 && <> · <strong>{formatMoney(found.total, currency)}</strong> spent</>}</span>
-          <button type="button" className="link-btn small" onClick={() => onChange(NO_FILTER)}>Clear</button>
-        </div>
-      )}
+        )}
+      </Collapse>
+      <Collapse>
+        {found && (
+          <div className="filter-result" role="status">
+            <span>{found.count} of {found.all}{found.total > 0 && <> · <strong>{formatMoney(found.total, currency)}</strong> spent</>}</span>
+            <button type="button" className="link-btn small" onClick={() => onChange(NO_FILTER)}>Clear</button>
+          </div>
+        )}
+      </Collapse>
     </div>
   );
 }

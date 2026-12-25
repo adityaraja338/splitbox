@@ -6,6 +6,7 @@ import { getRecent, forgetTrip, setSeen } from '../storage.js';
 import { ChevronRight, X, Plus, Zap, WifiOff, ShieldCheck, ArrowRight } from 'lucide-react';
 import { CURRENCIES, colorFor } from './ui.jsx';
 import { InstallCard } from './Pwa.jsx';
+import { Collapse } from './motion.jsx';
 
 export default function Home() {
   const [name, setName] = useState('');
@@ -106,7 +107,7 @@ export default function Home() {
           />
           <button className="btn" disabled={busy || !code.trim()}>Open</button>
         </div>
-        {joinError && <p className="error">{joinError}</p>}
+        <Collapse>{joinError && <p className="error">{joinError}</p>}</Collapse>
       </form>
 
       {recent.length > 0 && (
@@ -188,7 +189,7 @@ export default function Home() {
           </ul>
           <button type="button" className="link-btn add-row" onClick={addPersonRow}><Plus size={16} /> Add person</button>
         </div>
-        {error && <p className="error">{error}</p>}
+        <Collapse>{error && <p className="error">{error}</p>}</Collapse>
         <button className="btn primary block" disabled={busy}>{busy ? 'Creating…' : <>Create trip <ArrowRight size={18} /></>}</button>
       </form>
 
