@@ -121,6 +121,9 @@ trips/{CODE}/entries/{id}
   `version.json` (emitted at build) plus `__BUILD_ID__` let the open app detect a newer deploy and
   show the **Update** banner; that's the only time a button appears. `window.__SPLITBOX_BUILD__`
   shows the running build.
+- **The manifest is never served from the service worker's cache** (`src/sw.js` filters it out), or a
+  phone could install or update the app with the previous deploy's settings. Installed Android apps
+  still pick up manifest changes late (a day or more), outside our control.
 - `sw.js`, `index.html`, `version.json` and `manifest.webmanifest` are served with
   `Cache-Control: no-cache` (firebase.json headers). Keep it that way.
 

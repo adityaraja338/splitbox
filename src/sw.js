@@ -21,8 +21,9 @@ self.skipWaiting();
 clientsClaim();
 cleanupOutdatedCaches();
 
-// Hashed build assets for offline use
-precacheAndRoute(self.__WB_MANIFEST);
+// Hashed build assets for offline use. Not the web app manifest: phones read it when installing or
+// updating the app, and a saved copy would give them the settings of the previous deploy
+precacheAndRoute(self.__WB_MANIFEST.filter((e) => !(e.url || e).endsWith('manifest.webmanifest')));
 
 // Save the page that matches THIS version's assets, so an offline launch never pairs an old
 // page with newer (or deleted) assets.
