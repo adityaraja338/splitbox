@@ -82,6 +82,15 @@ service cloud.firestore {
         );
     }
 
+    function validEdit(d, entry) {
+      return d.keys().hasOnly(['before', 'after', 'at', 'by', 'uid'])
+        && d.at == request.time && d.uid == request.auth.uid && optId(d, 'by')
+        && entry.updatedAt == request.time && entry.updatedUid == request.auth.uid
+        && d.before is map && d.before.size() <= 8 && validAmount(d.before.amount)
+        && d.after is map && d.after.diff(entry).affectedKeys().hasOnly(['type', 'payers', 'category',
+          'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'createdUid', 'updatedUid']);
+    }
+
     // Delete/restore may only touch the bookkeeping fields, never the content.
     function onlyBookkeeping(after, before) {
       return after.diff(before).affectedKeys().hasOnly(['deletedAt', 'deletedBy', 'updatedAt', 'updatedBy', 'updatedUid']);
@@ -131,6 +140,16 @@ service cloud.firestore {
           && request.resource.data.createdUid == request.auth.uid;
         allow update: if signedIn() && validEntryUpdate(request.resource.data, resource.data);
         allow delete: if false;
+
+        // Edit history. Written together with the edit it describes, then fixed for good: `after` must
+        // be what the entry really becomes. `before` is what the editing phone saw (offline, that can
+        // be older than what the server has, so it can't be checked against it).
+        match /history/{editId} {
+          allow read: if true;
+          allow create: if signedIn() && validEdit(request.resource.data,
+            getAfter(/databases/$(database)/documents/trips/$(code)/entries/$(entryId)).data);
+          allow update, delete: if false;
+        }
       }
     }
 

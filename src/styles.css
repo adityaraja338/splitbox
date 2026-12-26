@@ -1137,3 +1137,22 @@ li:last-child > .cat-row { border-bottom: 0; }
 .entry-details .big-line .amount { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; }
 .entry-details > p { margin: 2px 0 8px; }
 .entry-details .split-list { margin-top: 6px; }
+
+/* Edit history, at the bottom of the edit forms */
+.history { margin-top: 12px; }
+.history .audit { margin: 0; }
+.history-btn { margin-top: 6px; }
+.history-btn svg { transition: transform 0.2s var(--ease); }
+.history-btn.open svg { transform: rotate(180deg); }
+.history-none { margin: 0; padding-top: 8px; }
+.history-list { list-style: none; margin: 0; padding: 4px 0 0; }
+.history-list li { padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.history-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.history-head strong { color: var(--text); }
+.history-head .link-btn { flex: none; }
+.history-line { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; font-size: 0.86rem; line-height: 1.45; padding-top: 3px; overflow-wrap: anywhere; }
+.history-line.muted { display: block; }
+.history-line s { color: var(--muted); }
+.history-line b { font-weight: 650; }
+.history-line svg { color: var(--muted); vertical-align: -1px; }

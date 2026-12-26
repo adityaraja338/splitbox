@@ -34,6 +34,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/logic.js` | Pure money logic: `parseAmount`, `formatMoney` (₹ uses Indian grouping; whole amounts drop ".00"), `distribute` (largest remainder, ids sorted first), `expenseShares`, `computeBalances` (→ balances/paid/spent), `suggestSettlements` (simplified), `pairwiseDebts` (direct), `DUST`/`isSettled` (under one whole unit counts as settled). Unit-tested. |
 | `src/split.js` | Pure Exact/Shares editing model: `planSplit` (typed people fixed, the rest share what's left), `seedManual` (reopen a saved split), messages. Unit-tested in `split.test.js`. UI: `components/SplitEditor.jsx`. |
 | `src/view.js` | Pure `packView`/`unpackView` for view-only links (see "View-only links"). Unit-tested. |
+| `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
@@ -50,6 +51,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
 | `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (first 5 + Show all; a small Simplify switch + ⓘ in the card footer, hint when off), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
+| `src/components/InviteSheet.jsx` | Invite asks "Can edit" or "View only" before sending a link. |
 | `src/components/Deleted.jsx` | "Recently deleted" dialog with Restore. |
 | `src/components/Pwa.jsx` | `UpdateBanner` (only when a deploy lands while the app is open) and `InstallCard` (Android prompt / iOS steps). |
 | `src/components/ui.jsx` | `Modal` (bottom sheet on phones, dialog on desktop), `askConfirm()` + `<ConfirmHost/>` (in-app confirm; **never use `window.confirm`**), `Avatar`/`AvatarStack` (colour by position in trip via `setTripPeople`), `CategoryTile` (icon from the category or title), `Toast`, `CURRENCIES`. |
@@ -84,8 +86,18 @@ trips/{CODE}/entries/{id}
            like 2:1, which work the same). manual = who was typed by hand (exact/shares only)
   payment: { type:'payment', from, to, amount, date, note, createdAt, updatedAt, createdBy,
              updatedBy?, deletedAt?, deletedBy?, createdUid?, updatedUid }
+
+trips/{CODE}/entries/{id}/history/{id}
+  { before, after, at, by, uid }  one per edit; before/after = `content(entry)`
 ```
 
+- **Edit history:** `updateEntry(code, prev, next, by)` saves the edit and its history record in one
+  batch. The rules only accept a record together with its edit, with `after` matching what the entry
+  becomes; records can't be changed or deleted. `before` is what the phone saw, so it's unverified.
+  The rules can't force an edit to have a record (old app versions don't write one), so a forged
+  request can still skip it. Restoring is a normal edit, so it's recorded too. A new editable field
+  must be added to `FIELDS` in `history.js`, `changes()` and `validEdit` limits in the rules.
+  Not shown to view-only visitors. Deletes and restores from "Recently deleted" aren't recorded.
 - **Entries are never hard-deleted** (the rules deny it). Delete sets `deletedAt`/`deletedBy`
   (`deleteEntry`), restore removes them (`restoreEntry`); the rules only let those two touch the
   bookkeeping fields. `splitDeleted()` separates live entries from the "Recently deleted" list:
@@ -135,6 +147,9 @@ deleted entries. `<Trip readOnly>` renders it: any new control that writes must 
 - **Rules:** writing the copy needs `views/{id}/keys/{uid}` holding the code of a trip whose `viewId`
   is this id. Nobody can read keys. `viewId` can be added or removed, never swapped. Turning a link
   off deletes the copy; a new link gets a new id.
+- **The home page doesn't accept a bare view-only code, on purpose** (a pasted link works): there's
+  one kind of code to type, the edit code, so the two can't be mixed up.
+- `firebase.json` sends `X-Robots-Tag: noindex, nofollow` for `/t/` and `/v/` pages.
 - Up to 900,000 characters per copy (thousands of expenses); beyond that the rules refuse updates.
 
 ## Hosting, updates and PWA

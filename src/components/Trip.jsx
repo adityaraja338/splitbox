@@ -22,6 +22,7 @@ import Balances from './Balances.jsx';
 import People from './People.jsx';
 import Deleted from './Deleted.jsx';
 import EntryDetails from './EntryDetails.jsx';
+import InviteSheet from './InviteSheet.jsx';
 
 const TABS = [
   ['expenses', 'Expenses', ReceiptText],
@@ -116,7 +117,7 @@ export default function Trip({ code, readOnly = false }) {
   const [filter, setFilter] = useState(NO_FILTER); // kept here so it survives changing tabs
   const [filterOpen, setFilterOpen] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'details'|'share'|'deleted', entry?, preset?}
+  const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'details'|'share'|'invite'|'deleted', entry?, preset?}
   const [toast, setToast] = useState(null); // { message, undo?, id }
   const toastTimer = useRef();
   const scrolled = useScrolled();
@@ -376,7 +377,7 @@ export default function Trip({ code, readOnly = false }) {
         )}
         {readOnly
           ? <span className="view-badge side-invite"><Eye size={16} aria-hidden="true" /> View only</span>
-          : <button className="btn soft block side-invite" onClick={share}><UserPlus size={17} /> Invite people</button>}
+          : <button className="btn soft block side-invite" onClick={() => setEditing({ kind: 'invite' })}><UserPlus size={17} /> Invite people</button>}
       </aside>
       {/* Sideways the sidebar's Add button is often scrolled out of view, so there's one here as well */}
       {sideways && tab === 'expenses' && !readOnly && people.length > 0 && entries.length > 0 && (
@@ -397,7 +398,7 @@ export default function Trip({ code, readOnly = false }) {
           {readOnly ? (
             <span className="view-badge"><Eye size={16} aria-hidden="true" /> View only</span>
           ) : (
-            <button className="btn soft pill invite-btn code-chip" onClick={share} title="Share this trip">
+            <button className="btn soft pill invite-btn code-chip" onClick={() => setEditing({ kind: 'invite' })} title="Share this trip">
               <UserPlus size={17} /> Invite
             </button>
           )}
@@ -573,6 +574,13 @@ export default function Trip({ code, readOnly = false }) {
           preset={editing.preset}
           onClose={() => setEditing(null)}
           flash={flash}
+        />
+      )}
+      {editing?.kind === 'invite' && (
+        <InviteSheet
+          onEdit={async () => { if (await share()) setEditing(null); }}
+          onView={async () => { if (await shareView()) setEditing(null); }}
+          onClose={() => setEditing(null)}
         />
       )}
       {editing?.kind === 'share' && (

@@ -1,9 +1,10 @@
 import {
   doc, collection, getDoc, setDoc, updateDoc,
-  onSnapshot, runTransaction, writeBatch, serverTimestamp, deleteField, query, orderBy,
+  onSnapshot, runTransaction, writeBatch, serverTimestamp, deleteField, query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, ensureUser, currentUid } from './firebase.js';
 import { generateCode, newId, tripPeople } from './logic.js';
+import { content } from './history.js';
 import { VIEW_VERSION, packView, unpackView } from './view.js';
 
 const tripRef = (code) => doc(db, 'trips', code);
@@ -126,19 +127,38 @@ export async function addEntry(code, entry, id = newEntryId(code)) {
 }
 
 /**
- * Edit an entry. `by` = person id of whoever is making the edit (or null).
+ * Edit an entry. `prev` = the entry as this phone shows it, `by` = person id of whoever edits (or null).
  * Only the editable fields are sent (mergeFields), each replaced whole, so switching split modes
  * leaves no stale parts behind. createdAt/createdBy/createdUid are never sent: the server keeps
  * its own values, which the rules require. (Sending them back from the snapshot broke edits made
  * right after adding, or offline, while createdAt was still a local estimate.)
+ * The same batch records the change in the entry's history, so neither is ever saved without the other.
  */
-export async function updateEntry(code, id, entry, by) {
+export async function updateEntry(code, prev, next, by) {
   await ensureUser();
-  const {
-    id: _id, createdAt: _ca, createdBy: _cb, createdUid: _cu, deletedAt: _d, deletedBy: _db, ...rest
-  } = entry;
-  const data = { ...rest, updatedAt: serverTimestamp(), updatedBy: by ?? null, updatedUid: currentUid() };
-  return setDoc(doc(entriesRef(code), id), data, { mergeFields: Object.keys(data) });
+  const ref = doc(entriesRef(code), prev.id);
+  const fields = content({ ...next, type: prev.type });
+  const stamp = { updatedAt: serverTimestamp(), updatedBy: by ?? null, updatedUid: currentUid() };
+  const data = { type: prev.type, ...fields, ...stamp };
+  return writeBatch(db)
+    .set(ref, data, { mergeFields: Object.keys(data) })
+    .set(doc(collection(ref, 'history')), {
+      before: content(prev), after: fields, at: serverTimestamp(), by: by ?? null, uid: currentUid(),
+    })
+    .commit();
+}
+
+/** An entry's edits, newest first: [{ id, before, after, at, by }] */
+export function watchHistory(code, id, onData, onError) {
+  return onSnapshot(
+    query(collection(entriesRef(code), id, 'history'), orderBy('at', 'desc'), limit(50)),
+    (snap) => {
+      // Nothing in this phone's cache isn't proof there's nothing: wait for the server
+      if (snap.empty && snap.metadata.fromCache && navigator.onLine) return;
+      onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })));
+    },
+    onError,
+  );
 }
 
 /** Soft delete: the rules forbid real deletes, so anything removed can be restored. */

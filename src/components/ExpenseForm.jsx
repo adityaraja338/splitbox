@@ -5,10 +5,12 @@ import { parseAmount, toInput, formatMoney, expenseShares, expensePayers, payerF
 import { planSplit, seedManual, splitProblem, paidProblem } from '../split.js';
 import { CATEGORIES, categoryFor, categoryLabel } from '../category.js';
 import { ChevronDown, Trash2 } from 'lucide-react';
-import { Modal, AuditLine, CategoryTile, askConfirm } from './ui.jsx';
+import { Modal, CategoryTile, askConfirm } from './ui.jsx';
 import SplitEditor from './SplitEditor.jsx';
 import PayerPicker from './PayerPicker.jsx';
 import { Collapse } from './motion.jsx';
+import History from './History.jsx';
+import { sameContent } from '../history.js';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
@@ -97,11 +99,12 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
       || (several && paidProblem(paidPlan, currency, nameOf))
       || (plan && splitProblem(plan, mode, currency, nameOf));
     if (err) return setError(err);
+    if (isEdit && sameContent('expense', entry, draft)) return onClose(); // nothing to save or record
     setBusy(true);
     try {
       if (isEdit) {
         // Like adding: don't wait for the server (offline edits sync later)
-        updateEntry(code, entry.id, { ...draft }, me).catch((er) => flash(`Failed to save: ${er.message}`));
+        updateEntry(code, entry, draft, me).catch((er) => flash(`Failed to save: ${er.message}`));
       } else {
         // Don't block the UI on the server round-trip; Firestore applies it locally right away.
         addEntry(code, { ...draft, createdBy: me || null }).catch((er) => flash(`Failed to save: ${er.message}`));
@@ -227,7 +230,9 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           onReset={() => setManual((m) => ({ ...m, [mode]: {} }))}
         />
         <Collapse>{error && <p className="error">{error}</p>}</Collapse>
-        {isEdit && <AuditLine entry={entry} people={allPeople || people} />}
+        {isEdit && (
+          <History code={code} entry={entry} people={people} allPeople={allPeople} me={me} currency={currency} onClose={onClose} flash={flash} />
+        )}
       </form>
     </Modal>
   );

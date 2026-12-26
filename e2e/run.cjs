@@ -16,6 +16,7 @@ const SUITE = [
   'split.cjs', // exact/percent: typed values stay fixed, the rest adjust, across save + reopen
   'payers.cjs', // several people paying one expense
   'view-link.cjs', // view-only link: live, read-only (also against direct database calls), can be turned off
+  'history.cjs', // edit history + restore, forged records refused, Invite asks which link
   'motion.cjs', // panels, details and messages open AND close gradually
   'layout-shift.cjs', // nothing jumps while loading, changing tabs or opening sheets
   'quick-edit.cjs', // edits right after adding / while offline still sync

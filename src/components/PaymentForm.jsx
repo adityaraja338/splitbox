@@ -3,8 +3,10 @@ import { updateEntry } from '../api.js';
 import { recordPayment, deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput } from '../logic.js';
 import { ArrowDown, Trash2 } from 'lucide-react';
-import { Modal, AuditLine, Avatar, askConfirm } from './ui.jsx';
+import { Modal, Avatar, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
+import History from './History.jsx';
+import { sameContent } from '../history.js';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
@@ -27,9 +29,10 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
     if (!(amount > 0)) return setError('Enter a valid amount');
     setBusy(true);
     const data = { type: 'payment', from, to, amount, date, note: note.trim() };
+    if (isEdit && sameContent('payment', entry, data)) return onClose(); // nothing to save or record
     try {
       if (isEdit) {
-        updateEntry(code, entry.id, { ...data }, me).catch((er) => flash(`Failed to save: ${er.message}`));
+        updateEntry(code, entry, data, me).catch((er) => flash(`Failed to save: ${er.message}`));
         flash('Payment updated');
       } else recordPayment({ code, payment: data, me, flash });
       onClose();
@@ -90,7 +93,9 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
         </label>
         <Collapse>{error && <p className="error">{error}</p>}</Collapse>
         <p className="muted small">Use this when someone pays back money they owe (cash, UPI, bank transfer…).</p>
-        {isEdit && <AuditLine entry={entry} people={allPeople || people} />}
+        {isEdit && (
+          <History code={code} entry={entry} people={people} allPeople={allPeople} me={me} currency={currency} onClose={onClose} flash={flash} />
+        )}
       </form>
     </Modal>
   );

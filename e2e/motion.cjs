@@ -16,6 +16,7 @@ const CHECKS = [
   ['split help', '.split-help', '.segmented button:has-text("Exact")', '.segmented button:has-text("Equal")', [tab('Expenses'), '.fab']],
   ['payer amounts', '.payer-amounts', '.several-btn', '.several-btn', []],
   ['category choices', '.cat-chips', '.cat-btn', '.cat-btn', []],
+  ['edit history', '.history-list', '.history-btn', '.history-btn', ['.modal-foot >> text=Cancel', '.expense-row:has-text("Item 1")']],
 ];
 
 (async () => {
@@ -41,6 +42,10 @@ const CHECKS = [
         await p.click('.modal-foot >> text=Add');
         await p.waitForSelector('.modal', { state: 'detached' });
       }
+      await p.click('.expense-row:has-text("Item 1")'); // so it has a history
+      await p.fill('.modal input[aria-label="Amount"]', '150');
+      await p.click('.modal-foot >> text=Save');
+      await p.waitForSelector('.modal', { state: 'detached' });
       url = p.url();
       store = await p.evaluate(() => ({ ...localStorage }));
       await p.waitForTimeout(800);
