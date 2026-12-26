@@ -106,6 +106,19 @@ export async function restorePerson(code, id) {
   return updateDoc(tripRef(code), { [`personMeta.${id}.removed`]: deleteField() });
 }
 
+/**
+ * Give these people one shared balance (shared.js). `before` = who shared it until now; whoever is
+ * no longer in `ids` gets their own balance back. An empty `ids` separates everyone.
+ */
+export async function setGroup(code, ids, before = []) {
+  await ensureUser();
+  const group = newId();
+  const fields = {};
+  for (const id of before) fields[`personMeta.${id}.group`] = deleteField();
+  for (const id of ids) fields[`personMeta.${id}.group`] = group;
+  return updateDoc(tripRef(code), fields);
+}
+
 /** A fresh entry id, made on the phone so an entry can be undone before the server has replied. */
 export const newEntryId = (code) => doc(entriesRef(code)).id;
 

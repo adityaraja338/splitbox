@@ -29,8 +29,12 @@ export function deleteWithUndo({ code, entry, me, flash }) {
   });
 }
 
-/** Ask for confirmation, then record that `s.from` paid `s.to` `s.amount`. Returns true if recorded. */
-export async function markPaid({ code, s, me, byId, currency, flash }) {
+/**
+ * Ask for confirmation, then record that `s.from` paid `s.to` `s.amount`. Returns true if recorded.
+ * from/to/me can be shared balances (shared.js); a payment is always between two people, so it's
+ * recorded for `person` (who's holding the phone) or else the first of them.
+ */
+export async function markPaid({ code, s, me, person = me, byId, currency, flash }) {
   const from = s.from === me ? 'you' : byId[s.from]?.name;
   const to = s.to === me ? 'you' : byId[s.to]?.name;
   const ok = await askConfirm({
@@ -52,8 +56,8 @@ export async function markPaid({ code, s, me, byId, currency, flash }) {
   });
   if (!ok) return false;
   recordPayment({
-    code, me, flash,
-    payment: { from: s.from, to: s.to, amount: s.amount, date: new Date().toLocaleDateString('en-CA'), note: '' },
+    code, me: person, flash,
+    payment: { from: s.from === me ? person : s.from, to: s.to === me ? person : s.to, amount: s.amount, date: new Date().toLocaleDateString('en-CA'), note: '' },
   });
   return true;
 }

@@ -5,8 +5,9 @@ import { Eye, Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import Categories from './Categories.jsx';
+import SharedBalances from './SharedBalances.jsx';
 
-export default function People({ trip, code, people, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory, readOnly, viewLink }) {
+export default function People({ trip, code, people, units, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory, readOnly, viewLink }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -170,6 +171,7 @@ export default function People({ trip, code, people, allPeople, entries, me, sta
         <Collapse>
           {categories.length > 0 && <Categories categories={categories} total={totalCost} currency={cur} onOpen={onCategory} />}
         </Collapse>
+        <SharedBalances code={code} people={people} units={units} me={me} stats={stats} currency={cur} flash={flash} readOnly={readOnly} />
         {!readOnly && <section className="card">
           <h2>Trip settings</h2>
           <form className="row" onSubmit={(e) => { e.preventDefault(); if (tripName.trim()) saveTrip({ name: tripName.trim() }); }}>

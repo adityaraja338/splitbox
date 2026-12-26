@@ -11,6 +11,7 @@ import PayerPicker from './PayerPicker.jsx';
 import { Collapse } from './motion.jsx';
 import History from './History.jsx';
 import { sameContent } from '../history.js';
+import { balanceUnits } from '../shared.js';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
@@ -88,6 +89,12 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const includeAll = (on) => {
     setIncluded(Object.fromEntries(people.map((p) => [p.id, on])));
     if (!on) setManual({ exact: {}, shares: {} });
+  };
+
+  const includeOnly = (ids) => {
+    const keep = (map) => Object.fromEntries(Object.entries(map).filter(([k]) => ids.includes(k)));
+    setIncluded(Object.fromEntries(people.map((p) => [p.id, ids.includes(p.id)])));
+    setManual((m) => ({ exact: keep(m.exact), shares: keep(m.shares) }));
   };
 
   async function save(e) {
@@ -221,6 +228,8 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           included={included}
           onInclude={include}
           onIncludeAll={includeAll}
+          onIncludeOnly={includeOnly}
+          shared={balanceUnits(people).units.filter((u) => u.members)}
           plan={plan}
           money={money}
           amount={amount}

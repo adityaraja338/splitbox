@@ -54,7 +54,7 @@ export function PartInput({ name, label, percent = false, text = '', locked, cur
  * makes that person automatic again.
  */
 export default function SplitEditor({
-  people, mode, onMode, included, onInclude, onIncludeAll, plan, money, amount, currency, onType, onRelease, onReset,
+  people, shared, mode, onMode, included, onInclude, onIncludeAll, onIncludeOnly, plan, money, amount, currency, onType, onRelease, onReset,
 }) {
   const allIncluded = people.every((p) => included[p.id]);
   const custom = mode !== 'equal';
@@ -80,6 +80,19 @@ export default function SplitEditor({
           </span>
         )}
       </div>
+
+      {shared.length > 0 && (
+        <div className="chip-row chip-wrap only-row" role="group" aria-label="Only for">
+          {shared.map((u) => {
+            const on = people.every((p) => Boolean(included[p.id]) === u.members.includes(p));
+            return (
+              <button type="button" key={u.id} aria-pressed={on} className={`person-chip only-chip ${on ? 'active' : ''}`} onClick={() => (on ? onIncludeAll(true) : onIncludeOnly(u.members.map((m) => m.id)))}>
+                <Avatar person={u} size={28} /> Only {u.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <ul className={`split-list ${custom ? 'custom' : ''}`}>
         {people.map((p) => {

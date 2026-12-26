@@ -31,14 +31,16 @@ function sheet(rows, widths, freeze) {
 export function xlsxBytes(r) {
   const cur = r.currency.trim();
   const amount = cur ? `Amount (${cur})` : 'Amount';
+  const balanceRow = (p) => [p.name, money(p.paid), money(p.share), money(p.payments), boldMoney(p.balance)];
   const sheets = [
     ['Summary', sheet([
       [head(r.name)],
       [`Total spent${cur ? ` (${cur})` : ''}`, boldMoney(r.total)],
       [],
       ['Person', 'Paid', 'Share', 'Payments', 'Balance'].map(head),
-      ...r.people.map((p) => [p.name, money(p.paid), money(p.share), money(p.payments), boldMoney(p.balance)]),
+      ...r.people.map(balanceRow),
       [],
+      ...(r.shared.length ? [['Shared balances', 'Paid', 'Share', 'Payments', 'Balance'].map(head), ...r.shared.map(balanceRow), []] : []),
       ['To settle up'].map(head),
       ...(r.settlements.length
         ? [['From', 'To', 'Amount'].map(head), ...r.settlements.map((s) => [s.from, s.to, money(s.amount)])]

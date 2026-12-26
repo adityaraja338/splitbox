@@ -210,7 +210,7 @@ export function suggestSettlements(balances) {
 }
 
 /**
- * Everyone ever added to the trip, in order: [{ id, name, removed }]. The stored people list is
+ * Everyone ever added to the trip, in order: [{ id, name, removed, group? }]. The stored people list is
  * append-only; renames and removals are overlaid from trip.personMeta.
  */
 export function tripPeople(trip) {
@@ -219,6 +219,7 @@ export function tripPeople(trip) {
     id: p.id,
     name: meta[p.id]?.name || p.name,
     removed: Boolean(meta[p.id]?.removed),
+    ...(typeof meta[p.id]?.group === 'string' && { group: meta[p.id].group }), // see shared.js
   }));
 }
 
@@ -256,8 +257,9 @@ export function isPersonUsed(personId, entries) {
 /**
  * Direct (un-simplified) debts: who owes whom based on who actually paid for what,
  * netted per pair and reduced by recorded payments. Returns [{from, to, amount}].
+ * With `unitOf` (shared.js), people who share a balance count as one.
  */
-export function pairwiseDebts(entries) {
+export function pairwiseDebts(entries, unitOf = (id) => id) {
   const owe = {}; // owe[a][b] = amount a owes b (before netting)
   const add = (a, b, v) => {
     if (a === b || !v) return;
@@ -265,12 +267,14 @@ export function pairwiseDebts(entries) {
     owe[a][b] = (owe[a][b] || 0) + v;
   };
   for (const e of entries) {
-    if (e.type === 'payment') add(e.to, e.from, e.amount); // paying back = the receiver now "owes" it back
+    if (e.type === 'payment') add(unitOf(e.to), unitOf(e.from), e.amount); // paying back = the receiver now "owes" it back
     else {
       // Per expense: whoever paid less than their share owes those who paid more. With one payer
       // that's simply "everyone owes the payer their share". Ids are sorted so all phones agree
-      const net = { ...expensePayers(e) };
-      for (const [id, v] of Object.entries(expenseShares(e))) net[id] = (net[id] || 0) - v;
+      const net = {};
+      const count = (id, v) => { net[unitOf(id)] = (net[unitOf(id)] || 0) + v; };
+      for (const [id, v] of Object.entries(expensePayers(e))) count(id, v);
+      for (const [id, v] of Object.entries(expenseShares(e))) count(id, -v);
       const ids = Object.keys(net).sort();
       const lenders = ids.filter((id) => net[id] > 0);
       for (const id of ids) {

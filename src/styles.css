@@ -842,7 +842,7 @@ html[data-nav='back'] { --slide: -18px; }
   .exp-side .strip-person {
     flex-direction: row; width: auto; gap: 10px; padding: 7px 8px; border-radius: 12px; text-align: left;
   }
-  .exp-side .strip-person .avatar { width: 34px !important; height: 34px !important; font-size: 13px !important; }
+  .exp-side .strip-person > .avatar { width: 34px !important; height: 34px !important; font-size: 13px !important; }
   .exp-side .strip-name { flex: 1; max-width: none; font-size: 0.9rem; }
   .exp-side .strip-add .add-circle { width: 34px; height: 34px; }
   .balances-grid, .people-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
@@ -903,7 +903,7 @@ html[data-nav='back'] { --slide: -18px; }
 .simplify-ctl { margin-left: auto; }
 /* Small phones: one avatar per settle-up row (the text already says who pays whom), so amounts never hide behind the button */
 @media (max-width: 400px) {
-  .list-item.settle .pair .pair-arrow, .list-item.settle .pair .avatar:last-child { display: none; }
+  .list-item.settle .pair .pair-arrow, .list-item.settle .pair > .avatar:last-child { display: none; }
   .list-item.settle .small-btn { padding: 7px 12px; }
 }
 
@@ -945,7 +945,7 @@ html[data-nav='back'] { --slide: -18px; }
   .people-strip { padding: 10px 0 8px; margin-bottom: 12px; }
   .people-strip .strip-head { padding-bottom: 6px; }
   .strip-person { width: 70px; gap: 3px; padding: 2px 0; }
-  .strip-person .avatar { width: 38px !important; height: 38px !important; font-size: 15px !important; }
+  .strip-person > .avatar { width: 38px !important; height: 38px !important; font-size: 15px !important; }
   .add-circle { width: 38px; height: 38px; }
   .date-head { margin-top: 18px; }
 }
@@ -1156,3 +1156,15 @@ li:last-child > .cat-row { border-bottom: 0; }
 .history-line s { color: var(--muted); }
 .history-line b { font-weight: 650; }
 .history-line svg { color: var(--muted); vertical-align: -1px; }
+
+/* Shared balances: two small avatars in the space of one */
+.avatar.duo { position: relative; display: inline-block; border-radius: 0; box-shadow: none; }
+.avatar.duo > .avatar { position: absolute; top: 0; left: 0; width: 66% !important; height: 66% !important; }
+.avatar.duo > .avatar + .avatar { top: auto; left: auto; right: 0; bottom: 0; box-shadow: 0 0 0 2px var(--card); }
+.shared-card > p { margin: 4px 0 0; }
+.shared-add { margin-top: 12px; }
+.group-intro { margin: 0 0 10px; }
+.group-facts { margin: 14px 0 0; padding-left: 18px; line-height: 1.5; }
+.group-facts li + li { margin-top: 4px; }
+.only-row { padding-bottom: 10px; }
+.only-chip { max-width: 100%; text-align: left; }

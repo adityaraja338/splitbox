@@ -4,6 +4,8 @@
 const { chromium } = require('playwright');
 const { autoConfirm } = require('./helpers.cjs');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
+// Same as the app's, or the rules would refuse the forged writes just for being an older format
+const VERSION = require('fs').readFileSync(`${__dirname}/../src/view.js`, 'utf8').match(/VIEW_VERSION = (\d+)/)[1];
 const DB = 'http://127.0.0.1:8080/v1/projects/demo-splitter/databases/(default)/documents';
 const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=x';
 
@@ -90,7 +92,7 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:s
   const name = (path) => `projects/demo-splitter/databases/(default)/documents${path}`;
   const key = (c) => ({ update: { name: name(`/views/${id}/keys/${localId}`), fields: { code: { stringValue: c } } } });
   const fake = {
-    update: { name: name(`/views/${id}`), fields: { data: { stringValue: '{}' }, v: { integerValue: '1' } } },
+    update: { name: name(`/views/${id}`), fields: { data: { stringValue: '{}' }, v: { integerValue: VERSION } } },
     updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }],
   };
   ok('direct: can read the copy', (await call('GET', `/views/${id}`)) === 200);

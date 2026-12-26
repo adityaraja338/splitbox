@@ -24,6 +24,14 @@ describe('trip export', () => {
     expect(report.people.map((p) => p.name)).toEqual(['Asha', 'Ravi & <Co>', 'Gone']);
     expect(report.expenses.map((e) => e.title)).toEqual(['Taxi', '=1+1']);
   });
+  it('adds up shared balances and settles them as one', () => {
+    const both = { id: 'a', name: 'Asha & Ravi', members: people };
+    const r = buildReport({ name: 'Goa', currency: '₹', people, byId, units: [both], unitById: { ...byId, a: both }, entries, settlements: [{ from: 'a', to: 'g', amount: 20000 }] });
+    expect(r.shared).toEqual([{ id: 'a', name: 'Asha & Ravi', paid: 90000, share: 110000, payments: 0, balance: -20000 }]);
+    expect(r.settlements[0]).toEqual({ from: 'Asha & Ravi', to: 'Gone', amount: 20000 });
+    expect(r.people).toEqual(report.people);
+    expect(strFromU8(unzipSync(xlsxBytes(r))['xl/worksheets/sheet1.xml'])).toContain('Shared balances');
+  });
   it('writes real numbers and dates, and text that is never a formula', () => {
     const files = unzipSync(xlsxBytes(report));
     const s = strFromU8(files['xl/worksheets/sheet2.xml']);

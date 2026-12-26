@@ -175,6 +175,13 @@ export function initials(name = '?') {
 }
 
 export function Avatar({ person, size = 32 }) {
+  if (person?.members) { // a shared balance: its first two people, in the space of one
+    return (
+      <span className="avatar duo" style={{ width: size, height: size }}>
+        {person.members.slice(0, 2).map((p) => <Avatar key={p.id} person={p} size={Math.round(size * 0.66)} />)}
+      </span>
+    );
+  }
   return (
     <span className="avatar" style={{ background: colorFor(person?.id), width: size, height: size, fontSize: size * 0.4 }}>
       {initials(person?.name)}

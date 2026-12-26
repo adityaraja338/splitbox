@@ -84,13 +84,15 @@ function layout(ctx, r) {
   const signed = (v, weight = 500) => (isSettled(v)
     ? { s: weight > 500 ? 'settled' : '–', color: C.muted }
     : { s: `${v > 0 ? '+' : '−'}${money(Math.abs(v))}`, color: weight > 500 ? (v > 0 ? C.pos : C.neg) : C.text, weight });
-  table('Per person', [
-    { label: 'Person', w: 155, get: (p) => ({ s: p.name, weight: 650 }) },
+  const balanceTable = (title, label, rows) => table(title, [
+    { label, w: 155, get: (p) => ({ s: p.name, weight: 650 }) },
     { label: 'Paid', w: 90, right: true, get: (p) => money(p.paid) },
     { label: 'Share', w: 90, right: true, get: (p) => money(p.share) },
     { label: 'Settle-up payments', w: 90, right: true, get: (p) => signed(p.payments) },
     { label: 'Balance', w: 90, right: true, get: (p) => signed(p.balance, 700) },
-  ], r.people);
+  ], rows);
+  balanceTable('Per person', 'Person', r.people);
+  if (r.shared.length) balanceTable('Shared balances', 'Together', r.shared);
 
   const byCategoryTable = () => table('Spending by category', [
     { label: 'Category', w: 215, get: (c) => ({ s: c.label, weight: 650 }) },

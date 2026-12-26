@@ -7,6 +7,7 @@ import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
 import { transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
+import { balanceUnits, mergeStats, selfName } from '../shared.js';
 import { useNew } from '../useNew.js';
 import { NO_FILTER } from '../filter.js';
 import { byCategory } from '../category.js';
@@ -203,10 +204,16 @@ export default function Trip({ code, readOnly = false }) {
 
   const stats = useMemo(() => computeBalances(people, entries), [people, entries]);
   const simplify = trip?.simplify !== false; // on unless a trip explicitly turned it off
+  // Who owes whom goes by unit: a person, or a couple/family with a shared balance (shared.js)
+  const { units, unitOf } = useMemo(() => balanceUnits(people), [people]);
+  const unitById = useMemo(() => ({ ...byId, ...Object.fromEntries(units.map((u) => [u.id, u])) }), [byId, units]);
+  const unitStats = useMemo(() => mergeStats(stats, unitOf), [stats, unitOf]);
   const settlements = useMemo(
-    () => (simplify ? suggestSettlements(stats.balances) : pairwiseDebts(entries)),
-    [simplify, stats, entries],
+    () => (simplify ? suggestSettlements(unitStats.balances) : pairwiseDebts(entries, unitOf)),
+    [simplify, unitStats, entries, unitOf],
   );
+  const myUnit = meValid && unitOf(meValid);
+  const self = selfName(unitById[myUnit], meValid);
   const categories = useMemo(() => byCategory(entries), [entries]);
   const total = useMemo(() => entries.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0), [entries]);
 
@@ -267,7 +274,7 @@ export default function Trip({ code, readOnly = false }) {
 
   async function shareSummary() {
     const text = tripSummary({
-      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId, url: shareUrl,
+      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId: unitById, url: shareUrl,
     });
     // The link is part of the text: passing `url` as well makes some apps show it twice
     if (navigator.share) {
@@ -331,7 +338,7 @@ export default function Trip({ code, readOnly = false }) {
   }
 
   const cur = trip.currency ?? '';
-  const myBal = meValid ? stats.balances[meValid] || 0 : 0;
+  const myBal = meValid ? unitStats.balances[myUnit] || 0 : 0;
 
   const settled = isSettled(myBal);
   const switchTab = (id) => {
@@ -350,7 +357,7 @@ export default function Trip({ code, readOnly = false }) {
     ? 'Choose who you are'
     : settled
       ? 'All settled'
-      : `${myBal > 0 ? 'You get back' : 'You owe'} ${formatMoney(Math.abs(myBal), cur)}`;
+      : `${self} ${myBal > 0 ? 'get back' : 'owe'} ${formatMoney(Math.abs(myBal), cur)}`;
 
   return (
     <div className="page trip-page">
@@ -423,7 +430,7 @@ export default function Trip({ code, readOnly = false }) {
                 ) : (
                   <>
                     <div className={`hero-label hero-status ${myBal < 0 ? 'owe' : ''}`}>
-                      <span className="dot" /> {myBal > 0 ? 'You get back' : 'You owe'}
+                      <span className="dot" /> {self} {myBal > 0 ? 'get back' : 'owe'}
                     </div>
                     <div className="hero-amount">{formatMoney(Math.abs(myBal), cur)}</div>
                   </>
@@ -460,7 +467,7 @@ export default function Trip({ code, readOnly = false }) {
           {tab === 'expenses' && (
             <div className="exp-layout">
               <div className="exp-side">
-                <PeopleStrip people={people} me={meValid} balances={stats.balances} code={code} currency={cur} flash={flash} readOnly={readOnly} />
+                <PeopleStrip people={people} units={units} me={myUnit} self={self} balances={unitStats.balances} code={code} currency={cur} flash={flash} readOnly={readOnly} />
               </div>
               <div className="exp-main">
                 <ExpenseList
@@ -468,6 +475,7 @@ export default function Trip({ code, readOnly = false }) {
                   byId={byId}
                   activeCount={people.length}
                   me={meValid}
+                  mine={people.filter((p) => unitOf(p.id) === myUnit).map((p) => p.id)}
                   currency={cur}
                   marks={news.marks}
                   onOpen={(entry) => {
@@ -498,17 +506,22 @@ export default function Trip({ code, readOnly = false }) {
           )}
           {tab === 'balances' && (
             <Balances
-              people={people}
-              byId={byId}
-              stats={stats}
+              people={units}
+              byId={unitById}
+              stats={unitStats}
               settlements={settlements}
               simplify={simplify}
-              me={meValid}
+              me={myUnit}
+              person={meValid}
+              self={self}
               currency={cur}
               code={code}
               flash={flash}
               onShare={total > 0 ? () => setEditing({ kind: 'share' }) : null}
-              onRecord={(preset) => setEditing({ kind: 'payment', preset })}
+              onRecord={(s) => {
+                const person = (id) => (id === myUnit ? meValid : id); // a payment is between two people
+                setEditing({ kind: 'payment', preset: s && { ...s, from: person(s.from), to: person(s.to) } });
+              }}
               onPickMe={() => setPicking(true)}
               readOnly={readOnly}
             />
@@ -518,6 +531,7 @@ export default function Trip({ code, readOnly = false }) {
               trip={trip}
               code={code}
               people={people}
+              units={units}
               allPeople={allPeople}
               entries={entries}
               me={meValid}
@@ -585,7 +599,7 @@ export default function Trip({ code, readOnly = false }) {
       )}
       {editing?.kind === 'share' && (
         <ShareSheet
-          data={{ name: trip.name, currency: cur, people, entries, settlements, byId }}
+          data={{ name: trip.name, currency: cur, people, entries, settlements, byId, units, unitById }}
           onMessage={async () => { if (await shareSummary()) setEditing(null); }}
           onViewLink={async () => { if (await shareView()) setEditing(null); }}
           onClose={() => setEditing(null)}

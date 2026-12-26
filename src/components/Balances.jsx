@@ -9,14 +9,18 @@ import MySummary from './MySummary.jsx';
 
 const PREVIEW = 5; // rows shown in "Everyone" before "Show all"
 
-export default function Balances({ people, byId, stats, settlements, simplify, me, currency, code, flash, onShare, onRecord, onPickMe, readOnly }) {
+/**
+ * `people` here are units (shared.js): single people, or a couple/family with one balance. `me` is
+ * your unit, `person` is you, `self` is what to call you ("You", "You & Ravi").
+ */
+export default function Balances({ people, byId, stats, settlements, simplify, me, person, self, currency, code, flash, onShare, onRecord, onPickMe, readOnly }) {
   const [busyKey, setBusyKey] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(null); // expanded person id in "Per person"
   const [why, setWhy] = useState(false); // simplify explanation shown
   const { balances, paid, spent } = stats;
   const name = (id) => byId[id]?.name || 'Someone';
-  const who = (id, cap) => (id === me ? (cap ? 'You' : 'you') : name(id));
+  const who = (id, cap) => (id === me ? (cap ? self : self.replace('You', 'you')) : name(id));
 
   // How many payments simplifying would need, to nudge big groups toward it
   const simplifiedCount = useMemo(() => suggestSettlements(balances).length, [balances]);
@@ -29,7 +33,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
 
   async function settle(s) {
     setBusyKey(`${s.from}-${s.to}`);
-    await markPaid({ code, s, me, byId, currency, flash });
+    await markPaid({ code, s, me, person, byId, currency, flash });
     setBusyKey(null);
   }
 
@@ -52,7 +56,7 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
         </span>
         <div className="grow">
           <div className="who-line">
-            <strong>{who(s.from, true)}</strong> {s.from === me ? 'owe' : 'owes'} <strong>{who(s.to)}</strong>
+            <strong>{who(s.from, true)}</strong> {s.from === me || byId[s.from]?.members ? 'owe' : 'owes'} <strong>{who(s.to)}</strong>
           </div>
           <span className={`amount ${s.to === me ? 'pos' : s.from === me ? 'neg' : ''}`}>{formatMoney(s.amount, currency)}</span>
         </div>
@@ -76,6 +80,8 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
       <div className="col">
         <MySummary
           me={me}
+          person={person}
+          self={self}
           byId={byId}
           settlements={settlements}
           currency={currency}

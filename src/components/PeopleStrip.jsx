@@ -6,7 +6,7 @@ import { Avatar } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
 /** Horizontal list of trip members with a quick "+ Add" right on the main screen. */
-export default function PeopleStrip({ people, me, balances, code, currency, flash, readOnly }) {
+export default function PeopleStrip({ people, units, me, self, balances, code, currency, flash, readOnly }) {
   const [adding, setAdding] = useState(people.length === 0 && !readOnly);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,13 +34,13 @@ export default function PeopleStrip({ people, me, balances, code, currency, flas
         <span className="eyebrow">People · {people.length}</span>
       </div>
       <div className="strip">
-        {people.map((p) => {
+        {units.map((p) => {
           const raw = balances[p.id] || 0;
           const b = isSettled(raw) ? 0 : raw;
           return (
             <div key={p.id} className="strip-person" title={`${p.name}: ${formatMoney(b, currency)}`}>
               <Avatar person={p} size={44} />
-              <span className="strip-name">{p.id === me ? 'You' : p.name}</span>
+              <span className="strip-name">{p.id === me ? self : p.name}</span>
               <span className={`strip-bal ${b > 0 ? 'pos' : b < 0 ? 'neg' : 'muted'}`}>
                 {b === 0 ? 'settled' : `${b > 0 ? '+' : ''}${formatMoney(b, currency)}`}
               </span>

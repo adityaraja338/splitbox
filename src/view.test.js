@@ -6,7 +6,7 @@ const at = (n) => ({ toMillis: () => n });
 const trip = {
   code: 'SECRETCODE', viewId: 'VVVVVVVVVVVVVVVV', name: 'Goa', currency: '₹', createdUid: 'device-uid',
   people: [{ id: 'a', name: 'Asha' }, { id: 'b', name: 'Bob' }, { id: 'c', name: 'Gone' }],
-  personMeta: { b: { name: 'Bobby' }, c: { removed: true } },
+  personMeta: { a: { group: 'g' }, b: { name: 'Bobby', group: 'g' }, c: { removed: true } },
 };
 const entries = [
   { id: '2', type: 'expense', title: 'Hotel', amount: 1000, paidBy: 'a', payers: { b: 400, a: 600 }, date: '2026-12-01', split: { mode: 'shares', parts: { b: 0.5, a: 0.5 }, manual: ['b'] }, createdAt: at(5), createdBy: 'a', updatedUid: 'device-uid' },

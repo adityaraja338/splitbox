@@ -35,6 +35,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/split.js` | Pure Exact/Shares editing model: `planSplit` (typed people fixed, the rest share what's left), `seedManual` (reopen a saved split), messages. Unit-tested in `split.test.js`. UI: `components/SplitEditor.jsx`. |
 | `src/view.js` | Pure `packView`/`unpackView` for view-only links (see "View-only links"). Unit-tested. |
 | `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
+| `src/shared.js` | Pure shared-balance logic (see "Shared balances"): `balanceUnits`, `mergeStats`, `selfName`. Unit-tested. UI: `components/SharedBalances.jsx` (People tab), the "Only Asha & Ravi" chip in `SplitEditor.jsx`. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
@@ -67,7 +68,8 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
                                   (older trips: 8; rules accept 6–16)
   name, currency (symbol string), createdAt, createdUid?   (older trips have no createdUid)
   people: [{ id, name }]          APPEND-ONLY (rules). id = random hex; order = avatar colour
-  personMeta?: { id: { name?, removed? } }   renames and soft removals, overlaid by tripPeople()
+  personMeta?: { id: { name?, removed?, group? } }   renames, soft removals and shared balances
+                                  (same group id = one balance), overlaid by tripPeople()
   simplify?: bool                 absent => ON (only an explicit false turns it off)
   viewId?: 16 chars               the view-only link, if there is one
 
@@ -130,6 +132,21 @@ trips/{CODE}/entries/{id}/history/{id}
   writes will be rejected, then deployed with `npx firebase deploy --only firestore:rules`. New rules
   take about a minute to propagate.
 - A person can't be removed while any live entry references them (`isPersonUsed`).
+
+## Shared balances
+
+A couple or family that owes and gets paid back as one. It's an overlay: entries, splits (each person
+still counts as one) and cost per person don't change, so it can be made or undone at any time.
+
+- **Unit** = a single person, or everyone with the same `personMeta.<id>.group`; its id is the first
+  active member's id. Who-owes-whom, the balance card, the people strip and "you lent" go by unit:
+  use `unitStats`/`unitById`/`myUnit` in `Trip.jsx`, never `stats.balances` directly.
+- `stats` (per person) is for costs and the exports' "Per person" table; exports add a "Shared
+  balances" table with the sums.
+- A payment is always between two people: `markPaid` records it for whoever holds the phone, or else
+  the unit's first member.
+- What members owe each other is hidden while they share, and shows again once separated.
+- A group with fewer than two active members counts as no group.
 
 ## View-only links
 

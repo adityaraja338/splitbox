@@ -2,13 +2,23 @@ import { byCategory, categoryLabel, categoryOf } from '../category.js';
 import { computeBalances, expensePayers, expenseShares, payerLabel, toInput } from '../logic.js';
 
 /** Everything the PDF and Excel files show, oldest first. Amounts stay in minor units. */
-export function buildReport({ name, currency, people, entries, settlements, byId }) {
+export function buildReport({ name, currency, people, entries, settlements, byId, units = [], unitById = byId }) {
   const who = (id) => byId[id]?.name || 'Someone';
   const at = (e) => e.createdAt?.toMillis?.() || 0;
   const sorted = [...entries].sort((a, b) => (a.date || '').localeCompare(b.date || '') || at(a) - at(b));
   const { balances, paid, spent } = computeBalances(people, entries);
   // Removed people still appear if they have money in the trip
   const ids = [...people.map((p) => p.id), ...Object.keys(balances).filter((id) => !people.some((p) => p.id === id))];
+
+  const row = (id, name) => ({
+    id, name, paid: paid[id] || 0, share: spent[id] || 0, balance: balances[id] || 0,
+    payments: (balances[id] || 0) - (paid[id] || 0) + (spent[id] || 0), // paid − share + payments = balance
+  });
+  const together = (u) => {
+    const rows = u.members.map((m) => row(m.id));
+    const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+    return { id: u.id, name: u.name, paid: sum('paid'), share: sum('share'), payments: sum('payments'), balance: sum('balance') };
+  };
 
   const expenses = sorted.filter((e) => e.type !== 'payment').map((e) => {
     const shares = expenseShares(e);
@@ -28,12 +38,9 @@ export function buildReport({ name, currency, people, entries, settlements, byId
     name, currency, expenses, payments, categories: byCategory(entries),
     total: expenses.reduce((a, e) => a + e.amount, 0),
     from: dates[0], to: dates[dates.length - 1],
-    // paid − share + payments = balance
-    people: ids.map((id) => ({
-      id, name: who(id), paid: paid[id] || 0, share: spent[id] || 0, balance: balances[id] || 0,
-      payments: (balances[id] || 0) - (paid[id] || 0) + (spent[id] || 0),
-    })),
-    settlements: settlements.map((s) => ({ from: who(s.from), to: who(s.to), amount: s.amount })),
+    people: ids.map((id) => row(id, who(id))),
+    shared: units.filter((u) => u.members).map(together), // couples and families that settle as one
+    settlements: settlements.map((s) => ({ from: unitById[s.from]?.name || who(s.from), to: unitById[s.to]?.name || who(s.to), amount: s.amount })),
   };
 }
 

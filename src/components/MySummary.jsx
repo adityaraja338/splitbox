@@ -5,7 +5,7 @@ import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
 
 /** "Who do I owe / who owes me" card for the current person. */
-export default function MySummary({ me, byId, settlements, currency, code, flash, onPickMe, onEdit, readOnly }) {
+export default function MySummary({ me, person, self, byId, settlements, currency, code, flash, onPickMe, onEdit, readOnly }) {
   const [busy, setBusy] = useState(null);
 
   if (!me) {
@@ -32,7 +32,7 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
   async function settle(s) {
     const key = `${s.from}-${s.to}`;
     setBusy(key);
-    await markPaid({ code, s, me, byId, currency, flash });
+    await markPaid({ code, s, me, person, byId, currency, flash });
     setBusy(null);
   }
 
@@ -44,7 +44,7 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
         <Avatar person={other} size={38} />
         <div className="grow">
           <div className="who-line">
-            {mine ? <>You owe <strong>{other?.name}</strong></> : <><strong>{other?.name}</strong> owes you</>}
+            {mine ? <>You owe <strong>{other?.name}</strong></> : <><strong>{other?.name}</strong> {other?.members ? 'owe' : 'owes'} you</>}
           </div>
           <span className={`amount ${mine ? 'neg' : 'pos'}`}>{formatMoney(s.amount, currency)}</span>
         </div>
@@ -63,7 +63,7 @@ export default function MySummary({ me, byId, settlements, currency, code, flash
   return (
     <section className="card my-summary">
       <div className="summary-head">
-        <span className="eyebrow">Your balance</span>
+        <span className="eyebrow">{self === 'You' ? 'Your balance' : `${self} · shared`}</span>
         <button className="link-btn small" onClick={onPickMe}>Not you?</button>
       </div>
       {!iOwe.length && !owedToMe.length ? (

@@ -19,7 +19,7 @@ function dateLabel(d) {
   return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
-export default function ExpenseList({ entries, byId, activeCount, me, currency, marks, onOpen, onAdd, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
+export default function ExpenseList({ entries, byId, activeCount, me, mine: together, currency, marks, onOpen, onAdd, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
   const on = isFiltering(filter);
   const shown = useMemo(
     () => (on ? filterEntries(entries, filter, (id) => byId[id]?.name || '', categoryOf) : entries),
@@ -109,8 +109,10 @@ export default function ExpenseList({ entries, byId, activeCount, me, currency, 
                 const n = Object.keys(shares).length;
                 let mine = null;
                 if (me) {
-                  const owed = shares[me] || 0;
-                  const paid = expensePayers(e)[me] || 0;
+                  // With a shared balance, what it means for both of you
+                  const sum = (map) => together.reduce((a, id) => a + (map[id] || 0), 0);
+                  const owed = sum(shares);
+                  const paid = sum(expensePayers(e));
                   const net = paid - owed;
                   if (net > 0) mine = <div className="impact pos">you lent {formatMoney(net, currency)}</div>;
                   else if (net < 0) mine = <div className="impact neg">you owe {formatMoney(-net, currency)}</div>;

@@ -2,7 +2,7 @@
 import { generateCode, tripPeople, splitDeleted } from './logic.js';
 
 // Raise this whenever the packed format changes: an older app then leaves a newer copy alone
-export const VIEW_VERSION = 1;
+export const VIEW_VERSION = 2;
 export const newViewId = () => generateCode(16);
 
 // Every phone must produce exactly the same text for the same trip, or they'd keep overwriting
@@ -19,7 +19,7 @@ export function packView(trip, entries) {
     name: trip.name,
     currency: trip.currency ?? '',
     simplify: trip.simplify !== false,
-    people: tripPeople(trip).map((p) => ({ id: p.id, name: p.name, ...(p.removed && { removed: true }) })),
+    people: tripPeople(trip).map((p) => ({ id: p.id, name: p.name, ...(p.removed && { removed: true }), ...(p.group && { group: p.group }) })),
     entries: live.map((e) => ({
       id: e.id, type: e.type, amount: e.amount, date: e.date, at: e.createdAt?.toMillis?.() ?? 0,
       ...(e.type === 'payment'
@@ -40,7 +40,7 @@ export function unpackView({ data }) {
     return {
       trip: {
         name, currency, simplify, people,
-        personMeta: Object.fromEntries(people.filter((p) => p.removed).map((p) => [p.id, { removed: true }])),
+        personMeta: Object.fromEntries(people.filter((p) => p.removed || p.group).map((p) => [p.id, { ...(p.removed && { removed: true }), ...(p.group && { group: p.group }) }])),
       },
       entries: entries.map(({ at, ...e }) => ({ ...e, createdAt: { toMillis: () => at } })).sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis()),
     };
