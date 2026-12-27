@@ -6,7 +6,7 @@ import { formatMoney, isSettled } from '../logic.js';
 // library. The price: text in the PDF can't be selected (the Excel file has the data).
 const W = 595, H = 842, M = 40; // A4 in points
 const SCALE = 2.5; // 180 dpi: sharp in print, about 200 KB a page
-const FONT = '"Plus Jakarta Sans Variable", system-ui, sans-serif';
+const FONT = '"Splitbox Zero", "Plus Jakarta Sans Variable", system-ui, sans-serif';
 const C = { text: '#0c1322', soft: '#475467', muted: '#7b8494', line: '#e5e7eb', brand: '#0e7c6b', pos: '#067647', neg: '#c4320a', band: '#f3f7f6' };
 
 const day = (iso, opts = { day: 'numeric', month: 'short', year: 'numeric' }) =>
@@ -171,7 +171,7 @@ export function pdfBytes(images, title) {
 
 export async function makePdf(report) {
   // Canvas doesn't wait for web fonts by itself; ₹ lives in a separate file
-  await Promise.all([500, 700].map((w) => document.fonts.load(`${w} 10px ${FONT}`, 'Aa₹').catch(() => {})));
+  await Promise.all([500, 700].map((w) => document.fonts.load(`${w} 10px ${FONT}`, 'Aa0₹').catch(() => {})));
   const canvas = document.createElement('canvas'); // one, reused: phones limit canvas memory
   canvas.width = Math.round(W * SCALE);
   canvas.height = Math.round(H * SCALE);

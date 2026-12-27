@@ -322,7 +322,10 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   `index.html`, with a size-matched Arial fallback; `scrollbar-gutter: stable` keeps the width.
 - Font: Plus Jakarta Sans (variable), self-hosted via `@fontsource-variable/plus-jakarta-sans` and
   precached by the service worker (`woff2` in `globPatterns`). The ₹ glyph lives in its latin-ext
-  subset. Icons: `lucide-react`.
+  subset. The slashed 0 comes from `src/fonts/zero.woff2`, a font with only that character, first in
+  `--font` (the font has no `zero` feature, so `font-variant-numeric: slashed-zero` does nothing).
+  `scripts/make-zero.py` rebuilds it. Fonts must stay separate files (`assetsInlineLimit: 0`): the CSP
+  blocks inlined ones. Icons: `lucide-react`.
 - **Adaptive layout (Material 3 breakpoints)**, all in the "Adaptive layout" block of `styles.css`:
   - compact < 600 and medium 600–839: one pane; the `<aside class="sidebar">` uses
     `display: contents`, so only the fixed bottom bar (`BottomBar.jsx`) shows: the tabs, with a strip

@@ -2,6 +2,11 @@
    Splitbox design system
    ===================================================================== */
 
+/* A slashed zero, easier to tell from O and 8 in amounts. Only the "0", same width as the font's own.
+   Made by scripts/make-zero.py, since Plus Jakarta Sans has none */
+@font-face {
+  font-family: 'Splitbox Zero'; src: url('./fonts/zero.woff2') format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+30;
+}
 /* Arial stretched to Plus Jakarta Sans' width and height: while the real font loads, lines wrap
    in the same places */
 @font-face {
@@ -10,7 +15,7 @@
 }
 
 :root {
-  --font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: 'Splitbox Zero', 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Jakarta Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
 
   /* surfaces */
