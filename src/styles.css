@@ -373,17 +373,17 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .hero-total { font-size: 1.05rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .hero-left { text-align: right; }
 .hero-total.over { color: #ffb4a8; }
-/* Sits in the gap above .hero-main; its 4px come off the gap above the buttons, so the card's height stays the same */
-.hero-budget { height: 4px; margin: 7px 0 -7px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+/* With a budget the card is taller, so every part has room; .skel-hero.budget matches it */
+.hero-budget { height: 6px; margin-top: 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
 .hero-budget > span { display: block; height: 100%; border-radius: inherit; background: #5eead4; }
-.hero-budget + .hero-main + .hero-actions { margin-top: -4px; }
 .hero-budget.over > span { background: #ffb4a8; }
+.hero-budget + .hero-main { margin: 20px 0 18px; }
 .hero-main { margin: 18px 0 16px; display: flex; flex-direction: column; align-items: flex-start; }
 .hero-amount { font-size: clamp(2.1rem, 9vw, 2.7rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .hero-amount.settled { display: flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 6.5vw, 1.9rem); letter-spacing: -0.025em; }
 .hero-amount.settled svg { flex: none; color: #5eead4; }
 .hero-status { display: inline-flex; align-items: center; gap: 6px; }
-.hero-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.2); }
+.hero-status .dot { margin: 0 2px 0 4px; width: 8px; height: 8px; border-radius: 50%; background: #5eead4; box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.2); }
 .hero-status.owe .dot { background: #ffb4a8; box-shadow: 0 0 0 4px rgba(255, 180, 168, 0.2); }
 .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .hero-chip {
@@ -679,7 +679,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .skeleton::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--inset), transparent); animation: shimmer 1.3s infinite linear; }
 /* sizes match the loaded trip page */
 .skel-title { width: 130px; height: 20px; margin: 11px 0; }
-.skel-hero { height: 208px; border-radius: var(--r-lg); margin-bottom: 18px; }
+.skel-hero { height: 213px; border-radius: var(--r-lg); margin-bottom: 18px; }
 .skel-strip { height: 129px; border-radius: var(--r); margin-bottom: 14px; }
 .skel-date { width: 90px; height: 14px; margin: 0 6px 10px; }
 .skel-list { height: 208px; border-radius: var(--r); }
@@ -687,7 +687,9 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .skel-side-me { height: 68px; border-radius: var(--r); }
 .skel-side-add { height: 48px; border-radius: 14px; }
 @media (max-width: 839px) { .skel-side-add { display: none; } }
-@media (min-width: 600px) { .skel-hero { height: 230px; } .skel-strip { height: 153px; } }
+.skel-hero.budget { height: 237px; }
+@media (min-width: 600px) { .skel-hero { height: 230px; } .skel-hero.budget { height: 254px; } .skel-strip { height: 153px; } }
+@media (min-width: 600px) and (max-height: 520px) { .skel-hero { height: 179px; } .skel-hero.budget { height: 199px; } }
 @media (min-width: 1200px) { .skel-strip { height: 195px; } }
 .spinner {
   width: 36px; height: 36px; margin: 80px auto; border-radius: 50%;
@@ -860,7 +862,8 @@ html[data-nav='back'] { --slide: -18px; }
   .hero-card { padding: 12px 16px; margin-bottom: 12px; border-radius: var(--r); }
   .hero-top .avatar-stack { display: none; }
   .hero-main { margin: 8px 0 10px; }
-  .hero-budget { margin: 4px 0 -4px; }
+  .hero-budget { margin-top: 8px; }
+  .hero-budget + .hero-main { margin: 12px 0; }
   .hero-amount { font-size: 1.7rem; }
   .hero-amount.settled { font-size: 1.3rem; }
   .hero-chip { min-height: 34px; }
@@ -940,7 +943,7 @@ html[data-nav='back'] { --slide: -18px; }
 
 /* Phones: tighter chrome above the expense list */
 @media (max-width: 599px) {
-  .hero-main { margin: 14px 0 14px; }
+  .hero-main { margin: 18px 0 16px; }
   .hero-actions { flex-wrap: nowrap; }
   .hero-chip.me-chip { min-width: 0; }
   .hero-chip.me-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

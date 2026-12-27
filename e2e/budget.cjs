@@ -11,6 +11,14 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     const p = await (await br.newContext({ viewport: { width, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
     p.on('pageerror', (e) => errs.push(e.message));
     await autoConfirm(p);
+    await p.addInitScript(() => {
+      const look = () => {
+        const s = document.querySelector('.skel-hero');
+        if (s) window.__skel = s.offsetHeight;
+        if (!document.querySelector('.hero-card')) requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
     return p;
   };
   const ok = (label, good, got = '') => {
@@ -18,7 +26,12 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     if (!good) process.exitCode = 1;
   };
   const sees = (p, sel) => p.waitForSelector(sel, { timeout: 12000 }).then(() => true, () => false);
-  const heroHeight = (p) => p.$eval('.hero-card', (e) => e.offsetHeight);
+  // Loading screen and card must be equally tall, or the page jumps when the trip arrives
+  const heights = async (p) => {
+    await p.reload();
+    await p.waitForSelector('.hero-card');
+    return [await p.evaluate(() => window.__skel), await p.$eval('.hero-card', (e) => e.offsetHeight)];
+  };
   const field = '.budget-form input';
   const save = '.budget-form button';
 
@@ -38,7 +51,8 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     await a.waitForSelector('.modal', { state: 'detached' });
   };
   await add('Hotel', '3000');
-  const before = await heroHeight(a);
+  const plain = await heights(a);
+  ok('loading screen as tall as the card', Math.abs(plain[0] - plain[1]) <= 1, plain);
   ok('no budget: nothing about one on the card', !(await a.$('.hero-budget')));
 
   await openTab(a, 'People');
@@ -50,7 +64,8 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   ok('People tab: what is left', await sees(a, '.budget-line:has-text("₹7,000 left")'));
   await openTab(a, 'Expenses');
   ok('card: what is left', await sees(a, '.hero-top:has-text("Left of ₹10,000"):has-text("₹7,000")'));
-  ok('the card keeps its height', await heroHeight(a) === before, [before, await heroHeight(a)]);
+  const tall = await heights(a);
+  ok('…also with a budget, when the card is taller', Math.abs(tall[0] - tall[1]) <= 1 && tall[1] > plain[1], tall);
 
   const b = await open(320);
   await b.goto(a.url());

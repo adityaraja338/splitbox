@@ -3,7 +3,7 @@ import { watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, remo
 import { newViewId } from '../view.js';
 import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { budgetStatus, computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
-import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
+import { getMe, getRecent, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
 import { transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
@@ -39,7 +39,7 @@ function useScrolledMark() {
 }
 
 /** Same layout and sizes as the loaded page, so nothing moves when the data arrives. */
-function TripSkeleton() {
+function TripSkeleton({ budget }) {
   const wide = useMedia('(min-width: 840px)');
   return (
     <div className="page trip-page" aria-label="Loading" role="status">
@@ -57,7 +57,7 @@ function TripSkeleton() {
           <button className="icon-btn back" onClick={() => navigate('/')} aria-label="All trips"><ChevronLeft size={24} /></button>
           <div className="skeleton skel-title" />
         </header>
-        <div className="skeleton skel-hero" />
+        <div className={`skeleton skel-hero ${budget ? 'budget' : ''}`} />
         <div className="exp-layout">
           <div className="exp-side"><div className="skeleton skel-strip" /></div>
           <div className="exp-main">
@@ -137,11 +137,11 @@ export default function Trip({ code, readOnly = false }) {
 
   useEffect(() => {
     if (trip) {
-      rememberTrip(code, trip.name, readOnly);
+      rememberTrip(code, trip.name, readOnly, Boolean(trip.budget));
       document.title = `${trip.name} · Splitbox`;
     }
     return () => { document.title = 'Splitbox'; };
-  }, [trip?.name, code, readOnly]);
+  }, [trip?.name, trip?.budget, code, readOnly]);
 
   const { live: entries, deleted } = useMemo(() => splitDeleted(allEntries), [allEntries]);
   const news = useNew({ code, entries, loaded: entriesLoaded, viewing: tab === 'expenses' });
@@ -273,7 +273,10 @@ export default function Trip({ code, readOnly = false }) {
     );
   }
   if (trip === undefined || (trip && !entriesReady)) {
-    if (!(trip === undefined && (slow || offline))) return <TripSkeleton />;
+    if (!(trip === undefined && (slow || offline))) {
+      const known = trip || getRecent().find((t) => t.code === code); // from the last visit, until it loads
+      return <TripSkeleton budget={Boolean(known?.budget)} />;
+    }
     return (
       <div className="page narrow">
         <div className="empty">
@@ -401,7 +404,7 @@ export default function Trip({ code, readOnly = false }) {
                 <div className="hero-label">Total trip spend</div>
                 <div className="hero-total">{formatMoney(total, cur)}</div>
               </div>
-              {budget ? ( // the same height as without one, so the loading screen fits both
+              {budget ? (
                 <div className="hero-left">
                   <div className="hero-label">{budget.over ? 'Over' : 'Left of'} {formatMoney(budget.budget, cur)}</div>
                   <div className={`hero-total ${budget.over ? 'over' : ''}`}>{formatMoney(budget.left, cur)}</div>
