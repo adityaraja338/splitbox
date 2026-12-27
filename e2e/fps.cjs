@@ -1,0 +1,158 @@
+// E2E check (Playwright). See e2e/README.md for how to run it.
+// MANDATORY rule in CLAUDE.md: every animation holds 60 fps. Two checks on a phone-sized screen:
+// 1. What animates: only properties the graphics chip handles alone (translate, scale, opacity…).
+//    Colours are fine on small controls. Anything that moves the layout or redraws a blur fails.
+// 2. What it costs: the page's own work per frame, on a processor slowed down 4×, must fit in 16.7ms.
+// Also checks that the bottom bar folds and opens. Run it alone: other load skews the timings.
+const { chromium } = require('playwright');
+const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
+const FRAME = 1000 / 60;
+const SMOOTH = /^(transform|translate|scale|rotate|opacity|visibility)$/;
+const SMALL = /^(color|fill|stroke|backgroundColor|border\w*Color|outline\w*|boxShadow|fillOpacity)$/; // repaints only the control itself
+const MAX_AREA = 0.12; // …which may cover this much of the screen
+
+(async () => {
+  const br = await chromium.launch();
+  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  const say = (good, text) => { console.log(good ? 'ok  ' : 'FAIL', text); if (!good) process.exitCode = 1; };
+
+  await p.goto(BASE);
+  await p.fill('input[placeholder="Goa 2026"]', 'Smooth');
+  await p.fill('input[aria-label="Your name"]', 'Asha');
+  await p.fill('input[aria-label="Person 2"]', 'Ravi');
+  await p.click('text=Create trip');
+  await p.click('.pick:has-text("Asha")');
+  const add = async (title, amount) => {
+    await p.click('.fab, button:has-text("Add the first expense")');
+    await p.fill('.modal input[aria-label="Amount"]', String(amount));
+    await p.fill('input[placeholder="Dinner, taxi, hotel…"]', title);
+    await p.click('.modal-foot >> text=Add');
+    await p.waitForSelector('.modal', { state: 'detached' });
+  };
+  // The balance and Add come in with the first expense and leave with the last one
+  await p.evaluate(() => {
+    window.__seen = [];
+    document.addEventListener('animationstart', (e) => { if (e.target.matches('.bal, .bottom-bar .fab')) window.__seen.push(`${e.target.className.split(' ')[0]} ${e.animationName}`); });
+  });
+  const moved = (name) => p.evaluate((n) => ['bal', 'fab'].every((c) => window.__seen.includes(`${c} ${n}`)), name);
+  await add('First', 100);
+  await p.waitForSelector('.fab');
+  say(await moved('pop-in'), 'the first expense brings the balance and Add in gradually');
+  await p.click('.expense-row');
+  await p.click('.modal >> text=Delete');
+  if (await p.locator('.confirm-ok').isVisible()) await p.click('.confirm-ok');
+  await p.waitForSelector('.fab', { state: 'detached' });
+  say(await moved('fade-out') && !(await p.$('.bal')), 'deleting the last one takes them away gradually');
+  for (let i = 1; i <= 14; i++) await add(`Item ${i}`, i * 100);
+  await p.waitForTimeout(500);
+
+  const cdp = await ctx.newCDPSession(p);
+  await cdp.send('Performance.enable');
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const work = async () => {
+    const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
+    return (m.LayoutDuration + m.RecalcStyleDuration) * 1000;
+  };
+
+  const slow = []; // frames that came late, with the processor slowed down
+  let total = 0;
+  const during = async (label, act) => {
+    await p.evaluate(([smooth, small, maxArea]) => {
+      const ok = new RegExp(smooth), minor = new RegExp(small);
+      window.__bad = new Set();
+      window.__n = 0;
+      window.__frames = 0;
+      window.__done = false;
+      const end = performance.now() + 550;
+      window.__gaps = [];
+      let last = 0;
+      const look = (now) => {
+        const list = document.getAnimations().filter((a) => a.playState === 'running');
+        if (list.length) {
+          window.__frames++;
+          if (last) window.__gaps.push(now - last);
+          last = now;
+        } else last = 0;
+        for (const a of list) {
+          const el = a.effect.target;
+          const pseudo = a.effect.pseudoElement || '';
+          if (pseudo.startsWith('::view-transition')) continue; // pictures of the page, moved by the graphics chip
+          window.__n++;
+          const r = el.getBoundingClientRect();
+          const area = (r.width * r.height) / (innerWidth * innerHeight);
+          const props = new Set(a.effect.getKeyframes().flatMap(Object.keys));
+          for (const k of ['offset', 'computedOffset', 'easing', 'composite']) props.delete(k);
+          for (const k of props) {
+            // <Collapse> is the one exception: what's below has to make room. Its cost is measured
+            const fine = ok.test(k) || (minor.test(k) && area <= maxArea) || (k === 'gridTemplateRows' && el.matches('.collapse'));
+            if (!fine) window.__bad.add(`${el.className?.baseVal ?? el.className}${pseudo} animates ${k}`);
+          }
+        }
+        if (performance.now() < end) requestAnimationFrame(look); else window.__done = true;
+      };
+      requestAnimationFrame(look);
+    }, [SMOOTH.source, SMALL.source, MAX_AREA]);
+    const before = await work();
+    await act();
+    await p.waitForFunction(() => window.__done, null, { polling: 100 });
+    const spent = await work() - before;
+    const { bad, n, frames, gaps } = await p.evaluate(() => ({ bad: [...window.__bad], n: window.__n, frames: window.__frames, gaps: window.__gaps }));
+    slow.push(...gaps.filter((g) => g > FRAME * 1.5).map((g) => `${label} ${Math.round(g)}ms`));
+    total += gaps.length;
+    const each = spent / Math.max(frames, 1);
+    say(!bad.length && each < FRAME, `${label}: ${each.toFixed(1)}ms of layout work a frame${bad.length ? `, ${bad.join('; ')}` : ''}`);
+    return n;
+  };
+  const scroll = (y) => p.evaluate((d) => window.scrollBy({ top: d, behavior: 'instant' }), y);
+  const tab = (t) => p.click(`.tabs button:has-text("${t}")`);
+  const folded = () => p.evaluate(() => {
+    const seen = (s) => { const e = document.querySelector(s); const c = getComputedStyle(e); return c.visibility === 'visible' && +c.opacity > 0.99; };
+    return seen('.tab-mini') && !seen('.tabs') ? true : seen('.tabs') && !seen('.tab-mini') ? false : 'half';
+  });
+
+  // Bottom bar
+  say(await folded() === false, 'the bar starts open');
+  say(await during('bar folds', () => scroll(300)) > 0, 'folding is animated');
+  say(await folded() === true, 'scrolling down folds it');
+  const row = await p.evaluate(() => ['.tab-mini', '.bal-slim', '.fab'].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => [r.left, r.right, r.top, r.bottom].map(Math.round)));
+  say(row[0][1] < row[1][0] && row[1][1] < row[2][0] && row.every((r) => r[2] === row[0][2] && r[3] === row[0][3]), `one tidy row: ${JSON.stringify(row)}`);
+  await during('bar opens', () => scroll(-40));
+  say(await folded() === false, 'scrolling up a little opens it');
+  await scroll(200);
+  await p.waitForTimeout(500);
+  const y = await p.evaluate(() => scrollY);
+  await during('bar opens by tapping the tab icon', () => p.click('.tab-mini'));
+  say(await folded() === false && await p.evaluate(() => scrollY) === y, 'the tab icon opens it and the list stays put');
+  await scroll(200);
+  await p.waitForTimeout(500);
+  await p.click('.bal');
+  await p.waitForSelector('.my-summary');
+  await p.waitForTimeout(500);
+  say(await folded() === false, 'tapping the balance goes to Balances, bar open');
+
+  // Everything else that moves
+  await during('tab: People', () => tab('People'));
+  await during('tab: Expenses', () => tab('Expenses'));
+  await during('filter panel opens', () => p.click('.filter-btn'));
+  await during('filter panel closes', () => p.click('.filter-btn'));
+  await during('sheet opens', () => p.click('.fab'));
+  await during('split tab', () => p.click('.modal .segmented button:has-text("Exact")'));
+  await during('category choices open', () => p.click('.cat-btn'));
+  await during('sheet closes', () => p.click('.modal-foot >> text=Cancel'));
+  await tab('Balances');
+  await p.waitForTimeout(500);
+  await during('why simplify opens', () => p.click('.why-btn'));
+  await during('simplify switch', () => p.click('.switch.mini input'));
+  await during('person details open', () => p.click('.person-row:has-text("Ravi") .person-head'));
+  await during('mark paid: toast', async () => { await p.click('.confirm-ok, .my-summary button:has-text("Mark paid"), .my-summary button:has-text("paid"), .settle button:has-text("Mark paid")'); });
+  await p.route(/google\.firestore/, () => {}); // a server that never answers
+  await p.goto(`${BASE}/t/ZZZZZZZZZZ`, { waitUntil: 'commit' });
+  await p.waitForSelector('.skel-hero', { timeout: 4000 }).then(() => during('loading screen', async () => {}), () => say(false, 'loading screen not seen'));
+
+  console.log(`frames on time: ${total - slow.length} of ${total}. Late: ${slow.join(', ') || 'none'}`);
+  console.log('ERRORS', errs);
+  await br.close();
+})().catch((e) => { console.error('FAIL', e); process.exit(1); });

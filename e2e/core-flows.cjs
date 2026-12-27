@@ -1,4 +1,4 @@
-const { autoConfirm, payerChip } = require('./helpers.cjs');
+const { autoConfirm, payerChip, openTab } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -78,29 +78,29 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   // Alice sees it in realtime
   await a.waitForSelector('.list-item:has-text("Scooter rental")', { timeout: 10000 });
   await a.screenshot({ path: S + '6-list.png', fullPage: true });
-  await a.click('.tabs >> text=Balances');
+  await openTab(a, 'Balances');
   await a.screenshot({ path: S + '7-balances.png', fullPage: true });
   console.log('balances:', (await a.$$eval('.balance-amt', (els) => els.map((e) => e.textContent))).join(' | '));
   console.log('suggest:', (await a.$$eval('.settle', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ')))).join(' | '));
 
   // Bob marks his debt as paid
-  await b.click('.tabs >> text=Balances');
+  await openTab(b, 'Balances');
   await b.click('button:text-is("Mark paid") >> nth=0');
   await a.waitForTimeout(1500);
   console.log('after settle:', (await a.$$eval('.balance-amt', (els) => els.map((e) => e.textContent))).join(' | '));
   console.log('suggest2:', (await a.$$eval('.settle', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ')))).join(' | '));
 
   // Edit expense: Alice edits Dinner to 3300
-  await a.click('.tabs >> text=Expenses');
+  await openTab(a, 'Expenses');
   await a.click('.list-item:has-text("Dinner")');
   await a.fill('.money-input >> nth=0 >> input', '3300');
   await a.click('.modal-foot >> text=Save');
-  await b.click('.tabs >> text=Expenses');
+  await openTab(b, 'Expenses');
   await b.waitForSelector('.list-item:has-text("₹3,300")', { timeout: 10000 });
   console.log('edit synced to Bob');
 
   // People: add Dave, try removing Bob (should be blocked), remove Dave
-  await a.click('.tabs >> text=People');
+  await openTab(a, 'People');
   await a.fill('input[placeholder="Add a person"]', 'Dave');
   await a.click('.add-person-row button');
   await a.waitForSelector('.cost-row:has-text("Dave")');
@@ -129,7 +129,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
 
   // Desktop screenshot
   await a.setViewportSize({ width: 1200, height: 900 });
-  await a.click('.tabs >> text=Balances');
+  await openTab(a, 'Balances');
   await a.screenshot({ path: S + '9-desktop.png', fullPage: true });
 
   console.log('ERRORS:', errs);

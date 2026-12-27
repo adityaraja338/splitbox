@@ -2,7 +2,7 @@
 // View-only link: viewers see live data but can't change anything, not even by calling the database
 // directly, and can't find the trip code. Turning the link off cuts them off.
 const { chromium } = require('playwright');
-const { autoConfirm } = require('./helpers.cjs');
+const { autoConfirm, openTab } = require('./helpers.cjs');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 // Same as the app's, or the rules would refuse the forged writes just for being an older format
 const VERSION = require('fs').readFileSync(`${__dirname}/../src/view.js`, 'utf8').match(/VIEW_VERSION = (\d+)/)[1];
@@ -24,7 +24,7 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:s
     if (!good) process.exitCode = 1;
   };
   const sees = (p, sel) => p.waitForSelector(sel, { timeout: 12000 }).then(() => true, () => false);
-  const tab = (p, t) => p.click(`.tabs button:has-text("${t}")`);
+  const tab = (p, t) => openTab(p, t);
   const add = async (p, amount, title) => {
     await p.click('.fab, button:has-text("Add the first expense")'); // waits for whichever shows
     await p.fill('.modal input[aria-label="Amount"]', amount);

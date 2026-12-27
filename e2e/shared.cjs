@@ -2,7 +2,7 @@
 // Shared balances: a couple owes and is paid back as one, on every phone and for viewers; costs stay
 // per person; one partner can settle for both; separating (also by Undo) brings everything back.
 const { chromium } = require('playwright');
-const { autoConfirm, payerChip } = require('./helpers.cjs');
+const { autoConfirm, payerChip, openTab } = require('./helpers.cjs');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
 (async () => {
@@ -20,7 +20,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     if (!good) process.exitCode = 1;
   };
   const sees = (p, sel) => p.waitForSelector(sel, { timeout: 12000 }).then(() => true, () => false);
-  const tab = async (p, t) => { await p.click(`.tabs button:has-text("${t}")`); await p.waitForTimeout(450); };
+  const tab = async (p, t) => { await openTab(p, t); await p.waitForTimeout(450); };
   const text = async (p, sel) => (await p.innerText(sel)).replace(/\s+/g, ' ');
   const closed = (p) => p.waitForSelector('.modal', { state: 'detached' });
   const add = async (p, amount, title, payer, only) => {

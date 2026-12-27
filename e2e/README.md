@@ -49,6 +49,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `history.cjs` | Edit history: who changed what, restore, offline edits, forged records refused; Invite asks which link to send |
 | `shared.cjs` | Shared balances: a couple owes as one on every phone and for viewers, settling, separating, undo |
 | `motion.cjs` | Everything that opens or closes does so gradually, both ways, and still works with reduced motion. Add new UI here |
+| `fps.cjs` | The 60 fps rule: only properties the graphics chip handles animate, page work per frame stays under 16.7ms on a 4× slower processor, and the bottom bar folds and opens. Prints late frames; for true timings run it alone against an optimised build: `VITE_USE_EMULATOR=true npx vite build --outDir /tmp/fps && npx vite preview --outDir /tmp/fps --port 5180 --host 127.0.0.1`, then `E2E_BASE=http://127.0.0.1:5180 node e2e/fps.cjs` |
 | `layout-shift.cjs` | Nothing jumps: measures every layout shift while loading, moving between pages and tabs, and opening sheets, on phone and desktop with a slow font and network |
 | `quick-edit.cjs` | Editing an expense right after adding it, and adding + editing while offline, both sync once the server is reachable |
 | `back-button.cjs` | Phone back closes Add/Edit expense (and other dialogs) instead of leaving the trip; no stray history entries |

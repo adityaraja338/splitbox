@@ -19,6 +19,7 @@ const SUITE = [
   'history.cjs', // edit history + restore, forged records refused, Invite asks which link
   'shared.cjs', // couples and families with one shared balance
   'motion.cjs', // panels, details and messages open AND close gradually
+  'fps.cjs', // the 60 fps rule: only cheap properties animate; the bottom bar folds and opens
   'layout-shift.cjs', // nothing jumps while loading, changing tabs or opening sheets
   'quick-edit.cjs', // edits right after adding / while offline still sync
   'back-button.cjs', // phone back closes add/edit forms instead of leaving the trip

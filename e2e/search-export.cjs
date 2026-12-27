@@ -1,6 +1,6 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
 // Search and filters on the expense list; PDF and Excel files from the Share sheet.
-const { autoConfirm, payerChip } = require('./helpers.cjs');
+const { autoConfirm, payerChip, openTab } = require('./helpers.cjs');
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -62,8 +62,8 @@ const EXTRA = Number(process.env.EXTRA || 0); // more expenses, to look at a lon
     ok(/2 of 6 · ₹1,650\.50 spent/.test(await p.textContent('.filter-result')), 'count and total of what is shown');
   }
   await p.screenshot({ path: S + 'filter.png' });
-  await p.click('.tabs >> text=Balances');
-  await p.click('.tabs >> text=Expenses');
+  await openTab(p, 'Balances');
+  await openTab(p, 'Expenses');
   await p.waitForSelector('.filter-result');
   ok(true, 'filter survives changing tabs');
   await p.setViewportSize({ width: 320, height: 700 });
@@ -102,7 +102,7 @@ const EXTRA = Number(process.env.EXTRA || 0); // more expenses, to look at a lon
   });
   await q.goto(p.url());
   await q.click('.pick:has-text("Ravi")');
-  await q.click('.tabs >> text=Balances');
+  await openTab(q, 'Balances');
   await q.click('.share-summary');
   await q.click('.share-row:has-text("PDF report")');
   await q.waitForFunction(() => window.__shared);

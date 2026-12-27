@@ -1,6 +1,7 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
 // MANDATORY rule in CLAUDE.md: whatever appears or disappears must do so gradually, both ways.
 // Add a line to CHECKS for each new panel. Records the element's height on every frame.
+const { openTab } = require('./helpers.cjs');
 const { chromium } = require('playwright');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
@@ -72,7 +73,11 @@ const CHECKS = [
       return p.evaluate(() => window.__h);
     };
     for (const [label, sel, open, close, before] of CHECKS) {
-      for (const b of before) { await p.click(b); await p.waitForTimeout(450); }
+      for (const b of before) {
+        const name = b.match(/^\.tabs .*"(\w+)"/)?.[1];
+        if (name) await openTab(p, name); else await p.click(b);
+        await p.waitForTimeout(450);
+      }
       const o = await watch(sel, open);
       const full = o.at(-1);
       const c = await watch(sel, close);
@@ -114,6 +119,8 @@ const CHECKS = [
     await p.waitForSelector('.modal', { state: 'detached' });
     if (!(await p.$('.filter-panel'))) { await p.click('.filter-btn'); await p.waitForTimeout(400); }
     await slide('filter tabs slide', '.filter-panel .segmented', '.filter-panel button:has-text("Payments")');
+    await p.evaluate(() => window.scrollTo(0, 0)); // the bottom bar is open at the top
+    await p.waitForTimeout(450);
     await slide('main tabs slide', '.tabs', tab('People'));
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(400);

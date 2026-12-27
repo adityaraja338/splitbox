@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
 import { newViewId } from '../view.js';
-import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, ArrowLeftRight, Users, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
+import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
 import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
@@ -13,7 +13,9 @@ import { NO_FILTER } from '../filter.js';
 import { byCategory } from '../category.js';
 import { entryPeople } from '../logic.js';
 import ShareSheet from './ShareSheet.jsx';
-import { Avatar, AvatarStack, Toast, askConfirm, setTripPeople, SlideThumb } from './ui.jsx';
+import { Avatar, AvatarStack, Toast, askConfirm, setTripPeople } from './ui.jsx';
+import BottomBar, { TABS, TabBar } from './BottomBar.jsx';
+import { useMedia } from '../useMedia.js';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
 import ExpenseList from './ExpenseList.jsx';
@@ -25,56 +27,20 @@ import Deleted from './Deleted.jsx';
 import EntryDetails from './EntryDetails.jsx';
 import InviteSheet from './InviteSheet.jsx';
 
-const TABS = [
-  ['expenses', 'Expenses', ReceiptText],
-  ['balances', 'Balances', ArrowLeftRight],
-  ['people', 'People', Users],
-];
-
-/** True while a CSS media query matches (e.g. the sidebar layout from 840px). */
-function useMedia(query) {
-  const [match, setMatch] = useState(() => window.matchMedia?.(query).matches ?? false);
+/** Marks the app bar once the page moves, for a hairline under it. No state: scrolling must not redraw the trip. */
+function useScrolledMark() {
+  const ref = useRef(null);
   useEffect(() => {
-    const m = window.matchMedia?.(query);
-    if (!m) return undefined;
-    const on = () => setMatch(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, [query]);
-  return match;
-}
-
-/** Adds .scrolled to the app bar once the page moves, for a hairline under it. */
-function useScrolled() {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 4);
-    on();
+    const on = () => ref.current?.toggleAttribute('data-scrolled', window.scrollY > 4);
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
-  return scrolled;
-}
-
-function TabBar({ tab, onTab, dot }) {
-  return (
-    <nav className="tabs slider" role="tablist" aria-label="Trip sections">
-      <SlideThumb index={TABS.findIndex(([id]) => id === tab)} count={TABS.length} />
-      {TABS.map(([id, label, Icon]) => (
-        <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => onTab?.(id)}>
-          <span className="tab-icon">
-            <Icon size={21} strokeWidth={tab === id ? 2.4 : 2} />
-            {dot === id && <span className="new-dot" role="img" aria-label="New changes" />}
-          </span>
-          <span>{label}</span>
-        </button>
-      ))}
-    </nav>
-  );
+  return ref;
 }
 
 /** Same layout and sizes as the loaded page, so nothing moves when the data arrives. */
 function TripSkeleton() {
+  const wide = useMedia('(min-width: 840px)');
   return (
     <div className="page trip-page" aria-label="Loading" role="status">
       <aside className="sidebar">
@@ -83,7 +49,7 @@ function TripSkeleton() {
           <div className="skeleton skel-side-title" />
           <div className="skeleton skel-side-me" />
         </div>
-        <TabBar tab="expenses" />
+        {wide ? <TabBar tab="expenses" /> : <BottomBar tab="expenses" loading />}
         <div className="skeleton skel-side-add" />
       </aside>
       <div className="trip-main">
@@ -121,7 +87,7 @@ export default function Trip({ code, readOnly = false }) {
   const [editing, setEditing] = useState(null); // {kind:'expense'|'payment'|'details'|'share'|'invite'|'deleted', entry?, preset?}
   const [toast, setToast] = useState(null); // { message, undo?, id }
   const toastTimer = useRef();
-  const scrolled = useScrolled();
+  const appbar = useScrolledMark();
   // Material 3 "expanded" width: sidebar navigation instead of the bottom bar
   const wide = useMedia('(min-width: 840px)');
   const sideways = useMedia('(min-width: 840px) and (max-height: 520px)'); // phone held sideways, with the sidebar
@@ -359,9 +325,19 @@ export default function Trip({ code, readOnly = false }) {
       ? 'All settled'
       : `${self} ${myBal > 0 ? 'get back' : 'owe'} ${formatMoney(Math.abs(myBal), cur)}`;
 
+  const canAdd = !readOnly && people.length > 0 && entries.length > 0;
+  const dot = news.unseen ? 'expenses' : null;
+  // The strip in the phone's bottom bar
+  const barBalance = !people.length || !entries.length ? null : {
+    label: !meValid ? 'Choose who you are' : settled ? 'All settled' : `${self} ${myBal > 0 ? 'get back' : 'owe'}`,
+    amount: meValid && !settled ? formatMoney(Math.abs(myBal), cur) : null,
+    tone: !meValid ? '' : settled ? 'settled' : myBal > 0 ? 'pos' : 'neg',
+    onTap: () => (meValid ? switchTab('balances') : setPicking(true)),
+  };
+
   return (
     <div className="page trip-page">
-      {/* Sidebar from 840px; on phones only its tab bar and Add button show (pinned at the bottom) */}
+      {/* Sidebar from 840px; on phones only the bottom bar shows */}
       <aside className="sidebar">
         <div className="side-top">
           <button className="link-btn side-back" onClick={() => navigate('/')}><ChevronLeft size={17} /> All trips</button>
@@ -376,25 +352,31 @@ export default function Trip({ code, readOnly = false }) {
             <ChevronDown size={16} className="muted" />
           </button>
         </div>
-        <TabBar tab={tab} onTab={switchTab} dot={news.unseen ? 'expenses' : null} />
-        {!readOnly && people.length > 0 && entries.length > 0 && (tab === 'expenses' || wide) && (
-          <button className={`fab ${scrolled && !wide ? 'collapsed' : ''}`} onClick={addExpense} aria-label="Add expense">
-            <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
-          </button>
+        {wide ? (
+          <>
+            <TabBar tab={tab} onTab={switchTab} dot={dot} />
+            {canAdd && (
+              <button className="fab" onClick={addExpense} aria-label="Add expense">
+                <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
+              </button>
+            )}
+          </>
+        ) : (
+          <BottomBar tab={tab} onTab={switchTab} dot={dot} balance={barBalance} onAdd={canAdd ? addExpense : undefined} />
         )}
         {readOnly
           ? <span className="view-badge side-invite"><Eye size={16} aria-hidden="true" /> View only</span>
           : <button className="btn soft block side-invite" onClick={() => setEditing({ kind: 'invite' })}><UserPlus size={17} /> Invite people</button>}
       </aside>
       {/* Sideways the sidebar's Add button is often scrolled out of view, so there's one here as well */}
-      {sideways && tab === 'expenses' && !readOnly && people.length > 0 && entries.length > 0 && (
-        <button className={`fab fab-float ${scrolled ? 'collapsed' : ''}`} onClick={addExpense} aria-label="Add expense">
-          <Plus size={22} strokeWidth={2.5} /> <span className="fab-label">Add expense</span>
+      {sideways && tab === 'expenses' && canAdd && (
+        <button className="fab fab-float" onClick={addExpense} aria-label="Add expense" title="Add expense">
+          <Plus size={26} strokeWidth={2.4} />
         </button>
       )}
 
       <div className="trip-main">
-        <header className={`appbar ${scrolled ? 'scrolled' : ''}`}>
+        <header className="appbar" ref={appbar}>
           <button className="icon-btn back" onClick={() => navigate('/')} aria-label="All trips" title="All trips">
             <ChevronLeft size={24} />
           </button>

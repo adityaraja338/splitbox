@@ -53,14 +53,20 @@
   --shadow-lg: 0 24px 48px -12px rgba(16, 24, 40, 0.25);
   --ring: 0 0 0 3px rgba(14, 124, 107, 0.22);
   --switch-off: #cfd4dc;
+  --bar: #ffffff; /* the floating bottom bar */
+  --lens: #eceef1; /* highlight behind the open tab */
+  --float: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px -8px rgba(16, 24, 40, 0.26);
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --nav-h: 68px;
+  --nav-h: 64px;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --lens: #30363f;
+    --float: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 12px 30px -8px rgba(0, 0, 0, 0.8);
+    --bar: #1d2229;
     --bg: #0a0c0f;
     --bg-grad: radial-gradient(1200px 500px at 50% -220px, rgba(20, 184, 166, 0.16) 0%, rgba(10, 12, 15, 0) 70%);
     --card: #13161b;
@@ -170,7 +176,7 @@ button { -webkit-tap-highlight-color: transparent; }
 input, select {
   font: inherit; color: inherit; background: var(--inset);
   border: 1px solid var(--border); border-radius: var(--r-sm); padding: 11px 13px; width: 100%; min-width: 0;
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 input::placeholder { color: var(--muted); }
 input:focus, select:focus { outline: none; border-color: var(--brand); box-shadow: var(--ring); background: var(--card); }
@@ -185,7 +191,7 @@ input[type='date'] { min-height: 46px; }
 input[type='checkbox'] {
   appearance: none; -webkit-appearance: none; width: 22px; height: 22px; padding: 0; flex: none; cursor: pointer;
   border: 2px solid var(--border); border-radius: 7px; background: var(--card); display: grid; place-items: center;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 input[type='checkbox']::after {
   content: ''; width: 11px; height: 6px; border: 2.5px solid var(--on-brand); border-top: 0; border-right: 0;
@@ -232,7 +238,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
   font: inherit; font-weight: 650; cursor: pointer; border-radius: var(--r-sm); padding: 11px 18px;
   border: 1px solid var(--border); background: var(--card); color: var(--text); white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px;
-  transition: transform 0.12s var(--ease), background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition: transform 0.12s var(--ease), background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 .btn:hover:not(:disabled) { border-color: var(--muted); }
 .btn:active:not(:disabled) { transform: scale(0.97); }
@@ -248,7 +254,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .small-btn { padding: 7px 14px; font-size: 0.85rem; min-height: 36px; border-radius: 999px; }
 .icon-btn {
   background: none; border: 0; cursor: pointer; color: var(--muted); width: 40px; height: 40px; border-radius: 12px;
-  flex: none; display: inline-grid; place-items: center; transition: background 0.15s, color 0.15s, transform 0.12s;
+  flex: none; display: inline-grid; place-items: center; transition: background-color 0.15s, color 0.15s, transform 0.12s;
 }
 .icon-btn:hover { background: var(--chip); color: var(--text); }
 .icon-btn:active { transform: scale(0.92); }
@@ -263,7 +269,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .list-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
 .list-item:last-child { border-bottom: 0; }
 .card.flush .list-item { padding: 13px 16px; }
-.clickable { cursor: pointer; transition: background 0.15s; }
+.clickable { cursor: pointer; transition: background-color 0.15s; }
 .clickable:hover { background: var(--inset); }
 .clickable:active { background: var(--chip); }
 .amount { font-weight: 700; white-space: nowrap; }
@@ -333,11 +339,10 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .appbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 6px;
   margin: 0 -16px 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+  background: color-mix(in srgb, var(--bg) 97%, transparent);
   border-bottom: 1px solid transparent; transition: border-color 0.2s;
 }
-.appbar.scrolled { border-bottom-color: var(--hairline); }
+.appbar[data-scrolled] { border-bottom-color: var(--hairline); }
 .appbar-title { flex: 1; min-width: 0; }
 .appbar-title h1 { font-size: 1.12rem; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appbar-title .sub-line { margin: 0; }
@@ -373,7 +378,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px 6px 6px; border-radius: 999px;
   font: inherit; font-size: 0.86rem; font-weight: 650; color: #fff; cursor: pointer;
   background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.16);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background 0.15s, transform 0.12s;
+  transition: background-color 0.15s, transform 0.12s;
 }
 .hero-chip:hover { background: rgba(255, 255, 255, 0.22); }
 .hero-chip:active { transform: scale(0.97); }
@@ -382,34 +387,21 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .hero-chip.plain { padding: 6px 14px; }
 .hero-chip .avatar { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); }
 
-/* ---------- Trip: floating tab bar ---------- */
-.tabs {
-  position: fixed; z-index: 15; left: 50%; transform: translateX(-50%);
-  bottom: calc(12px + env(safe-area-inset-bottom)); width: min(420px, calc(100% - 24px)); height: var(--nav-h);
-  display: flex; gap: 4px; padding: 6px; border-radius: 24px;
-  background: color-mix(in srgb, var(--card) 86%, transparent);
-  -webkit-backdrop-filter: saturate(1.8) blur(18px); backdrop-filter: saturate(1.8) blur(18px);
-  border: 1px solid var(--hairline); box-shadow: 0 12px 32px -12px rgba(16, 24, 40, 0.35);
-}
+/* ---------- Trip: tabs and Add (phones: "Bottom bar" further down) ---------- */
 .tabs button {
-  flex: 1; font: inherit; font-size: 0.72rem; font-weight: 700; border: 0; background: none; color: var(--muted);
+  flex: 1; font: inherit; font-size: 0.7rem; font-weight: 650; border: 0; background: none; color: var(--text-2);
   border-radius: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  transition: color 0.2s, background 0.15s;
+  transition: color 0.2s, background-color 0.15s;
 }
-.tabs button:hover { color: var(--text-2); }
-.tabs button.active { color: var(--brand); }
+.tabs button.active { color: var(--brand); font-weight: 750; }
+/* The open tab's icon is lightly filled in */
+.tab-icon svg { fill: currentColor; fill-opacity: 0; }
+.tabs .active svg, .tab-mini svg { fill-opacity: 0.18; }
 
 .fab {
-  position: fixed; z-index: 16; right: max(16px + env(safe-area-inset-right), calc((100vw - 720px) / 2 + 16px));
-  bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
-  display: inline-flex; align-items: center; gap: 8px; height: 54px; padding: 0 22px 0 18px; border-radius: 18px;
-  background: var(--brand); color: var(--on-brand); border: 0; font: inherit; font-weight: 750; font-size: 0.95rem; cursor: pointer;
-  box-shadow: 0 14px 30px -10px rgba(14, 124, 107, 0.7); white-space: nowrap;
-  transition: transform 0.15s var(--ease), box-shadow 0.15s;
-  animation: pop-in 0.35s var(--ease) both;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer; white-space: nowrap;
+  background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 750; font-size: 0.95rem;
 }
-.fab:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -10px rgba(14, 124, 107, 0.75); }
-.fab:active { transform: scale(0.96); }
 
 /* ---------- Trip: people strip ---------- */
 .people-strip { padding: 14px 0 12px; }
@@ -428,7 +420,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .strip-add { cursor: pointer; }
 .add-circle {
   width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-  border: 2px dashed var(--border); color: var(--brand); transition: border-color 0.15s, background 0.15s;
+  border: 2px dashed var(--border); color: var(--brand); transition: border-color 0.15s, background-color 0.15s;
 }
 .strip-add:hover .add-circle { border-color: var(--brand); background: var(--brand-soft); }
 .strip-form { padding: 10px 16px 2px; }
@@ -458,10 +450,11 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 
 /* ---------- Bottom sheets / dialogs ---------- */
 .modal-backdrop {
-  position: fixed; inset: 0; background: rgba(8, 12, 18, 0.5); display: flex; align-items: center; justify-content: center;
-  z-index: 50; padding: 16px; animation: backdrop-in 0.2s ease both;
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
 }
+/* The dimming is a layer of its own, so only its opacity animates */
+.modal-backdrop::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(8, 12, 18, 0.52); animation: fade-in 0.2s ease both; }
+.modal { position: relative; }
 .modal {
   background: var(--card); border-radius: var(--r-lg); width: 100%; max-width: 520px; max-height: 92vh;
   display: flex; flex-direction: column; box-shadow: var(--shadow-lg); animation: dialog-in 0.28s var(--ease) both;
@@ -500,7 +493,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .person-chip {
   display: inline-flex; align-items: center; gap: 7px; flex: none; padding: 4px 12px 4px 4px; min-height: 38px;
   border-radius: 999px; border: 1.5px solid var(--border); background: var(--card); color: var(--text);
-  font: inherit; font-size: 0.86rem; font-weight: 650; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.12s;
+  font: inherit; font-size: 0.86rem; font-weight: 650; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, transform 0.12s;
 }
 .person-chip:hover { border-color: var(--muted); }
 .person-chip:active { transform: scale(0.96); }
@@ -546,7 +539,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .pick {
   display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px 14px; min-width: 0;
   border: 1.5px solid var(--hairline); background: var(--inset); border-radius: 16px; font: inherit; font-weight: 650; color: inherit; cursor: pointer;
-  transition: border-color 0.15s, background 0.15s, transform 0.12s;
+  transition: border-color 0.15s, background-color 0.15s, transform 0.12s;
 }
 .pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick:hover { border-color: var(--muted); }
@@ -571,7 +564,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .switch { display: inline-flex; align-items: center; cursor: pointer; flex: none; }
 .switch input {
   appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; padding: 0; margin: 0; cursor: pointer;
-  background: var(--switch-off); border: 0; position: relative; transition: background 0.2s var(--ease); display: block;
+  background: var(--switch-off); border: 0; position: relative; transition: background-color 0.2s var(--ease); display: block;
 }
 .switch input::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
@@ -666,7 +659,8 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .deleted-list .list-item:last-child { border-bottom: 0; }
 
 /* ---------- Loading ---------- */
-.skeleton { background: linear-gradient(90deg, var(--chip) 25%, var(--inset) 50%, var(--chip) 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite linear; border-radius: 12px; }
+.skeleton { position: relative; overflow: hidden; background: var(--chip); border-radius: 12px; }
+.skeleton::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--inset), transparent); animation: shimmer 1.3s infinite linear; }
 /* sizes match the loaded trip page */
 .skel-title { width: 130px; height: 20px; margin: 11px 0; }
 .skel-hero { height: 208px; border-radius: var(--r-lg); margin-bottom: 18px; }
@@ -686,10 +680,9 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 
 /* ---------- Motion ---------- */
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes fade-in { from { opacity: 0; } }
-/* fade only the dimming, never the sheet itself */
-@keyframes backdrop-in { from { background-color: rgba(8, 12, 18, 0); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@keyframes fade-out { to { opacity: 0; } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
@@ -699,10 +692,10 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 @supports not (view-transition-name: none) { .tab-panel { animation: rise 0.28s var(--ease) both; } }
 
 /* Sheets and dialogs leaving (useExitAnimation in ui.jsx, 200ms) */
-.modal-backdrop.closing { pointer-events: none; animation: backdrop-out 0.2s ease both; }
+.modal-backdrop.closing { pointer-events: none; }
+.modal-backdrop.closing::before { animation: fade-out 0.2s ease both; }
 .closing .modal { animation: dialog-out 0.18s ease-in both; }
 @media (max-width: 560px) { .closing .modal { animation: sheet-out 0.2s ease-in both; } }
-@keyframes backdrop-out { to { background-color: rgba(8, 12, 18, 0); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @keyframes sheet-out { to { transform: translateY(100%); } }
 @keyframes dialog-out { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
 
@@ -710,8 +703,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
    fades out quickly, then the new screen fades in with a small slide, so their text barely overlaps. */
 @media (max-width: 839px) {
   .appbar { view-transition-name: appbar; }
-  .tabs { view-transition-name: tabs; }
-  .fab { view-transition-name: fab; }
+  .bottom-bar { view-transition-name: tabs; }
 }
 @media (min-width: 840px) { .sidebar { view-transition-name: sidebar; } }
 ::view-transition { background: var(--bg); pointer-events: none; } /* taps go to the new screen */
@@ -754,7 +746,6 @@ html[data-nav='back'] { --slide: -18px; }
 }
 @media (max-width: 360px) {
   .hero-actions .hero-chip { font-size: 0.8rem; }
-  .fab { padding: 0 18px 0 15px; }
 }
 
 /* =====================================================================
@@ -807,8 +798,7 @@ html[data-nav='back'] { --slide: -18px; }
 
   /* the phone tab bar becomes a vertical nav list */
   .tabs {
-    position: relative; left: auto; bottom: auto; z-index: auto; transform: none; width: auto; height: auto; flex-direction: column; gap: 2px;
-    padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    position: relative; display: flex; flex-direction: column; gap: 2px;
   }
   .tabs button {
     flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 11px 14px;
@@ -819,8 +809,8 @@ html[data-nav='back'] { --slide: -18px; }
 
   /* the floating Add button becomes the sidebar's primary action */
   .fab {
-    position: static; width: 100%; justify-content: center; height: 48px; border-radius: 14px;
-    box-shadow: 0 10px 24px -12px rgba(14, 124, 107, 0.7); animation: none;
+    width: 100%; height: 48px; border-radius: 14px; box-shadow: 0 10px 24px -12px rgba(14, 124, 107, 0.7);
+    transition: transform 0.15s var(--ease);
   }
   .fab:hover { transform: translateY(-1px); }
   .side-invite { margin-top: -6px; }
@@ -920,16 +910,12 @@ html[data-nav='back'] { --slide: -18px; }
 @media (max-height: 520px) and (max-width: 839px) {
   .tabs button { flex-direction: row; gap: 7px; }
 }
-@media (max-height: 520px) and (max-width: 400px) {
-  .tabs button { gap: 5px; font-size: 0.68rem; }
-  .tabs button svg { width: 18px; }
-}
 /* Wide but short (phone landscape): the sidebar already shows total + your balance */
 @media (min-width: 840px) and (max-height: 520px) {
   .trip-main .hero-card { display: none; }
   .page.trip-page { padding-bottom: 12px; } /* = the sidebar's bottom gap */
   .fab.fab-float {
-    position: fixed; width: auto; height: 54px; border-radius: 18px; right: calc(20px + env(safe-area-inset-right));
+    position: fixed; z-index: 16; width: 54px; height: 54px; border-radius: 50%; right: calc(20px + env(safe-area-inset-right));
     bottom: calc(16px + env(safe-area-inset-bottom)); animation: pop-in 0.25s var(--ease) both; view-transition-name: fab;
   }
   .fab-float ~ .trip-main { padding-bottom: 76px; } /* the end of the list scrolls clear of it */
@@ -950,11 +936,6 @@ html[data-nav='back'] { --slide: -18px; }
   .date-head { margin-top: 18px; }
 }
 
-/* Extended FAB collapses to a round + while scrolling, so it never sits on top of amounts */
-.fab .fab-label { display: inline-block; max-width: 140px; overflow: hidden; white-space: nowrap; transition: max-width 0.25s var(--ease), opacity 0.2s; }
-.fab { transition: transform 0.15s var(--ease), box-shadow 0.15s, padding 0.25s var(--ease), gap 0.25s var(--ease); }
-.fab.collapsed { padding: 0 16px; gap: 0; }
-.fab.collapsed .fab-label { max-width: 0; opacity: 0; }
 @media (max-width: 380px) { .you-are { display: none; } }
 
 /* Same row height in Equal, Exact and Shares */
@@ -1026,7 +1007,7 @@ html[data-nav='back'] { --slide: -18px; }
 .update-banner.closing { animation: drop-out 0.18s ease-in both; }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, 10px); } }
 @keyframes drop-out { to { opacity: 0; transform: translate(-50%, -10px); } }
-.filter-btn { transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.12s; }
+.filter-btn { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.12s; }
 .filter-btn:active { transform: scale(0.94); }
 .filter-count, .search-box .icon-btn, .lock-btn { animation: pop-in 0.2s var(--ease) both; }
 .cost-row .row-actions, .cost-row .cost-amt { animation: fade-in 0.2s ease both; }
@@ -1094,8 +1075,8 @@ li:last-child > .cat-row { border-bottom: 0; }
 .slider > button > *, .segmented > button { transition: color 0.2s, scale 0.18s var(--ease); }
 .slider > button:active > *, .segmented > button:active { scale: 0.93; }
 .segmented { position: relative; }
-.tabs.slider { --pad: 6px; --gap: 4px; }
-.tabs .slide-thumb { border-radius: 18px; background: var(--brand-soft); box-shadow: none; }
+.tabs.slider { --pad: 5px; --gap: 0px; }
+.tabs .slide-thumb { border-radius: 27px; background: var(--lens); box-shadow: none; }
 @media (min-width: 840px) { /* a column in the sidebar */
   .tabs.slider { --pad: 0px; --gap: 2px; }
   .tabs .slide-thumb {
@@ -1103,7 +1084,7 @@ li:last-child > .cat-row { border-bottom: 0; }
     --squash: 1.01 0.86;
     --rebound: 0.997 1.03;
     right: 0; bottom: auto; width: auto; height: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); border-radius: 12px;
-    translate: 0 calc(var(--i) * (100% + var(--gap))); transform-origin: 50% var(--front);
+    translate: 0 calc(var(--i) * (100% + var(--gap))); transform-origin: 50% var(--front); background: var(--brand-soft);
   }
 }
 /* While the page changes, show the live tab bar, not a cross-fade with a picture of the old one
@@ -1113,10 +1094,10 @@ li:last-child > .cat-row { border-bottom: 0; }
 
 /* What a tab changes fades in */
 .list-swap, .split-list .small-input, .split-list .share-amt, .split-name .num, .adds-up { animation: fade-in 0.2s ease both; }
-/* The Simplify switch: the knob squashes wider while pressed, then snaps round on the other side */
-.switch.mini input::after { border-radius: 999px; transition: transform 0.26s var(--ease), width 0.2s var(--ease); }
-.switch.mini input:active::after { width: 21px; }
-.switch.mini input:checked:active::after { transform: translateX(9px); }
+/* The Simplify switch: the knob stretches while pressed, then snaps round on the other side */
+.switch.mini input::after { border-radius: 999px; transition: transform 0.26s var(--ease); }
+.switch.mini input:active::after { transform: translateX(2.5px) scaleX(1.3); }
+.switch.mini input:checked:active::after { transform: translateX(11.5px) scaleX(1.3); }
 
 /* Several payers, and view-only links */
 .field-head > span { font-size: 0.8rem; font-weight: 650; color: var(--text-2); }
@@ -1168,3 +1149,86 @@ li:last-child > .cat-row { border-bottom: 0; }
 .group-facts li + li { margin-top: 4px; }
 .only-row { padding-bottom: 10px; }
 .only-chip { max-width: 100%; text-align: left; }
+
+/* =====================================================================
+   Bottom bar (phones), components/BottomBar.jsx. Every part is laid out once; folding only changes
+   translate, scale and opacity, which the graphics chip does by itself. Solid surfaces instead of a
+   blur behind them: a blur is redrawn on every scrolled frame, and lets text shine through.
+   ===================================================================== */
+.bottom-bar {
+  --t: 0.26s var(--ease);
+  --add: 56px; /* also the height of the folded row */
+  --lift: -72px; /* balance and Add sit this much higher when open */
+  position: fixed; z-index: 15; height: var(--add); pointer-events: none; max-width: 440px; margin: 0 auto;
+  left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom));
+}
+.bottom-bar::before { /* the list fades out behind the bar */
+  content: ''; position: absolute; left: -100vw; right: -100vw; bottom: calc(-14px - env(safe-area-inset-bottom)); height: 130px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 85%, transparent) 50%, var(--bg));
+}
+.bottom-bar > * { pointer-events: auto; }
+.bottom-bar .tabs {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--nav-h); display: flex; padding: 5px; border-radius: 32px;
+  background: var(--bar); box-shadow: var(--float); transform-origin: 28px 100%;
+  transition: opacity 0.2s, scale var(--t), visibility 0s;
+}
+.folded .tabs { opacity: 0; scale: 0.86; visibility: hidden; pointer-events: none; transition: opacity 0.14s, scale var(--t), visibility 0s 0.2s; }
+
+.tab-mini {
+  position: absolute; left: 0; bottom: 0; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; color: var(--brand); background: var(--bar); box-shadow: var(--float);
+  opacity: 0; scale: 0.7; visibility: hidden; transition: opacity 0.14s, scale var(--t), visibility 0s 0.2s;
+}
+.folded .tab-mini { opacity: 1; scale: 1; visibility: visible; transition: opacity 0.2s, scale var(--t), visibility 0s; }
+
+.bal {
+  position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 56px; padding: 0; border: 0; background: none;
+  font: inherit; color: var(--text-2); text-align: left; cursor: pointer; translate: 0 var(--lift); transition: translate var(--t);
+}
+.folded .bal { translate: 0 0; }
+.bal-wide, .bal-slim {
+  position: absolute; top: 0; bottom: 0; display: flex; border-radius: 28px; background: var(--bar); box-shadow: var(--float);
+  white-space: nowrap; transition: opacity 0.2s;
+}
+.bal-wide { left: 0; right: 0; align-items: center; justify-content: space-between; gap: 10px; padding: 0 18px; }
+.has-add .bal-wide { padding-right: 62px; }
+.bal-slim { left: 64px; right: 0; flex-direction: column; justify-content: center; padding: 0 20px; opacity: 0; }
+.has-add .bal-slim { right: 64px; }
+.folded .bal-wide { opacity: 0; }
+.folded .bal-slim { opacity: 1; }
+.bal-label { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.84rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.bal b { flex: none; font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bal-slim .bal-label { font-size: 0.74rem; }
+.bal-slim .bal-label:only-child { font-size: 0.84rem; }
+.bal-slim b { font-size: 1rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+.bal.pos b, .bal.settled .bal-label { color: var(--pos); }
+.bal.neg b { color: var(--neg); }
+
+.bottom-bar .fab {
+  position: absolute; right: 0; bottom: 0; width: var(--add); height: var(--add); border-radius: 50%; box-shadow: 0 8px 18px -8px rgba(14, 124, 107, 0.8);
+  translate: 0 var(--lift); scale: 0.786; transition: translate var(--t), scale var(--t);
+}
+.folded .fab { translate: 0 0; scale: 1; }
+.bottom-bar .fab svg, .tab-mini .tab-icon { transition: scale 0.15s var(--ease); }
+.bottom-bar .fab:active svg, .tab-mini:active .tab-icon { scale: 0.86; }
+.bal:focus-visible, .tab-mini:focus-visible, .bottom-bar .fab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 28px; }
+
+/* The first expense brings the balance and Add in; deleting the last one takes them away */
+.bottom-bar:not(.quiet) .bal, .bottom-bar:not(.quiet) .fab { animation: pop-in 0.25s var(--ease) both; }
+.bottom-bar.closing .bal, .bottom-bar.closing .fab, .bottom-bar.closing .tab-mini { animation: fade-out 0.18s ease both; }
+.skel-bal { width: 45%; height: 16px; border-radius: 8px; }
+
+/* Held sideways there's no height to spare: tabs and Add side by side, no strip */
+@media (max-height: 520px) {
+  .bottom-bar { --add: var(--nav-h); --lift: 0px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .bottom-bar::before { height: 80px; bottom: calc(-8px - env(safe-area-inset-bottom)); }
+  .bottom-bar .bal, .bottom-bar .tab-mini { display: none; }
+  .bottom-bar.has-add .tabs { right: calc(var(--add) + 8px); }
+  .bottom-bar .fab { scale: 1; }
+}
+@media (max-height: 520px) and (max-width: 400px) {
+  .bottom-bar { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); --add: 48px; }
+  .bottom-bar .tabs { --pad: 3px; padding: 3px; }
+  .bottom-bar .tabs button { gap: 3px; font-size: 0.63rem; }
+  .bottom-bar .tabs svg { width: 16px; }
+}

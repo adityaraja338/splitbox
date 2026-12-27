@@ -50,6 +50,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/export/` | PDF and Excel files, lazy-loaded by `components/ShareSheet.jsx`. `report.js` = the data, `xlsx.js` (zip via `fflate`), `pdf.js` (pages drawn on a canvas, so any script and emoji work; text isn't selectable). Always the whole trip, never the filtered list; no trip link inside, since the link gives edit access. |
 | `src/summary.js` | `tripSummary()`: the text sent by Share → Message. Unit-tested. |
 | `src/components/Trip.jsx` | Trip page: loads trip + entries, computes stats/settlements, tabs. |
+| `src/components/BottomBar.jsx` | `TabBar` (also used by the sidebar) and the phone's folding bottom bar: tabs, your balance, Add. |
 | `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (first 5 + Show all; a small Simplify switch + ⓘ in the card footer, hint when off), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
 | `src/components/InviteSheet.jsx` | Invite asks "Can edit" or "View only" before sending a link. |
@@ -290,12 +291,25 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   | Small badge, icon or button that pops up | the `pop-in` or `fade-in` keyframes |
   | Colour, border or pressed state | a CSS `transition` (0.12–0.2s) |
 
-  Rules: 120–280ms (the tab squash settles by 420ms), exits quicker than entrances, easing `var(--ease)`; animate only `transform`,
-  `opacity` and Collapse's grid rows; nothing animates on first load; reduced motion must still
+  - **MANDATORY: every animation and transition holds a stable 60 fps** (16.7ms a frame), also on slow
+    phones. `e2e/fps.cjs` enforces it; add each new animation there.
+    - Animate only `transform`/`translate`/`scale`/`rotate` and `opacity` (plus `visibility`): the
+      graphics chip does those alone. To "resize" or move something, lay both states out once and
+      cross-fade while they move (see `BottomBar.jsx`).
+    - Never animate size, position, margin, padding, gap, `filter`, `backdrop-filter`, gradients or
+      `background-position`, and never write `transition: all` or `transition: background` (use
+      `background-color`). Colours, borders and shadows may change on small controls only.
+    - `<Collapse>` (grid rows) is the only exception, since what's below must make room.
+    - No `backdrop-filter` on anything that stays on screen while scrolling: it's redrawn every frame.
+    - Scroll listeners are passive and must not redraw the trip: keep their state in a small component
+      (`BottomBar`) or set an attribute directly (`useScrolledMark`). No layout reads in a loop.
+    - Judge real frame times on an optimised build; the dev server is several times slower (e2e/README.md).
+
+  Rules: 120–280ms (the tab squash settles by 420ms), exits quicker than entrances, easing `var(--ease)`; nothing animates on first load; reduced motion must still
   work (the global CSS block handles CSS; JS timers must not depend on `transitionend`); never
   block taps while animating. Data arriving from other phones doesn't need an animation.
   Before finishing UI work, add the new element to `e2e/motion.cjs`, which checks that things
-  open and close gradually, and run it together with `e2e/layout-shift.cjs`.
+  open and close gradually, and run it together with `e2e/layout-shift.cjs` and `e2e/fps.cjs`.
 - **Page transitions** use the View Transitions API (plain switch where unsupported). The app bar,
   tab bar, FAB and sidebar have a `view-transition-name`, so they stay put; keep names unique on
   screen.
@@ -309,10 +323,13 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   subset. Icons: `lucide-react`.
 - **Adaptive layout (Material 3 breakpoints)**, all in the "Adaptive layout" block of `styles.css`:
   - compact < 600 and medium 600–839: one pane; the `<aside class="sidebar">` uses
-    `display: contents`, so only its `.tabs` (bottom bar) and `.fab` (extended FAB that collapses
-    to a round + while scrolling) show, both fixed.
-    The bar is 68px (`--nav-h`) so icon + label keep 8px above and below inside the highlight;
-    sideways (height < 520) it's 52px with the icon beside the label.
+    `display: contents`, so only the fixed bottom bar (`BottomBar.jsx`) shows: the tabs, with a strip
+    above them holding your balance (tap = Balances) and a round Add button, on every tab.
+    **Scrolling down folds it into one row** (current tab · balance · Add); scrolling up a little, a new
+    tab or tapping the tab icon opens it. The strip and Add only show once there's an expense;
+    view-only visitors get no Add button.
+    The tabs are 64px (`--nav-h`) so icon + label keep 8px above and below inside the highlight;
+    sideways (height < 520) it's 52px with the icon beside the label, Add next to it, no strip, no folding.
   - expanded ≥ 840: the sidebar is a sticky left column (trip, "You are…" + balance, vertical nav,
     Add expense, Invite); the app bar is hidden; `useMedia('(min-width: 840px)')` keeps the Add
     button on every tab there.
@@ -329,7 +346,7 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   - The big balance card only appears on the Expenses tab (Balances has "Your balance").
   - One real `<h1>` per page: the sidebar title is `role="heading"`, not a second h1.
   - `node e2e/responsive.cjs` checks overflow at 320/390/768/1280.
-- Trip screen: sticky app bar (phones), gradient balance card, tab bar, FAB for Add expense. Forms are sheets; "Paid by", From and To are avatar chips
+- Trip screen: sticky app bar (phones), gradient balance card, folding bottom bar with Add. Forms are sheets; "Paid by", From and To are avatar chips
   (`.payer-chip[data-name]`), not selects.
 - E2E helpers in `e2e/helpers.cjs`: `autoConfirm(page)` auto-taps confirm sheets (the in-app
   replacement for `page.on('dialog', accept)`), `payerChip(name)` selects a payer.
