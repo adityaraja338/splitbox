@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { addPerson, renamePerson, removePerson, restorePerson, updateTrip } from '../api.js';
-import { isPersonUsed, formatMoney } from '../logic.js';
+import { useEffect, useState } from 'react';
+import { addPerson, renamePerson, removePerson, restorePerson, setBudget, updateTrip } from '../api.js';
+import { MAX_AMOUNT, budgetStatus, isPersonUsed, formatMoney, parseAmount, toInput } from '../logic.js';
 import { Eye, Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
@@ -14,6 +14,8 @@ export default function People({ trip, code, people, units, allPeople, entries, 
   const [editName, setEditName] = useState('');
   const [editMode, setEditMode] = useState(false);
   const [tripName, setTripName] = useState(trip.name);
+  const [budgetText, setBudgetText] = useState(toInput(trip.budget));
+  useEffect(() => setBudgetText(toInput(trip.budget)), [trip.budget]); // changed here or on another phone
   const cur = trip.currency ?? '';
 
   async function add(e) {
@@ -69,6 +71,9 @@ export default function People({ trip, code, people, units, allPeople, entries, 
 
   const removed = allPeople.filter((p) => p.removed);
   const totalCost = Object.values(stats.spent).reduce((a, b) => a + b, 0);
+  const budget = budgetStatus(totalCost, trip.budget);
+  const newBudget = budgetText.trim() ? parseAmount(budgetText) : 0; // empty = no budget
+  const budgetOk = newBudget >= 0 && newBudget < MAX_AMOUNT;
   const maxCost = Math.max(1, ...people.map((p) => stats.spent[p.id] || 0));
 
   async function copyCode() {
@@ -80,13 +85,20 @@ export default function People({ trip, code, people, units, allPeople, entries, 
     }
   }
 
-  async function saveTrip(fields) {
-    try {
-      await updateTrip(code, fields);
-      flash('Saved');
-    } catch (er) {
-      flash(er.message);
-    }
+  // Not awaited: offline, the promise only settles once the phone is back online
+  function saveTrip(fields) {
+    updateTrip(code, fields).catch((er) => flash(`Failed to save: ${er.message}`));
+    flash('Saved');
+  }
+
+  function saveBudget(e) {
+    e.preventDefault();
+    const old = trip.budget || 0;
+    if (!budgetOk || newBudget === old) return;
+    const save = (v) => setBudget(code, v).catch((er) => flash(`Failed to save: ${er.message}`));
+    save(newBudget);
+    if (newBudget) flash('Budget saved');
+    else flash('Budget removed', { undo: () => save(old) });
   }
 
   return (
@@ -143,6 +155,14 @@ export default function People({ trip, code, people, units, allPeople, entries, 
             </div>
           )}
         </Collapse>
+        <Collapse>
+          {!editMode && budget && (
+            <div className="budget-line">
+              <span className="muted">Budget {formatMoney(budget.budget, cur)}</span>
+              <span className={`strong ${budget.over ? 'neg' : 'pos'}`}>{formatMoney(budget.left, cur)} {budget.over ? 'over' : 'left'}</span>
+            </div>
+          )}
+        </Collapse>
         {!readOnly && <form className="add-person-row" onSubmit={add}>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" maxLength={40} />
           <button className="btn soft" disabled={!name.trim()}><UserPlus size={16} /> Add</button>
@@ -177,6 +197,19 @@ export default function People({ trip, code, people, units, allPeople, entries, 
           <form className="row" onSubmit={(e) => { e.preventDefault(); if (tripName.trim()) saveTrip({ name: tripName.trim() }); }}>
             <input value={tripName} onChange={(e) => setTripName(e.target.value)} maxLength={80} aria-label="Trip name" />
             <button className="btn" disabled={!tripName.trim() || tripName.trim() === trip.name}>Rename</button>
+          </form>
+          <form className="field top-gap budget-form" onSubmit={saveBudget}>
+            <span id="budget-label">Budget for the whole trip (optional)</span>
+            <div className="row">
+              <div className="money-input">
+                {cur && <span className="prefix">{cur.trim()}</span>}
+                <input value={budgetText} onChange={(e) => setBudgetText(e.target.value)} inputMode="decimal" placeholder="No budget" maxLength={16} aria-labelledby="budget-label" />
+              </div>
+              <button className="btn" disabled={!budgetOk || newBudget === (trip.budget || 0)}>
+                {trip.budget && budgetOk && !newBudget ? 'Remove' : 'Save'}
+              </button>
+            </div>
+            <Collapse>{!budgetOk && <p className="error">Enter an amount, like 50000</p>}</Collapse>
           </form>
           <label className="field top-gap">
             <span>Currency</span>

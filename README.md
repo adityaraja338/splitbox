@@ -25,6 +25,7 @@ settles up groups of up to 9).
 - **Shared balances**: couples and families owe, and get paid back, as one.
 - **Edit history**: see who changed an expense, when and what it was before, and go back to that version.
 - **Simplify debts** (on by default): the fewest payments to settle everyone, or switch it off to repay exactly who paid for you.
+- **Trip budget** (optional): see how much is left, or how far over you are.
 - **Cost per person**: what the trip cost each person, adding up to the trip total.
 - Real-time sync between phones, works offline, installable as an app (PWA), dark mode.
 - Always up to date: opening or refreshing loads the latest version. An **Update** button only

@@ -17,13 +17,14 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function validTrip(d) {
-      return d.keys().hasOnly(['name', 'currency', 'people', 'createdAt', 'simplify', 'personMeta', 'createdUid', 'viewId'])
+      return d.keys().hasOnly(['name', 'currency', 'people', 'createdAt', 'simplify', 'personMeta', 'createdUid', 'viewId', 'budget'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.currency is string && d.currency.size() <= 6
         && d.people is list && d.people.size() <= 100
         && d.createdAt is timestamp
         && (!('simplify' in d) || d.simplify is bool)
         && (!('personMeta' in d) || (d.personMeta is map && d.personMeta.size() <= 100))
+        && (!('budget' in d) || validAmount(d.budget))
         && (!('createdUid' in d) || d.createdUid is string)
         && (!('viewId' in d) || (d.viewId is string && d.viewId.matches('^[2-9A-Z]{16}$')));
     }

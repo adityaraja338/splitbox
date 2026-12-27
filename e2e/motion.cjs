@@ -6,7 +6,8 @@ const { chromium } = require('playwright');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
 const tab = (t) => `.tabs button:has-text("${t}")`;
-// [label, element, tap to open, tap to close, taps to get there first]
+const budget = (v) => async (p) => { await p.fill('.budget-form input', v); await p.click('.budget-form button'); };
+// [label, element, tap to open, tap to close, taps to get there first]; a tap can also be a function
 const CHECKS = [
   ['filter panel', '.filter-panel', '.filter-btn', '.filter-btn', [tab('Expenses')]],
   ['filter: involved/paid', '.filter-panel .collapse .segmented', '.filter-panel .person-chip:has-text("Ravi")', '.filter-panel .person-chip:has-text("Ravi")', ['.filter-btn']],
@@ -14,6 +15,8 @@ const CHECKS = [
   ['quick add person', '.strip-form', '.strip-add', '.strip-form button:has-text("Done")', []],
   ['why simplify', '.why-text', '.why-btn', '.why-btn', [tab('Balances')]],
   ['person details', '.person-detail', '.person-row:has-text("Ravi") .person-head', '.person-row:has-text("Ravi") .person-head', []],
+  ['budget hint', '.budget-form .error', async (p) => p.fill('.budget-form input', 'abc'), async (p) => p.fill('.budget-form input', ''), [tab('People')]],
+  ['budget line', '.budget-line', budget('5000'), budget(''), []],
   ['split help', '.split-help', '.segmented button:has-text("Exact")', '.segmented button:has-text("Equal")', [tab('Expenses'), '.fab']],
   ['payer amounts', '.payer-amounts', '.several-btn', '.several-btn', []],
   ['category choices', '.cat-chips', '.cat-btn', '.cat-btn', []],
@@ -68,7 +71,7 @@ const CHECKS = [
         window.__done = false;
         requestAnimationFrame(f);
       }, sel);
-      await p.click(tap);
+      if (typeof tap === 'function') await tap(p); else await p.click(tap);
       await p.waitForFunction(() => window.__done);
       return p.evaluate(() => window.__h);
     };

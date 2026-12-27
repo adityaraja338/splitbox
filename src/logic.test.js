@@ -3,8 +3,17 @@ import {
   parseAmount, formatMoney, distribute, expenseShares, validateExpense,
   computeBalances, suggestSettlements, normalizeCode, generateCode,
   splitDeleted, canRestore, isPersonUsed, tripPeople,
-  entryPeople, expensePayers, payerFields, payerLabel,
+  entryPeople, expensePayers, payerFields, payerLabel, budgetStatus,
 } from './logic.js';
+
+describe('budgetStatus', () => {
+  it('says what is left', () => expect(budgetStatus(2500, 10000)).toEqual({ budget: 10000, left: 7500, over: false, percent: 25 }));
+  it('says how far over', () => expect(budgetStatus(12000, 10000)).toEqual({ budget: 10000, left: 2000, over: true, percent: 100 }));
+  it('spending it exactly is not over', () => expect(budgetStatus(10000, 10000)).toMatchObject({ left: 0, over: false, percent: 100 }));
+  it('is nothing without a budget', () => {
+    for (const none of [undefined, null, 0, -5, 1.5, '100']) expect(budgetStatus(100, none)).toBe(null);
+  });
+});
 
 describe('amounts', () => {
   it('parses', () => {

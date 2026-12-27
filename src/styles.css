@@ -366,6 +366,13 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .hero-label { font-size: 0.78rem; font-weight: 600; color: rgba(255, 255, 255, 0.72); letter-spacing: 0.01em; }
 .hero-total { font-size: 1.05rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.hero-left { text-align: right; }
+.hero-total.over { color: #ffb4a8; }
+/* Sits in the gap above .hero-main; its 4px come off the gap above the buttons, so the card's height stays the same */
+.hero-budget { height: 4px; margin: 7px 0 -7px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.hero-budget > span { display: block; height: 100%; border-radius: inherit; background: #5eead4; }
+.hero-budget + .hero-main + .hero-actions { margin-top: -4px; }
+.hero-budget.over > span { background: #ffb4a8; }
 .hero-main { margin: 18px 0 16px; display: flex; flex-direction: column; align-items: flex-start; }
 .hero-amount { font-size: clamp(2.1rem, 9vw, 2.7rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .hero-amount.settled { display: flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 6.5vw, 1.9rem); letter-spacing: -0.025em; }
@@ -617,6 +624,10 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
   margin: 6px 0 10px; padding: 14px 16px; border-radius: var(--r-sm); background: var(--inset);
   font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums;
 }
+.budget-line { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin: -2px 0 10px; padding: 0 16px; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.budget-form .money-input { flex: 1; min-width: 0; }
+.budget-form .money-input input { min-width: 0; }
+.budget-form .btn { min-width: 92px; }
 .add-person-row { display: flex; gap: 8px; margin-top: 8px; }
 .removed-people h4 { margin: 0 0 4px; font-weight: 650; }
 .removed-people .list-item:last-child { border-bottom: 0; }
@@ -844,6 +855,7 @@ html[data-nav='back'] { --slide: -18px; }
   .hero-card { padding: 12px 16px; margin-bottom: 12px; border-radius: var(--r); }
   .hero-top .avatar-stack { display: none; }
   .hero-main { margin: 8px 0 10px; }
+  .hero-budget { margin: 4px 0 -4px; }
   .hero-amount { font-size: 1.7rem; }
   .hero-amount.settled { font-size: 1.3rem; }
   .hero-chip { min-height: 34px; }

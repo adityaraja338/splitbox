@@ -27,8 +27,12 @@ function payerChip(label) {
 /** Go to a tab by name. On phones the bottom bar folds after scrolling down: open it first, like a person would. */
 async function openTab(page, name) {
   const mini = page.locator('.bottom-bar.folded .tab-mini');
-  if (await mini.count()) await mini.click();
-  await page.click(`.tabs button:has-text("${name}")`);
+  const tab = page.locator(`.tabs button:has-text("${name}")`);
+  for (let tries = 0; tries < 5; tries++) { // it may have started folding just as we got here
+    if (await mini.count()) await mini.click({ timeout: 1000 }).catch(() => {});
+    if (await tab.click({ timeout: 1000 }).then(() => true, () => false)) return;
+  }
+  await tab.click();
 }
 
 module.exports = { autoConfirm, payerChip, openTab };

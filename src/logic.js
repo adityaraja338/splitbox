@@ -41,6 +41,16 @@ export function toInput(cents) {
   return frac ? `${whole}.${String(frac).padStart(2, '0')}` : String(whole);
 }
 
+/** The highest amount the rules accept, exclusive. */
+export const MAX_AMOUNT = 100000000000;
+
+/** Budget against what's spent: { budget, left, over, percent (0–100) }, or null without a budget. */
+export function budgetStatus(total, budget) {
+  if (!Number.isSafeInteger(budget) || budget <= 0) return null;
+  const left = budget - total;
+  return { budget, left: Math.abs(left), over: left < 0, percent: Math.min(100, Math.max(0, (total / budget) * 100)) };
+}
+
 /**
  * "₹1,07,970" / "₹1,079.70" / "$2,400". Rupees use Indian digit grouping; whole amounts drop
  * the ".00" (pass { decimals: true } to always show them).

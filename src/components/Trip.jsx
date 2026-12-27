@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
 import { newViewId } from '../view.js';
 import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
-import { computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
+import { budgetStatus, computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
 import { getMe, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
 import { transition } from '../transition.js';
@@ -304,6 +304,7 @@ export default function Trip({ code, readOnly = false }) {
   }
 
   const cur = trip.currency ?? '';
+  const budget = budgetStatus(total, trip.budget);
   const myBal = meValid ? unitStats.balances[myUnit] || 0 : 0;
 
   const settled = isSettled(myBal);
@@ -400,8 +401,14 @@ export default function Trip({ code, readOnly = false }) {
                 <div className="hero-label">Total trip spend</div>
                 <div className="hero-total">{formatMoney(total, cur)}</div>
               </div>
-              <AvatarStack people={people} max={4} size={30} />
+              {budget ? ( // the same height as without one, so the loading screen fits both
+                <div className="hero-left">
+                  <div className="hero-label">{budget.over ? 'Over' : 'Left of'} {formatMoney(budget.budget, cur)}</div>
+                  <div className={`hero-total ${budget.over ? 'over' : ''}`}>{formatMoney(budget.left, cur)}</div>
+                </div>
+              ) : <AvatarStack people={people} max={4} size={30} />}
             </div>
+            {budget && <div className={`hero-budget ${budget.over ? 'over' : ''}`} aria-hidden="true"><span style={{ width: `${budget.percent}%` }} /></div>}
             <div className="hero-main">
               {meValid ? (
                 settled ? (

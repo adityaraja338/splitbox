@@ -34,6 +34,11 @@ describe('view-only copy', () => {
     expect(computeBalances(people, view.entries)).toEqual(computeBalances(people, entries.slice(0, 2)));
   });
 
+  it('includes the budget, if there is one', () => {
+    expect(unpackView({ data: packView({ ...trip, budget: 500000 }, entries) }).trip.budget).toBe(500000);
+    expect(text).not.toContain('budget');
+  });
+
   it('survives a copy it cannot read', () => expect(unpackView({ data: '{' })).toBe(null));
   it('reads ids from pasted links', () => {
     const id = newViewId();

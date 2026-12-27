@@ -64,6 +64,9 @@ export async function updateTrip(code, fields) {
   return updateDoc(tripRef(code), fields);
 }
 
+/** Set the trip's budget (minor units); null removes it. */
+export const setBudget = (code, amount) => updateTrip(code, { budget: amount || deleteField() });
+
 /**
  * Add someone. The people list is append-only (the rules enforce it), so this appends in a
  * transaction. If a *removed* person has the same name, they're brought back instead, keeping

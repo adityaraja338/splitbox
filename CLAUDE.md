@@ -53,6 +53,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/components/BottomBar.jsx` | `TabBar` (also used by the sidebar) and the phone's folding bottom bar: tabs, your balance, Add. |
 | `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (first 5 + Show all; a small Simplify switch + ⓘ in the card footer, hint when off), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
+| Budget | `budgetStatus()` in `logic.js`; set in Trip settings (People tab), shown on the balance card and under the People total. On the card it must add no height, or `TripSkeleton` no longer matches (`e2e/budget.cjs` checks). |
 | `src/components/InviteSheet.jsx` | Invite asks "Can edit" or "View only" before sending a link. |
 | `src/components/Deleted.jsx` | "Recently deleted" dialog with Restore. |
 | `src/components/Pwa.jsx` | `UpdateBanner` (only when a deploy lands while the app is open) and `InstallCard` (Android prompt / iOS steps). |
@@ -71,6 +72,7 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
   people: [{ id, name }]          APPEND-ONLY (rules). id = random hex; order = avatar colour
   personMeta?: { id: { name?, removed?, group? } }   renames, soft removals and shared balances
                                   (same group id = one balance), overlaid by tripPeople()
+  budget?: minor units            optional budget for the whole trip; removing it deletes the field
   simplify?: bool                 absent => ON (only an explicit false turns it off)
   viewId?: 16 chars               the view-only link, if there is one
 

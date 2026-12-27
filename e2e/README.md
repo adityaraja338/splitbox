@@ -43,6 +43,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `search-export.cjs` | Search and filters on the expense list, and the PDF and Excel files from the Share sheet |
 | `undo-share.cjs` | Undo after deleting an expense and after "Mark paid" (online and offline), and the text of Share summary |
 | `split.cjs` | Exact and Shares: typed values stay fixed and the others adjust, also after saving, reopening and changing the total; the two tabs are independent; unlock, clear, Reset to equal, and resetting by saving another tab |
+| `budget.cjs` | Trip budget: set, change, remove + Undo, over budget, synced, shown to view-only visitors, no height change on the balance card, bad values refused by the rules |
 | `categories.cjs` | Categories guessed from titles, changed by hand (and back), synced; totals on People; tap to filter |
 | `payers.cjs` | Several people paying one expense: amounts fill in, must add up, survive a reload, and switch back to one payer |
 | `view-link.cjs` | View-only link: live updates, nothing editable, refused by the rules when calling the database directly, repaired copies, turning it off |
