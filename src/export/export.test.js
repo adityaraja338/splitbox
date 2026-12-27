@@ -48,6 +48,14 @@ describe('trip export', () => {
     expect(r.people.reduce((a, p) => a + p.balance, 0)).toBe(0);
     expect(strFromU8(unzipSync(xlsxBytes(r))['xl/worksheets/sheet2.xml'])).not.toContain('Common pot&#39;s share');
   });
+  it('adds a sheet for bills split by item', () => {
+    const split = { mode: 'exact', parts: { a: 30000, r: 10000 }, items: [{ name: 'Beer', amount: 20000, people: ['a'] }, { name: 'Naan', amount: 20000, people: ['a', 'r'] }] };
+    const r = buildReport({ name: 'Goa', currency: '₹', people, byId, settlements: [], entries: [{ type: 'expense', title: 'Dinner', amount: 40000, paidBy: 'a', date: '2026-12-02', split }] });
+    expect(r.items.map((i) => [i.item, i.who])).toEqual([['Beer', 'Asha'], ['Naan', 'Everyone there']]);
+    const files = unzipSync(xlsxBytes(r));
+    expect(strFromU8(files['xl/workbook.xml'])).toContain('Bill items');
+    expect(strFromU8(files['xl/worksheets/sheet4.xml'])).toContain('Naan');
+  });
   it('writes real numbers and dates, and text that is never a formula', () => {
     const files = unzipSync(xlsxBytes(report));
     const s = strFromU8(files['xl/worksheets/sheet2.xml']);

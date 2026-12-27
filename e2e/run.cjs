@@ -16,6 +16,7 @@ const SUITE = [
   'search-export.cjs', // search + filters, PDF and Excel files
   'undo-share.cjs', // Undo on delete / mark paid (also offline), Share summary
   'split.cjs', // exact/percent: typed values stay fixed, the rest adjust, across save + reopen
+  'items.cjs', // splitting a bill by item: tax in proportion, total follows the items, history, view-only
   'payers.cjs', // several people paying one expense
   'view-link.cjs', // view-only link: live, read-only (also against direct database calls), can be turned off
   'history.cjs', // edit history + restore, forged records refused, Invite asks which link

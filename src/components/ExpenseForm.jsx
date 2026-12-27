@@ -3,6 +3,7 @@ import { addEntry, updateEntry } from '../api.js';
 import { deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput, formatMoney, expenseShares, expensePayers, payerFields, validateExpense } from '../logic.js';
 import { planSplit, seedManual, splitProblem, paidProblem } from '../split.js';
+import { itemsTotal, newItem, planBill, seedItems } from '../bill.js';
 import { CATEGORIES, categoryFor, categoryLabel } from '../category.js';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { Modal, CategoryTile, askConfirm } from './ui.jsx';
@@ -21,14 +22,17 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const payable = useMemo(() => (pot ? [POT, ...people] : people), [pot, people]); // who can pay; the pot never shares a cost
   const initParts = entry?.split?.parts || {};
   const [title, setTitle] = useState(entry?.title || '');
-  const [amountStr, setAmountStr] = useState(entry ? toInput(entry.amount) : '');
+  const [amountStr, setAmountStr] = useState(entry && entry.amount !== itemsTotal(entry.split) ? toInput(entry.amount) : '');
   // Who paid: one person, or several with an amount each (typed amounts stay, the others fill the rest)
   const [several, setSeveral] = useState(() => Boolean(entry) && Object.keys(expensePayers(entry)).length > 1);
   const [payers, setPayers] = useState(() => (entry ? Object.keys(expensePayers(entry)) : [me || people[0]?.id].filter(Boolean)));
   const [paidTyped, setPaidTyped] = useState(() =>
     (several ? seedManual({ mode: 'exact', parts: expensePayers(entry) }, entry.amount).exact : {}));
   const [date, setDate] = useState(entry?.date || today());
-  const [mode, setMode] = useState(entry?.split?.mode || 'equal');
+  const [mode, setMode] = useState(entry?.split?.items ? 'items' : entry?.split?.mode || 'equal');
+  // By item (bill.js): a blank amount then means "just the items"
+  const [items, setItems] = useState(() => (entry?.split?.items ? seedItems(entry.split) : [newItem()]));
+  const [typingAmount, setTypingAmount] = useState(false);
   // A saved part of 0 still means "included" (someone fixed the others to the whole total)
   const [included, setIncluded] = useState(() =>
     Object.fromEntries(people.map((p) => [p.id, entry ? p.id in initParts : true])),
@@ -43,7 +47,17 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const [busy, setBusy] = useState(false);
 
   const parsed = parseAmount(amountStr);
-  const amount = Number.isNaN(parsed) ? 0 : parsed;
+  const typedAmount = Number.isNaN(parsed) ? 0 : parsed;
+  const bill = useMemo(
+    () => (mode === 'items' ? planBill({ amount: typedAmount, ids: people.filter((p) => included[p.id]).map((p) => p.id), items }) : null),
+    [mode, typedAmount, people, included, items],
+  );
+  const followsItems = Boolean(bill) && !amountStr.trim();
+  const amount = followsItems ? bill.sum : typedAmount;
+  const switchMode = (next) => {
+    if (followsItems && next !== 'items' && bill.sum) setAmountStr(toInput(bill.sum)); // keep the total
+    setMode(next);
+  };
 
   const paidPlan = useMemo(
     () => planSplit({ mode: 'exact', amount, ids: payable.filter((p) => payers.includes(p.id)).map((p) => p.id), manual: paidTyped }),
@@ -52,8 +66,8 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
 
   const { plan, draft } = useMemo(() => {
     const ids = people.filter((p) => included[p.id]).map((p) => p.id);
-    const p = mode === 'equal' ? null : planSplit({ mode, amount, ids, manual: manual[mode], precise: seed.precise });
-    const split = p
+    const p = mode === 'equal' || bill ? null : planSplit({ mode, amount, ids, manual: manual[mode], precise: seed.precise });
+    const split = bill ? { mode: 'exact', parts: bill.parts, items: bill.items } : p
       ? { mode, parts: p.parts, manual: p.manual }
       : { mode, parts: Object.fromEntries(ids.map((id) => [id, 1])) };
     // null (not left out) when editing, so a category picked earlier is really cleared
@@ -62,10 +76,10 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
     const paid = several ? payerFields(paidPlan.parts) : { paidBy: payers[0] || '', payers: null };
     if (!paid.payers && !entry?.payers) delete paid.payers;
     return { plan: p, draft: { type: 'expense', title: title.trim(), amount, ...paid, date, split, ...cat } };
-  }, [category, entry, people, included, mode, manual, seed, title, amount, several, payers, paidPlan, date]);
+  }, [category, entry, people, included, bill, mode, manual, seed, title, amount, several, payers, paidPlan, date]);
 
   // Clear the message when the person changes something, not when fresh trip data re-creates the draft
-  useEffect(() => setError(''), [title, amountStr, several, payers, paidTyped, date, mode, included, manual]);
+  useEffect(() => setError(''), [title, amountStr, several, payers, paidTyped, date, mode, included, manual, items]);
 
   // What the pot holds without this expense, and what this one takes from it
   const potHas = pot ? pot.left + (entry ? expensePayers(entry)[POT_ID] || 0 : 0) : 0;
@@ -108,7 +122,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
     // The split gets its own message; check the rest as if it were equal
     const equalParts = Object.fromEntries(Object.keys(draft.split.parts).map((id) => [id, 1]));
     const nameOf = (id) => payable.find((p) => p.id === id)?.name || 'someone';
-    const err = validateExpense({ ...draft, split: { mode: 'equal', parts: equalParts } })
+    const err = (bill && title.trim() && bill.problem) || validateExpense({ ...draft, split: { mode: 'equal', parts: equalParts } })
       || (several && paidProblem(paidPlan, currency, nameOf))
       || (plan && splitProblem(plan, mode, currency, nameOf));
     if (err) return setError(err);
@@ -158,8 +172,10 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           <div className="money-input">
             {currency && <span className="prefix">{currency.trim()}</span>}
             <input
-              value={amountStr}
+              value={followsItems && !typingAmount && bill.sum ? toInput(bill.sum) : amountStr}
               onChange={(e) => setAmountStr(e.target.value)}
+              onFocus={() => setTypingAmount(true)}
+              onBlur={() => setTypingAmount(false)}
               inputMode="decimal"
               placeholder="0"
               aria-label="Amount"
@@ -233,7 +249,10 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
         <SplitEditor
           people={people}
           mode={mode}
-          onMode={setMode}
+          onMode={switchMode}
+          bill={bill}
+          items={items}
+          onItems={setItems}
           included={included}
           onInclude={include}
           onIncludeAll={includeAll}

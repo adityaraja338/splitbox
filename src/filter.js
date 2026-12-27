@@ -8,7 +8,7 @@ export const isFiltering = (f) => Boolean(f.text.trim() || f.type !== 'all' || f
 export const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /**
- * Filter entries. Every word typed must match something: title, note, a name, or the start of
+ * Filter entries. Every word typed must match something: title, note, an item on the bill, a name, or the start of
  * the amount ("1,200" and "₹1200" both work).
  *   type    'all' | 'expense' | 'payment'
  *   category  id; needs categoryOf(entry) (passed in, since category.js uses this file)
@@ -27,7 +27,7 @@ export function filterEntries(entries, f, nameOf, categoryOf) {
     if (!words.length) return true;
     // Names: who paid (and who received). Everyone who shares would make a name match nearly all
     const names = (payment ? [e.from, e.to] : Object.keys(expensePayers(e))).map(nameOf);
-    const text = plain([e.title, e.note, ...names].filter(Boolean).join(' '));
+    const text = plain([e.title, e.note, ...(e.split?.items || []).map((i) => i.name), ...names].filter(Boolean).join(' '));
     const amount = toInput(e.amount);
     return words.every((w) => {
       const digits = w.replace(/[^\d.]/g, '');

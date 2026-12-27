@@ -1,6 +1,7 @@
 // Edit history: what an expense or payment looked like before and after each edit. Pure: no React,
 // no Firestore. Records are written by updateEntry() in api.js, shown by components/History.jsx.
 import { expensePayers, expenseShares, formatMoney } from './logic.js';
+import { describeItems } from './bill.js';
 import { categoryFor, categoryLabel } from './category.js';
 
 const FIELDS = {
@@ -62,6 +63,7 @@ export function changes(type, before, after, { nameOf, currency }) {
       ['Paid by', paidBy],
       ['Date', (e) => day(e.date)],
       ['Split', split],
+      ['Items', (e) => describeItems(e.split, nameOf, currency) || 'None'],
     ];
   return rows.map(([label, show]) => ({ label, from: show(before), to: show(after) })).filter((r) => r.from !== r.to);
 }

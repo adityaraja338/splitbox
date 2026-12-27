@@ -25,6 +25,10 @@ describe('edit history', () => {
     expect(diff({ split: { mode: 'shares', parts: { a: 2, r: 1 } } })).toEqual([{ label: 'Split', from: 'Equally: Asha, Ravi', to: 'Asha 66.67%, Ravi 33.33%' }]);
     expect(diff({ split: { mode: 'equal', parts: { a: 1, r: 1, m: 1 } } })[0].to).toBe('Equally: Asha, Meera, Ravi');
   });
+  it('describes the items of a bill', () => {
+    const split = { mode: 'exact', parts: { a: 30000, r: 20000 }, items: [{ name: 'Beer', amount: 10000, people: ['a'] }, { name: 'Pizza', amount: 40000, people: ['a', 'r'] }] };
+    expect(diff({ split })[1]).toEqual({ label: 'Items', from: 'None', to: 'Beer ₹100 (Asha), Pizza ₹400 (Everyone)' });
+  });
   it('notices a category that changed with the title', () => {
     expect(diff({ title: 'Taxi' }).map((c) => c.label)).toEqual(['Name', 'Category']);
   });

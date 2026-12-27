@@ -140,6 +140,10 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('filter panel closes', () => p.click('.filter-btn'));
   await during('sheet opens', () => p.click('.fab'));
   await during('split tab', () => p.click('.modal .segmented button:has-text("Exact")'));
+  await during('split by item opens', () => p.click('.modal .segmented button:has-text("Items")'));
+  await during('bill line added', () => p.click('.bill-add'));
+  await during('who had it', () => p.click('.bill-face >> nth=0'));
+  await during('bill line removed', () => p.click('.bill-items > li:nth-child(2) .icon-btn'));
   await during('category choices open', () => p.click('.cat-btn'));
   await during('sheet closes', () => p.click('.modal-foot >> text=Cancel'));
   await tab('Balances');

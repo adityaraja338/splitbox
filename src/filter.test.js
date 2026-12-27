@@ -19,6 +19,10 @@ describe('filterEntries', () => {
     expect(find({ text: 'होटल' })).toBe('4');
     expect(find({ text: 'हटल' })).toBe('');
   });
+  it('finds by an item on the bill', () => {
+    const bill = { ...list[1], split: { ...list[1].split, items: [{ name: 'Masala dosa', amount: 45050, people: ['r'] }] } };
+    expect(filterEntries([bill], { ...NO_FILTER, text: 'dosa' }, (id) => names[id])).toHaveLength(1);
+  });
   it('finds by amount, with or without separators and symbol', () => {
     expect(find({ text: '1,200' })).toBe('1');
     expect(find({ text: '₹1200' })).toBe('1');

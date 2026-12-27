@@ -33,6 +33,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | --- | --- |
 | `src/logic.js` | Pure money logic: `parseAmount`, `formatMoney` (₹ uses Indian grouping; whole amounts drop ".00"), `distribute` (largest remainder, ids sorted first), `expenseShares`, `computeBalances` (→ balances/paid/spent), `suggestSettlements` (simplified), `pairwiseDebts` (direct), `DUST`/`isSettled` (under one whole unit counts as settled). Unit-tested. |
 | `src/split.js` | Pure Exact/Shares editing model: `planSplit` (typed people fixed, the rest share what's left), `seedManual` (reopen a saved split), messages. Unit-tested in `split.test.js`. UI: `components/SplitEditor.jsx`. |
+| `src/bill.js` | Pure split-by-item logic (see "Split by item"): `planBill`, `seedItems`, `whoHad`. Unit-tested. UI: `components/BillItems.jsx`, inside `SplitEditor.jsx`. |
 | `src/view.js` | Pure `packView`/`unpackView` for view-only links (see "View-only links"). Unit-tested. |
 | `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
 | `src/shared.js` | Pure shared-balance logic (see "Shared balances"): `balanceUnits`, `mergeStats`, `selfName`. Unit-tested. UI: `components/SharedBalances.jsx` (People tab), the "Only Asha & Ravi" chip in `SplitEditor.jsx`. |
@@ -83,7 +84,8 @@ views/{viewId}/keys/{uid}         { code } proof that a device knows the trip co
 
 trips/{CODE}/entries/{id}
   expense: { type:'expense', title, amount, paidBy, date:'YYYY-MM-DD',
-             split:{ mode:'equal'|'exact'|'shares', parts:{ personId: n }, manual?:[personId] },
+             split:{ mode:'equal'|'exact'|'shares', parts:{ personId: n }, manual?:[personId],
+                     items?:[{ name, amount, people:[personId] }] },   (exact only, split by item)
              payers?: { personId: minor units }|null,   only with 2+ payers; paidBy = who paid most
              category?: id|null,     only when picked by hand; absent or null = guess from the title
              createdAt, updatedAt, createdBy, updatedBy?, deletedAt?, deletedBy?,
@@ -152,6 +154,16 @@ still counts as one) and cost per person don't change, so it can be made or undo
   the unit's first member.
 - What members owe each other is hidden while they share, and shows again once separated.
 - A group with fewer than two active members counts as no group.
+
+## Split by item
+
+- **Saved as an ordinary exact split plus `split.items`**, so balances, exports and older app versions
+  need no special case. An edit always replaces `split` whole, so `parts` and `items` can't disagree.
+- What the total has on top of the items (tax, tip, or a discount if negative) is shared in proportion
+  to what each person had. A blank amount means "just the items", and the amount field shows their sum.
+- While editing, an item with nobody picked is shared by everyone who was there (the ticked people);
+  saving writes their ids, so someone who joins the trip later isn't added.
+- At most 60 items (`MAX_ITEMS` and the rules).
 
 ## Common pot
 

@@ -75,7 +75,8 @@ service cloud.firestore {
             && d.paidBy is string && validPayers(d)
             && (!('category' in d) || d.category == null
               || d.category in ['stay', 'food', 'transport', 'flights', 'activities', 'groceries', 'shopping', 'health', 'other'])
-            && d.split is map && d.split.mode in ['equal', 'exact', 'shares'] && validParts(d.split.parts))
+            && d.split is map && d.split.mode in ['equal', 'exact', 'shares'] && validParts(d.split.parts)
+            && (!('items' in d.split) || (d.split.items is list && d.split.items.size() <= 60)))
           ||
           (d.type == 'payment'
             && d.keys().hasOnly(['type', 'from', 'to', 'amount', 'date', 'note', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deletedAt', 'deletedBy', 'createdUid', 'updatedUid'])

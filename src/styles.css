@@ -1269,3 +1269,26 @@ li:last-child > .cat-row { border-bottom: 0; }
 .pot-each { margin: 0 0 2px; }
 .pot-sum { margin: 0 0 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pot-note { margin: 8px 0 0; }
+
+/* Split by item (components/BillItems.jsx). Spacing is padding, so it folds away with the line */
+.bill { padding-bottom: 14px; }
+.bill-items { list-style: none; margin: 0; padding: 0; }
+.bill-item { padding: 0 0 10px; }
+.bill-item::after { content: ''; display: block; height: 1px; margin-top: 10px; background: var(--hairline); }
+.bill-line { display: flex; align-items: center; gap: 8px; }
+.bill-line > input { flex: 1; min-width: 0; padding-top: 9px; padding-bottom: 9px; }
+.bill-line .small-input { width: 112px; }
+.bill-line .small-input .prefix { padding-left: 11px; }
+.bill-line .small-input input { min-width: 0; padding-left: 4px; }
+.bill-line .icon-btn { flex: none; margin-right: -6px; }
+.bill-who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 6px 0 0 -4px; }
+.bill-face { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+.bill-face .avatar { transition: opacity 0.15s, scale 0.15s var(--ease), box-shadow 0.15s; }
+.bill-face.on .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--brand); }
+.bill-face.off .avatar { opacity: 0.3; scale: 0.88; }
+.bill-face:active .avatar { scale: 0.9; }
+.bill-had { margin-left: 6px; }
+.bill-sum { padding-top: 14px; font-size: 0.92rem; }
+.bill-sum > div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-weight: 600; }
+.bill-sum p { margin: 4px 0 0; }
+@media (max-width: 350px) { .bill-line { gap: 5px; } .bill-line .small-input { width: 94px; } }

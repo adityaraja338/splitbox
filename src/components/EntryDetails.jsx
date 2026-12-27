@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { expensePayers, expenseShares, formatMoney } from '../logic.js';
+import { whoHad } from '../bill.js';
 import { categoryLabel, categoryOf } from '../category.js';
 import { Avatar, Modal } from './ui.jsx';
 
@@ -37,6 +38,22 @@ export default function EntryDetails({ entry, byId, me, currency, onClose }) {
           <>
             {list('Paid by', expensePayers(entry))}
             {list('Split', expenseShares(entry))}
+            {entry.split?.items?.length > 0 && (
+              <>
+                <div className="group-label">Items</div>
+                <ul className="split-list">
+                  {entry.split.items.map((i, n) => (
+                    <li key={n}>
+                      <span className="grow split-name">
+                        <span className="block">{i.name}</span>
+                        <span className="muted small block">{whoHad(i.people, Object.keys(entry.split.parts).length, name)}</span>
+                      </span>
+                      <span className="strong num">{formatMoney(i.amount, currency)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </>
         )}
       </div>

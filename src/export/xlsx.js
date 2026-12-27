@@ -65,6 +65,10 @@ export function xlsxBytes(r) {
       ['Date', 'From', 'To', amount, 'Note'].map(head),
       ...r.payments.map((p) => [date(p.date), p.from, p.to, money(p.amount), p.note]),
     ], [12, 18, 18, 15, 28], true)],
+    ...(r.items.length ? [['Bill items', sheet([
+      ['Date', 'Expense', 'Item', amount, 'Who had it'].map(head),
+      ...r.items.map((i) => [date(i.date), i.expense, i.item, money(i.amount), i.who]),
+    ], [12, 28, 28, 15, 30], true)]] : []),
   ];
   const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';

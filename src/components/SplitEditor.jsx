@@ -4,11 +4,13 @@ import { formatMoney } from '../logic.js';
 import { leftLabel } from '../split.js';
 import { Avatar, Segmented } from './ui.jsx';
 import { Collapse } from './motion.jsx';
+import BillItems from './BillItems.jsx';
 
 const MODES = [
   ['equal', 'Equal'],
   ['exact', 'Exact'],
   ['shares', 'Shares'],
+  ['items', 'Items'],
 ];
 
 /**
@@ -54,10 +56,10 @@ export function PartInput({ name, label, percent = false, text = '', locked, cur
  * makes that person automatic again.
  */
 export default function SplitEditor({
-  people, shared, mode, onMode, included, onInclude, onIncludeAll, onIncludeOnly, plan, money, amount, currency, onType, onRelease, onReset,
+  people, shared, mode, onMode, included, onInclude, onIncludeAll, onIncludeOnly, plan, money, amount, currency, onType, onRelease, onReset, bill, items, onItems,
 }) {
   const allIncluded = people.every((p) => included[p.id]);
-  const custom = mode !== 'equal';
+  const custom = mode === 'exact' || mode === 'shares';
   const locked = custom ? plan.manual : [];
   const showStatus = custom && (mode === 'shares' || amount > 0) && people.some((p) => included[p.id]);
 
@@ -68,10 +70,16 @@ export default function SplitEditor({
         <Segmented label="Split" options={MODES} value={mode} onChange={onMode} />
       </div>
 
+      {/* By item: the lines first; the list below then says who was there and what it comes to */}
+      <Collapse>
+        {mode === 'items' && <BillItems people={people.filter((p) => included[p.id])} items={items} onItems={onItems} plan={bill} currency={currency} />}
+      </Collapse>
+
       <div className="split-head">
         <button type="button" className="link-btn" onClick={() => onIncludeAll(!allIncluded)}>
           {allIncluded ? 'Select none' : 'Select all'}
         </button>
+        {mode === 'items' && <span className="muted small">Who was there</span>}
         {showStatus && (
           <span className={`adds-up ${plan.left === 0 ? 'pos' : 'neg'}`}>
             {plan.left === 0
@@ -110,7 +118,7 @@ export default function SplitEditor({
                   )}
                 </span>
               </label>
-              {mode === 'equal' && on && (
+              {!custom && on && (
                 <span className="muted small share-amt">{money[p.id] ? formatMoney(money[p.id], currency) : '–'}</span>
               )}
               {custom && on && (

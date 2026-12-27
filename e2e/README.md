@@ -44,6 +44,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `undo-share.cjs` | Undo after deleting an expense and after "Mark paid" (online and offline), and the text of Share summary |
 | `split.cjs` | Exact and Shares: typed values stay fixed and the others adjust, also after saving, reopening and changing the total; the two tabs are independent; unlock, clear, Reset to equal, and resetting by saving another tab |
 | `budget.cjs` | Trip budget: set, change, remove + Undo, over budget, synced, shown to view-only visitors, in the shared message, loading screen as tall as the balance card, bad values refused by the rules |
+| `items.cjs` | Split by item: who had what, tax/tip/discount in proportion, amount follows the items, Enter moves on, reopening on another phone at 320px, history + restore, switching modes, view-only visitors |
 | `pot.cjs` | Common pot: start, pay all or part from it, warning when it's too small, top up + Undo, who put in what (also with a shared balance), change the keeper, money back, view-only visitors at 320px |
 | `categories.cjs` | Categories guessed from titles, changed by hand (and back), synced; totals on People; tap to filter |
 | `payers.cjs` | Several people paying one expense: amounts fill in, must add up, survive a reload, and switch back to one payer |

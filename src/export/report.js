@@ -1,4 +1,5 @@
 import { byCategory, categoryLabel, categoryOf } from '../category.js';
+import { whoHad } from '../bill.js';
 import { POT_ID } from '../pot.js';
 import { budgetStatus, computeBalances, expensePayers, expenseShares, payerLabel, toInput } from '../logic.js';
 
@@ -37,7 +38,11 @@ export function buildReport({ name, currency, people, entries, settlements, byId
   const dates = expenses.map((e) => e.date).filter(Boolean);
   const total = expenses.reduce((a, e) => a + e.amount, 0);
   return {
-    name, currency, expenses, payments, categories: byCategory(entries),
+    name, currency, expenses, payments,
+    items: sorted.flatMap((e) => (e.split?.items || []).map((i) => ({
+      date: e.date, expense: e.title, item: i.name, amount: i.amount,
+      who: whoHad(i.people, Object.keys(e.split.parts).length, who) === 'Everyone' ? 'Everyone there' : i.people.map(who).join(', '),
+    }))), categories: byCategory(entries),
     total, budget: budgetStatus(total, budget),
     from: dates[0], to: dates[dates.length - 1],
     // The common pot is a row too, so the columns add up, but it isn't one of the people

@@ -39,6 +39,11 @@ describe('view-only copy', () => {
     expect(text).not.toContain('budget');
   });
 
+  it('includes the items of a bill', () => {
+    const items = [{ name: 'Tea', amount: 1000, people: ['a'] }];
+    const [e] = unpackView({ data: packView(trip, [{ ...entries[0], split: { mode: 'exact', parts: { a: 1000 }, items } }]) }).entries;
+    expect(e.split.items).toEqual(items);
+  });
   it('includes who keeps the common pot', () => {
     expect(unpackView({ data: packView({ ...trip, pot: { holder: 'a' } }, entries) }).trip.pot).toEqual({ holder: 'a' });
   });
