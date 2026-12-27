@@ -1,8 +1,8 @@
 import { byCategory, categoryLabel, categoryOf } from '../category.js';
-import { computeBalances, expensePayers, expenseShares, payerLabel, toInput } from '../logic.js';
+import { budgetStatus, computeBalances, expensePayers, expenseShares, payerLabel, toInput } from '../logic.js';
 
 /** Everything the PDF and Excel files show, oldest first. Amounts stay in minor units. */
-export function buildReport({ name, currency, people, entries, settlements, byId, units = [], unitById = byId }) {
+export function buildReport({ name, currency, people, entries, settlements, byId, units = [], unitById = byId, budget }) {
   const who = (id) => byId[id]?.name || 'Someone';
   const at = (e) => e.createdAt?.toMillis?.() || 0;
   const sorted = [...entries].sort((a, b) => (a.date || '').localeCompare(b.date || '') || at(a) - at(b));
@@ -34,9 +34,10 @@ export function buildReport({ name, currency, people, entries, settlements, byId
   const payments = sorted.filter((e) => e.type === 'payment')
     .map((e) => ({ date: e.date, from: who(e.from), to: who(e.to), amount: e.amount, note: e.note || '' }));
   const dates = expenses.map((e) => e.date).filter(Boolean);
+  const total = expenses.reduce((a, e) => a + e.amount, 0);
   return {
     name, currency, expenses, payments, categories: byCategory(entries),
-    total: expenses.reduce((a, e) => a + e.amount, 0),
+    total, budget: budgetStatus(total, budget),
     from: dates[0], to: dates[dates.length - 1],
     people: ids.map((id) => row(id, who(id))),
     shared: units.filter((u) => u.members).map(together), // couples and families that settle as one

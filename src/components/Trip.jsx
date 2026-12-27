@@ -240,7 +240,7 @@ export default function Trip({ code, readOnly = false }) {
 
   async function shareSummary() {
     const text = tripSummary({
-      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId: unitById, url: shareUrl,
+      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId: unitById, url: shareUrl, budget: trip.budget,
     });
     // The link is part of the text: passing `url` as well makes some apps show it twice
     if (navigator.share) {
@@ -591,7 +591,7 @@ export default function Trip({ code, readOnly = false }) {
       )}
       {editing?.kind === 'share' && (
         <ShareSheet
-          data={{ name: trip.name, currency: cur, people, entries, settlements, byId, units, unitById }}
+          data={{ name: trip.name, currency: cur, people, entries, settlements, byId, units, unitById, budget: trip.budget }}
           onMessage={async () => { if (await shareSummary()) setEditing(null); }}
           onViewLink={async () => { if (await shareView()) setEditing(null); }}
           onClose={() => setEditing(null)}

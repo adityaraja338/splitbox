@@ -32,6 +32,12 @@ describe('trip export', () => {
     expect(r.people).toEqual(report.people);
     expect(strFromU8(unzipSync(xlsxBytes(r))['xl/worksheets/sheet1.xml'])).toContain('Shared balances');
   });
+  it('includes the budget only if there is one', () => {
+    const sheet = (budget) => strFromU8(unzipSync(xlsxBytes(buildReport({ name: 'Goa', currency: '₹', people, byId, entries, settlements: [], budget })))['xl/worksheets/sheet1.xml']);
+    expect(sheet(undefined)).not.toContain('udget');
+    expect(sheet(200000)).toMatch(/Budget \(₹\).*<v>2000<\/v>.*Left in budget \(₹\).*<v>800<\/v>/);
+    expect(sheet(100000)).toMatch(/Over budget by \(₹\).*<v>200<\/v>/);
+  });
   it('writes real numbers and dates, and text that is never a formula', () => {
     const files = unzipSync(xlsxBytes(report));
     const s = strFromU8(files['xl/worksheets/sheet2.xml']);

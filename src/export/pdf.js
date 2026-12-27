@@ -76,10 +76,19 @@ function layout(ctx, r) {
   const n = r.expenses.length;
   text([span, `${r.people.length} ${r.people.length === 1 ? 'person' : 'people'}`, `${n} ${n === 1 ? 'expense' : 'expenses'}`].filter(Boolean).join('  ·  '), M, y, { color: C.soft, size: 10 });
   y += 14;
-  rect(M, y, W - 2 * M, 54, C.brand);
+  const b = r.budget;
+  const band = b ? 68 : 54;
+  rect(M, y, W - 2 * M, band, C.brand);
   text('Total spent', M + 16, y + 20, { size: 9, weight: 600, color: 'rgba(255,255,255,0.8)' });
   text(money(r.total), M + 16, y + 42, { size: 19, weight: 800, color: '#fff' });
-  y += 54 + 26;
+  if (b) { // as on the balance card in the app
+    const right = W - M - 16, full = W - 2 * M - 32;
+    text(`${b.over ? 'Over' : 'Left of'} ${money(b.budget)}`, right, y + 20, { size: 9, weight: 600, color: 'rgba(255,255,255,0.8)', align: 'right' });
+    text(money(b.left), right, y + 42, { size: 19, weight: 800, color: b.over ? '#ffc9c0' : '#fff', align: 'right' });
+    rect(M + 16, y + 53, full, 4, 'rgba(255,255,255,0.22)');
+    rect(M + 16, y + 53, full * (b.percent / 100), 4, b.over ? '#ffb4a8' : '#5eead4');
+  }
+  y += band + 26;
 
   const signed = (v, weight = 500) => (isSettled(v)
     ? { s: weight > 500 ? 'settled' : '–', color: C.muted }

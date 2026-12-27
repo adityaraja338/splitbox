@@ -32,10 +32,15 @@ export function xlsxBytes(r) {
   const cur = r.currency.trim();
   const amount = cur ? `Amount (${cur})` : 'Amount';
   const balanceRow = (p) => [p.name, money(p.paid), money(p.share), money(p.payments), boldMoney(p.balance)];
+  const unit = cur ? ` (${cur})` : '';
   const sheets = [
     ['Summary', sheet([
       [head(r.name)],
-      [`Total spent${cur ? ` (${cur})` : ''}`, boldMoney(r.total)],
+      [`Total spent${unit}`, boldMoney(r.total)],
+      ...(r.budget ? [
+        [`Budget${unit}`, money(r.budget.budget)],
+        [`${r.budget.over ? 'Over budget by' : 'Left in budget'}${unit}`, boldMoney(r.budget.left)],
+      ] : []),
       [],
       ['Person', 'Paid', 'Share', 'Payments', 'Balance'].map(head),
       ...r.people.map(balanceRow),

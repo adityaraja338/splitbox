@@ -98,6 +98,13 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.click('.toast >> text=Undo');
   ok('Undo brings it back', await sees(a, '.budget-line:has-text("₹3,000 left")') && await a.inputValue(field) === '15000');
 
+  await openTab(a, 'Expenses');
+  await a.click('text=Export or share');
+  await a.click('.share-row:has-text("Message")');
+  await a.waitForSelector('.modal', { state: 'detached' });
+  const message = await a.evaluate(() => navigator.clipboard.readText());
+  ok('the shared message has it', message.includes('\nBudget: ₹15,000 (₹3,000 left)\n'), message);
+
   const refused = await a.evaluate(async (code) => {
     const { updateTrip } = await import('/src/api.js');
     const out = [];
