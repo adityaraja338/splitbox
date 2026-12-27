@@ -38,6 +38,16 @@ describe('trip export', () => {
     expect(sheet(200000)).toMatch(/Budget \(₹\).*<v>2000<\/v>.*Left in budget \(₹\).*<v>800<\/v>/);
     expect(sheet(100000)).toMatch(/Over budget by \(₹\).*<v>200<\/v>/);
   });
+  it('lists the common pot so the columns add up, but not as a person', () => {
+    const r = buildReport({ name: 'Goa', currency: '₹', people, byId: { ...byId, pot: { id: 'pot', name: 'Pot' } }, settlements: [], entries: [
+      { type: 'payment', from: 'a', to: 'pot', amount: 50000, date: '2026-12-01', note: '' },
+      { type: 'expense', title: 'Fuel', amount: 20000, paidBy: 'pot', date: '2026-12-02', split: { mode: 'equal', parts: { a: 1, r: 1 } } },
+    ] });
+    expect(r.count).toBe(2);
+    expect(r.people[2]).toEqual({ id: 'pot', name: 'Common pot', paid: 20000, share: 0, payments: -50000, balance: -30000 });
+    expect(r.people.reduce((a, p) => a + p.balance, 0)).toBe(0);
+    expect(strFromU8(unzipSync(xlsxBytes(r))['xl/worksheets/sheet2.xml'])).not.toContain('Common pot&#39;s share');
+  });
   it('writes real numbers and dates, and text that is never a formula', () => {
     const files = unzipSync(xlsxBytes(report));
     const s = strFromU8(files['xl/worksheets/sheet2.xml']);

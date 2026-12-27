@@ -7,7 +7,7 @@ import { Collapse } from './motion.jsx';
  * "Paid by". One person by default: tap a chip. With `several`, chips switch people on and off and
  * each gets an amount; like an Exact split, typed amounts stay and the others fill the rest.
  */
-export default function PayerPicker({ people, me, several, onSeveral, payers, onToggle, plan, amount, currency, onType, onRelease }) {
+export default function PayerPicker({ people, me, several, onSeveral, payers, onToggle, plan, amount, currency, onType, onRelease, note }) {
   const chosen = people.filter((p) => payers.includes(p.id));
   return (
     <div className="field">
@@ -34,6 +34,7 @@ export default function PayerPicker({ people, me, several, onSeveral, payers, on
             </button>
           ))}
         </div>
+        <Collapse>{note}</Collapse>
         <Collapse>
           {several && (
             <div className="payer-amounts">

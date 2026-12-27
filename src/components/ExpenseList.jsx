@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { ArrowRight, ReceiptText, SearchX, Sparkles } from 'lucide-react';
 import { expensePayers, expenseShares, formatMoney, payerLabel } from '../logic.js';
+import { POT_ID } from '../pot.js';
 import { filterEntries, isFiltering, NO_FILTER } from '../filter.js';
 import { categoryOf } from '../category.js';
 import { CategoryTile } from './ui.jsx';
@@ -97,9 +98,11 @@ export default function ExpenseList({ entries, byId, activeCount, me, mine: toge
                       </span>
                       <div className="grow">
                         <div className="title-line ellipsis">
-                          <strong>{name(e.from)}</strong> paid <strong>{name(e.to)}</strong>
+                          {e.to === POT_ID ? <><strong>{name(e.from)}</strong> put money in the pot</>
+                            : e.from === POT_ID ? <><strong>{name(e.to)}</strong> got money back from the pot</>
+                              : <><strong>{name(e.from)}</strong> paid <strong>{name(e.to)}</strong></>}
                         </div>
-                        <div className="sub-line ellipsis">{e.note || 'Settle-up payment'}</div>
+                        <div className="sub-line ellipsis">{e.note || (e.to === POT_ID ? 'Common pot' : 'Settle-up payment')}</div>
                       </div>
                       <div className="amount">{formatMoney(e.amount, currency)}</div>
                     </li>
@@ -112,10 +115,11 @@ export default function ExpenseList({ entries, byId, activeCount, me, mine: toge
                   // With a shared balance, what it means for both of you
                   const sum = (map) => together.reduce((a, id) => a + (map[id] || 0), 0);
                   const owed = sum(shares);
-                  const paid = sum(expensePayers(e));
+                  const payers = expensePayers(e);
+                  const paid = sum(payers);
                   const net = paid - owed;
                   if (net > 0) mine = <div className="impact pos">you lent {formatMoney(net, currency)}</div>;
-                  else if (net < 0) mine = <div className="impact neg">you owe {formatMoney(-net, currency)}</div>;
+                  else if (net < 0 && !payers[POT_ID]) mine = <div className="impact neg">you owe {formatMoney(-net, currency)}</div>;
                   else if (owed) mine = <div className="impact muted">your share {formatMoney(owed, currency)}</div>;
                   else mine = <div className="impact muted">not involved</div>;
                 }

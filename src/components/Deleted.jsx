@@ -1,5 +1,6 @@
 import { restoreEntry } from '../api.js';
 import { canRestore, entryPeople, formatMoney } from '../logic.js';
+import { POT_ID } from '../pot.js';
 import { RotateCcw } from 'lucide-react';
 import { Modal, CategoryTile } from './ui.jsx';
 
@@ -11,7 +12,7 @@ function when(ts) {
 /** Soft-deleted expenses and payments, with Restore. Nothing is ever permanently deleted. */
 export default function Deleted({ code, entries, people, byId, me, currency, onClose, flash }) {
   const name = (id) => byId[id]?.name || 'someone';
-  const active = new Set(people.map((p) => p.id));
+  const active = new Set([POT_ID, ...people.map((p) => p.id)]);
   const gone = (e) => entryPeople(e).filter((id) => !active.has(id)).map(name);
 
   function restore(e) {
@@ -34,7 +35,7 @@ export default function Deleted({ code, entries, people, byId, me, currency, onC
               <CategoryTile title={e.type === 'payment' ? '' : e.title} category={e.category} size={36} />
               <div className="grow">
                 <div className="strong clamp-2">
-                  {e.type === 'payment' ? `${name(e.from)} paid ${name(e.to)}` : e.title}
+                  {e.type === 'payment' ? `${name(e.from)} paid ${e.to === POT_ID ? 'into the pot' : name(e.to)}` : e.title}
                 </div>
                 <div className="muted small">
                   {formatMoney(e.amount, currency)} · deleted {when(e.deletedAt)}{by ? ` by ${by}` : ''}

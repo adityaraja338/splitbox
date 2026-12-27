@@ -15,6 +15,8 @@ const CHECKS = [
   ['quick add person', '.strip-form', '.strip-add', '.strip-form button:has-text("Done")', []],
   ['why simplify', '.why-text', '.why-btn', '.why-btn', [tab('Balances')]],
   ['person details', '.person-detail', '.person-row:has-text("Ravi") .person-head', '.person-row:has-text("Ravi") .person-head', []],
+  ['pot sum', '.pot-sum', async (p) => p.fill('input[aria-label="Amount each"]', '500'), async (p) => p.fill('input[aria-label="Amount each"]', ''), ['.pot-start']],
+  ['pot card', '.pot-body', async (p) => { await p.fill('input[aria-label="Amount each"]', '500'); await p.click('.modal-foot .primary'); }, '.toast >> text=Undo', []],
   ['budget hint', '.budget-form .error', async (p) => p.fill('.budget-form input', 'abc'), async (p) => p.fill('.budget-form input', ''), [tab('People')]],
   ['budget line', '.budget-line', budget('5000'), budget(''), []],
   ['split help', '.split-help', '.segmented button:has-text("Exact")', '.segmented button:has-text("Equal")', [tab('Expenses'), '.fab']],

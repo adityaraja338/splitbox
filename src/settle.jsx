@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { addEntry, deleteEntry, restoreEntry, newEntryId } from './api.js';
 import { formatMoney } from './logic.js';
+import { POT_ID } from './pot.js';
 import { Avatar, askConfirm } from './components/ui.jsx';
 
 const failed = (flash) => (e) => flash(`Failed: ${e.message}`);
@@ -35,8 +36,9 @@ export function deleteWithUndo({ code, entry, me, flash }) {
  * recorded for `person` (who's holding the phone) or else the first of them.
  */
 export async function markPaid({ code, s, me, person = me, byId, currency, flash }) {
-  const from = s.from === me ? 'you' : byId[s.from]?.name;
-  const to = s.to === me ? 'you' : byId[s.to]?.name;
+  const called = (id) => (id === me ? 'you' : id === POT_ID ? 'the pot' : byId[id]?.name);
+  const from = called(s.from);
+  const to = called(s.to);
   const ok = await askConfirm({
     title: 'Record this payment?',
     confirmLabel: 'Record payment',

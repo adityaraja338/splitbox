@@ -39,6 +39,10 @@ describe('view-only copy', () => {
     expect(text).not.toContain('budget');
   });
 
+  it('includes who keeps the common pot', () => {
+    expect(unpackView({ data: packView({ ...trip, pot: { holder: 'a' } }, entries) }).trip.pot).toEqual({ holder: 'a' });
+  });
+
   it('survives a copy it cannot read', () => expect(unpackView({ data: '{' })).toBe(null));
   it('reads ids from pasted links', () => {
     const id = newViewId();

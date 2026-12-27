@@ -10,13 +10,15 @@ import SplitEditor from './SplitEditor.jsx';
 import PayerPicker from './PayerPicker.jsx';
 import { Collapse } from './motion.jsx';
 import History from './History.jsx';
+import { POT, POT_ID } from '../pot.js';
 import { sameContent } from '../history.js';
 import { balanceUnits } from '../shared.js';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
-export default function ExpenseForm({ code, people, allPeople, me, currency, entry, onClose, flash }) {
+export default function ExpenseForm({ code, people, allPeople, me, currency, entry, onClose, flash, pot }) {
   const isEdit = Boolean(entry);
+  const payable = useMemo(() => (pot ? [POT, ...people] : people), [pot, people]); // who can pay; the pot never shares a cost
   const initParts = entry?.split?.parts || {};
   const [title, setTitle] = useState(entry?.title || '');
   const [amountStr, setAmountStr] = useState(entry ? toInput(entry.amount) : '');
@@ -44,8 +46,8 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   const amount = Number.isNaN(parsed) ? 0 : parsed;
 
   const paidPlan = useMemo(
-    () => planSplit({ mode: 'exact', amount, ids: people.filter((p) => payers.includes(p.id)).map((p) => p.id), manual: paidTyped }),
-    [people, payers, amount, paidTyped],
+    () => planSplit({ mode: 'exact', amount, ids: payable.filter((p) => payers.includes(p.id)).map((p) => p.id), manual: paidTyped }),
+    [payable, payers, amount, paidTyped],
   );
 
   const { plan, draft } = useMemo(() => {
@@ -64,6 +66,10 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
 
   // Clear the message when the person changes something, not when fresh trip data re-creates the draft
   useEffect(() => setError(''), [title, amountStr, several, payers, paidTyped, date, mode, included, manual]);
+
+  // What the pot holds without this expense, and what this one takes from it
+  const potHas = pot ? pot.left + (entry ? expensePayers(entry)[POT_ID] || 0 : 0) : 0;
+  const potPays = draft.payers ? draft.payers[POT_ID] || 0 : draft.paidBy === POT_ID ? amount : 0;
 
   const current = categoryFor(title, category).id;
   const money = useMemo(() => (draft.amount > 0 ? expenseShares(draft) : {}), [draft]);
@@ -101,7 +107,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
     e.preventDefault();
     // The split gets its own message; check the rest as if it were equal
     const equalParts = Object.fromEntries(Object.keys(draft.split.parts).map((id) => [id, 1]));
-    const nameOf = (id) => people.find((p) => p.id === id)?.name || 'someone';
+    const nameOf = (id) => payable.find((p) => p.id === id)?.name || 'someone';
     const err = validateExpense({ ...draft, split: { mode: 'equal', parts: equalParts } })
       || (several && paidProblem(paidPlan, currency, nameOf))
       || (plan && splitProblem(plan, mode, currency, nameOf));
@@ -204,7 +210,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           </div>
         </div>
         <PayerPicker
-          people={people}
+          people={payable}
           me={me}
           several={several}
           onSeveral={switchSeveral}
@@ -215,6 +221,9 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           currency={currency}
           onType={(id, text) => setPaidTyped((m) => ({ ...m, [id]: text }))}
           onRelease={(id) => setPaidTyped((m) => without(m, id))}
+          note={payers.includes(POT_ID) && (potPays > potHas
+            ? <p className="neg small pot-note">The pot only has {formatMoney(Math.max(0, potHas), currency)}.{!several && ' Tap "Several people" to add who covered the rest.'}</p>
+            : <p className="muted small pot-note">{formatMoney(potHas - potPays, currency)} left in the pot{potPays > 0 && ' after this'}</p>)}
         />
         <label className="field">
           <span>Date</span>

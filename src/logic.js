@@ -251,7 +251,7 @@ export function splitDeleted(all) {
 
 /** A deleted entry can only come back if everyone it mentions is still in the trip. */
 export function canRestore(e, people) {
-  const ids = new Set(people.map((p) => p.id));
+  const ids = new Set(['pot', ...people.map((p) => p.id)]); // the common pot (pot.js) can't be removed
   return entryPeople(e).every((id) => ids.has(id));
 }
 

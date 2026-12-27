@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, RotateCcw } from 'lucide-react';
 import { updateEntry, watchHistory } from '../api.js';
 import { canRestore } from '../logic.js';
+import { POT } from '../pot.js';
 import { changes, restored, sameContent } from '../history.js';
 import { AuditLine, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
@@ -18,7 +19,7 @@ export default function History({ code, entry, people, allPeople, me, currency, 
   const [error, setError] = useState(false);
   const panel = useRef(null);
   const everyone = allPeople || people;
-  const nameOf = (id) => everyone.find((p) => p.id === id)?.name || 'Someone';
+  const nameOf = (id) => [...everyone, POT].find((p) => p.id === id)?.name || 'Someone';
   const ms = (t) => t?.toMillis?.() ?? 0;
   const edited = ms(entry.updatedAt) > ms(entry.createdAt);
 

@@ -6,6 +6,8 @@ import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import MySummary from './MySummary.jsx';
+import PotCard from './PotCard.jsx';
+import { POT_ID } from '../pot.js';
 
 const PREVIEW = 5; // rows shown in "Everyone" before "Show all"
 
@@ -13,14 +15,14 @@ const PREVIEW = 5; // rows shown in "Everyone" before "Show all"
  * `people` here are units (shared.js): single people, or a couple/family with one balance. `me` is
  * your unit, `person` is you, `self` is what to call you ("You", "You & Ravi").
  */
-export default function Balances({ people, byId, stats, settlements, simplify, me, person, self, currency, code, flash, onShare, onRecord, onPickMe, readOnly }) {
+export default function Balances({ people, byId, stats, settlements, simplify, me, person, self, currency, code, flash, onShare, onRecord, onPickMe, readOnly, pot, everyone, personById }) {
   const [busyKey, setBusyKey] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(null); // expanded person id in "Per person"
   const [why, setWhy] = useState(false); // simplify explanation shown
   const { balances, paid, spent } = stats;
   const name = (id) => byId[id]?.name || 'Someone';
-  const who = (id, cap) => (id === me ? (cap ? self : self.replace('You', 'you')) : name(id));
+  const who = (id, cap) => (id === POT_ID ? (cap ? 'The pot' : 'the pot') : id === me ? (cap ? self : self.replace('You', 'you')) : name(id));
 
   // How many payments simplifying would need, to nudge big groups toward it
   const simplifiedCount = useMemo(() => suggestSettlements(balances).length, [balances]);
@@ -90,7 +92,9 @@ export default function Balances({ people, byId, stats, settlements, simplify, m
           onPickMe={onPickMe}
           onEdit={onRecord}
           readOnly={readOnly}
+          potHolder={personById[pot?.holder]}
         />
+        <PotCard code={code} pot={pot} people={everyone} byId={personById} me={person} currency={currency} flash={flash} readOnly={readOnly} />
 
         <section className="card">
           <div className="summary-head">

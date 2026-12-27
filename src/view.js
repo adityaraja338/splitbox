@@ -2,7 +2,7 @@
 import { generateCode, tripPeople, splitDeleted } from './logic.js';
 
 // Raise this whenever the packed format changes: an older app then leaves a newer copy alone
-export const VIEW_VERSION = 3;
+export const VIEW_VERSION = 4;
 export const newViewId = () => generateCode(16);
 
 // Every phone must produce exactly the same text for the same trip, or they'd keep overwriting
@@ -20,6 +20,7 @@ export function packView(trip, entries) {
     currency: trip.currency ?? '',
     simplify: trip.simplify !== false,
     ...(trip.budget && { budget: trip.budget }),
+    ...(trip.pot && { pot: { holder: trip.pot.holder } }),
     people: tripPeople(trip).map((p) => ({ id: p.id, name: p.name, ...(p.removed && { removed: true }), ...(p.group && { group: p.group }) })),
     entries: live.map((e) => ({
       id: e.id, type: e.type, amount: e.amount, date: e.date, at: e.createdAt?.toMillis?.() ?? 0,
@@ -37,10 +38,10 @@ export function packView(trip, entries) {
 /** Text → the same shapes the trip page gets from Firestore. null if it can't be read. */
 export function unpackView({ data }) {
   try {
-    const { name, currency, simplify, budget, people, entries } = JSON.parse(data);
+    const { name, currency, simplify, budget, pot, people, entries } = JSON.parse(data);
     return {
       trip: {
-        name, currency, simplify, people, ...(budget && { budget }),
+        name, currency, simplify, people, ...(budget && { budget }), ...(pot && { pot }),
         personMeta: Object.fromEntries(people.filter((p) => p.removed || p.group).map((p) => [p.id, { ...(p.removed && { removed: true }), ...(p.group && { group: p.group }) }])),
       },
       entries: entries.map(({ at, ...e }) => ({ ...e, createdAt: { toMillis: () => at } })).sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis()),

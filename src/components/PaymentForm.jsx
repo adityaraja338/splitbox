@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { updateEntry } from '../api.js';
+import { POT, POT_ID } from '../pot.js';
 import { recordPayment, deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput } from '../logic.js';
 import { ArrowDown, Trash2 } from 'lucide-react';
@@ -10,7 +11,7 @@ import { sameContent } from '../history.js';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
-export default function PaymentForm({ code, people, allPeople, me, currency, entry, preset, onClose, flash }) {
+export default function PaymentForm({ code, people, allPeople, me, currency, entry, preset, onClose, flash, pot }) {
   const isEdit = Boolean(entry);
   const init = entry || preset || {};
   const [from, setFrom] = useState(init.from || me || people[0]?.id || '');
@@ -20,6 +21,9 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
   const [note, setNote] = useState(entry?.note || '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const withPot = pot ? [...people, POT] : people;
+  const forPot = from === POT_ID || to === POT_ID;
 
   async function save(e) {
     e.preventDefault();
@@ -75,12 +79,12 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
         <div className="pay-route">
           <div className="field">
             <span>From</span>
-            <PersonChips people={people} me={me} value={from} onChange={setFrom} label="From" kind="from" />
+            <PersonChips people={withPot} me={me} value={from} onChange={setFrom} label="From" kind="from" />
           </div>
           <div className="route-arrow" aria-hidden="true"><ArrowDown size={18} /></div>
           <div className="field">
             <span>To</span>
-            <PersonChips people={people} me={me} value={to} onChange={setTo} label="To" kind="to" />
+            <PersonChips people={withPot} me={me} value={to} onChange={setTo} label="To" kind="to" />
           </div>
         </div>
         <label className="field">
@@ -92,7 +96,7 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="via UPI" maxLength={100} />
         </label>
         <Collapse>{error && <p className="error">{error}</p>}</Collapse>
-        <p className="muted small">Use this when someone pays back money they owe (cash, UPI, bank transfer…).</p>
+        <p className="muted small">{forPot ? 'Money going into or out of the common pot.' : 'Use this when someone pays back money they owe (cash, UPI, bank transfer…).'}</p>
         {isEdit && (
           <History code={code} entry={entry} people={people} allPeople={allPeople} me={me} currency={currency} onClose={onClose} flash={flash} />
         )}

@@ -1,4 +1,5 @@
 import { byCategory, categoryLabel, categoryOf } from '../category.js';
+import { POT_ID } from '../pot.js';
 import { budgetStatus, computeBalances, expensePayers, expenseShares, payerLabel, toInput } from '../logic.js';
 
 /** Everything the PDF and Excel files show, oldest first. Amounts stay in minor units. */
@@ -39,7 +40,9 @@ export function buildReport({ name, currency, people, entries, settlements, byId
     name, currency, expenses, payments, categories: byCategory(entries),
     total, budget: budgetStatus(total, budget),
     from: dates[0], to: dates[dates.length - 1],
-    people: ids.map((id) => row(id, who(id))),
+    // The common pot is a row too, so the columns add up, but it isn't one of the people
+    people: ids.map((id) => row(id, id === POT_ID ? 'Common pot' : who(id))),
+    count: ids.filter((id) => id !== POT_ID).length,
     shared: units.filter((u) => u.members).map(together), // couples and families that settle as one
     settlements: settlements.map((s) => ({ from: unitById[s.from]?.name || who(s.from), to: unitById[s.to]?.name || who(s.to), amount: s.amount })),
   };

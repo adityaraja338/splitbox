@@ -4,7 +4,7 @@ import { usePresence } from './motion.jsx';
 import { categoryFor } from '../category.js';
 import {
   X, AlertCircle, CheckCircle2, Plane, TrainFront, Bus, Fuel, Car, BedDouble, Wine, Coffee, Utensils,
-  ShoppingCart, Ticket, ShoppingBag, Pill, ReceiptText,
+  ShoppingCart, Ticket, ShoppingBag, Pill, ReceiptText, PiggyBank,
 } from 'lucide-react';
 
 export const CURRENCIES = [
@@ -175,6 +175,7 @@ export function initials(name = '?') {
 }
 
 export function Avatar({ person, size = 32 }) {
+  if (person?.pot) return <span className="avatar pot" style={{ width: size, height: size }}><PiggyBank size={Math.round(size * 0.56)} /></span>; // pot.js
   if (person?.members) { // a shared balance: its first two people, in the space of one
     return (
       <span className="avatar duo" style={{ width: size, height: size }}>

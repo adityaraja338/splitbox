@@ -17,7 +17,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function validTrip(d) {
-      return d.keys().hasOnly(['name', 'currency', 'people', 'createdAt', 'simplify', 'personMeta', 'createdUid', 'viewId', 'budget'])
+      return d.keys().hasOnly(['name', 'currency', 'people', 'createdAt', 'simplify', 'personMeta', 'createdUid', 'viewId', 'budget', 'pot'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.currency is string && d.currency.size() <= 6
         && d.people is list && d.people.size() <= 100
@@ -25,6 +25,7 @@ service cloud.firestore {
         && (!('simplify' in d) || d.simplify is bool)
         && (!('personMeta' in d) || (d.personMeta is map && d.personMeta.size() <= 100))
         && (!('budget' in d) || validAmount(d.budget))
+        && (!('pot' in d) || (d.pot is map && d.pot.keys().hasOnly(['holder']) && d.pot.holder is string && d.pot.holder.size() <= 40))
         && (!('createdUid' in d) || d.createdUid is string)
         && (!('viewId' in d) || (d.viewId is string && d.viewId.matches('^[2-9A-Z]{16}$')));
     }

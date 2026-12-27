@@ -74,7 +74,7 @@ function layout(ctx, r) {
   y += 34;
   const span = r.from ? (r.from === r.to ? day(r.from) : `${day(r.from)} to ${day(r.to)}`) : '';
   const n = r.expenses.length;
-  text([span, `${r.people.length} ${r.people.length === 1 ? 'person' : 'people'}`, `${n} ${n === 1 ? 'expense' : 'expenses'}`].filter(Boolean).join('  ·  '), M, y, { color: C.soft, size: 10 });
+  text([span, `${r.count} ${r.count === 1 ? 'person' : 'people'}`, `${n} ${n === 1 ? 'expense' : 'expenses'}`].filter(Boolean).join('  ·  '), M, y, { color: C.soft, size: 10 });
   y += 14;
   const b = r.budget;
   const band = b ? 68 : 54;

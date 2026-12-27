@@ -36,6 +36,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/view.js` | Pure `packView`/`unpackView` for view-only links (see "View-only links"). Unit-tested. |
 | `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
 | `src/shared.js` | Pure shared-balance logic (see "Shared balances"): `balanceUnits`, `mergeStats`, `selfName`. Unit-tested. UI: `components/SharedBalances.jsx` (People tab), the "Only Asha & Ravi" chip in `SplitEditor.jsx`. |
+| `src/pot.js` | Pure common-pot logic (see "Common pot"): `POT_ID`, `POT`, `potStatus`. Unit-tested. UI: `components/PotCard.jsx` (Balances tab), the Pot chip in the expense and payment forms. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
@@ -74,6 +75,7 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
                                   (same group id = one balance), overlaid by tripPeople()
   budget?: minor units            optional budget for the whole trip; removing it deletes the field
   simplify?: bool                 absent => ON (only an explicit false turns it off)
+  pot?: { holder: personId }      the common pot was started; holder = who keeps the money
   viewId?: 16 chars               the view-only link, if there is one
 
 views/{viewId}                    { data: JSON text, v: format version, updatedAt } read-only copy
@@ -150,6 +152,20 @@ still counts as one) and cost per person don't change, so it can be made or undo
   the unit's first member.
 - What members owe each other is hidden while they share, and shows again once separated.
 - A group with fewer than two active members counts as no group.
+
+## Common pot
+
+Money everyone puts in at the start; shared costs come out of it.
+
+- **The pot is a pretend person with the fixed id `pot`** in `from`, `to`, `paidBy` and `payers`. Putting
+  money in = a payment to it, paying from it = it's a payer (also one of several), giving back = a
+  payment from it. So balances add up with no special maths, and settle-up says "The pot owes you".
+- It's never in `trip.people` and never in a split. `byId` includes it; `people`/`allPeople` don't, so
+  add `POT` where someone picks or names a payer. `<Avatar>` draws the piggy bank.
+- `trip.pot.holder` is only a note of who has the cash and changes no balances. Undoing the start
+  removes `trip.pot`; a pot that entries still use shows even without it.
+- `addToPot()` writes one payment per person in one batch. The pot paying more than it has is allowed
+  (the form warns): it shows as "short", and the group owes it.
 
 ## View-only links
 

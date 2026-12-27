@@ -5,6 +5,7 @@ import {
 import { db, ensureUser, currentUid } from './firebase.js';
 import { generateCode, newId, tripPeople } from './logic.js';
 import { content } from './history.js';
+import { POT_ID } from './pot.js';
 import { VIEW_VERSION, packView, unpackView } from './view.js';
 
 const tripRef = (code) => doc(db, 'trips', code);
@@ -131,16 +132,35 @@ export const newEntryId = (code) => doc(entriesRef(code)).id;
  */
 export async function addEntry(code, entry, id = newEntryId(code)) {
   await ensureUser(); // instant for a device that has signed in before, even offline
-  const uid = currentUid();
-  return setDoc(doc(entriesRef(code), id), {
-    ...entry,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    updatedBy: entry.createdBy ?? null,
-    createdUid: uid,
-    updatedUid: uid,
-  });
+  return setDoc(doc(entriesRef(code), id), stamped(entry));
 }
+
+const stamped = (entry) => ({
+  ...entry,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  updatedBy: entry.createdBy ?? null,
+  createdUid: currentUid(),
+  updatedUid: currentUid(),
+});
+
+/**
+ * Common pot (pot.js): `amount` from each person in `from`, one payment each, all or nothing. `holder`
+ * starts the pot. Returns the new ids at once, so it can be undone; problems go to `onError`.
+ */
+export function addToPot(code, { from, amount, holder, me }, onError) {
+  const ids = from.map(() => newEntryId(code));
+  const date = new Date().toLocaleDateString('en-CA');
+  ensureUser().then(() => {
+    const batch = writeBatch(db);
+    if (holder) batch.update(tripRef(code), { pot: { holder } });
+    from.forEach((id, i) => batch.set(doc(entriesRef(code), ids[i]), stamped({ type: 'payment', from: id, to: POT_ID, amount, date, note: '', createdBy: me || null })));
+    return batch.commit();
+  }).catch(onError);
+  return ids;
+}
+export const setPotHolder = (code, holder) => updateTrip(code, { pot: { holder } });
+export const removePot = (code) => updateTrip(code, { pot: deleteField() });
 
 /**
  * Edit an entry. `prev` = the entry as this phone shows it, `by` = person id of whoever edits (or null).

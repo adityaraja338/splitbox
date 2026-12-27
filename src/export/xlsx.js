@@ -1,4 +1,5 @@
 import { zipSync, strToU8 } from 'fflate';
+import { POT_ID } from '../pot.js';
 
 // A minimal .xlsx: real numbers and dates, so sums and sorting work. Text goes in as inline
 // strings, which Excel never runs as formulas (a title like "=1+1" stays text).
@@ -32,6 +33,7 @@ export function xlsxBytes(r) {
   const cur = r.currency.trim();
   const amount = cur ? `Amount (${cur})` : 'Amount';
   const balanceRow = (p) => [p.name, money(p.paid), money(p.share), money(p.payments), boldMoney(p.balance)];
+  const sharing = r.people.filter((p) => p.id !== POT_ID); // the common pot pays but never shares
   const unit = cur ? ` (${cur})` : '';
   const sheets = [
     ['Summary', sheet([
@@ -55,10 +57,10 @@ export function xlsxBytes(r) {
       ...r.categories.map((c) => [c.label, money(c.amount), c.count]),
     ], [24, 16, 14, 14, 14])],
     ['Expenses', sheet([
-      ['Date', 'Expense', 'Category', 'Paid by', amount, ...r.people.map((p) => `${p.name}'s share`)].map(head),
-      ...r.expenses.map((e) => [date(e.date), e.title, e.category, e.paidByFull, money(e.amount), ...r.people.map((p) => (e.shares[p.id] ? money(e.shares[p.id]) : ''))]),
-      ['', head('Total'), '', '', boldMoney(r.total), ...r.people.map((p) => boldMoney(p.share))],
-    ], [12, 34, 15, 16, 15, ...r.people.map(() => 15)], true)],
+      ['Date', 'Expense', 'Category', 'Paid by', amount, ...sharing.map((p) => `${p.name}'s share`)].map(head),
+      ...r.expenses.map((e) => [date(e.date), e.title, e.category, e.paidByFull, money(e.amount), ...sharing.map((p) => (e.shares[p.id] ? money(e.shares[p.id]) : ''))]),
+      ['', head('Total'), '', '', boldMoney(r.total), ...sharing.map((p) => boldMoney(p.share))],
+    ], [12, 34, 15, 16, 15, ...sharing.map(() => 15)], true)],
     ['Payments', sheet([
       ['Date', 'From', 'To', amount, 'Note'].map(head),
       ...r.payments.map((p) => [date(p.date), p.from, p.to, money(p.amount), p.note]),

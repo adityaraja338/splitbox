@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { PartyPopper, Pencil, UserRound } from 'lucide-react';
 import { formatMoney } from '../logic.js';
+import { POT_ID } from '../pot.js';
 import { markPaid } from '../settle.jsx';
 import { Avatar } from './ui.jsx';
 
 /** "Who do I owe / who owes me" card for the current person. */
-export default function MySummary({ me, person, self, byId, settlements, currency, code, flash, onPickMe, onEdit, readOnly }) {
+export default function MySummary({ me, person, self, byId, settlements, currency, code, flash, onPickMe, onEdit, readOnly, potHolder }) {
   const [busy, setBusy] = useState(null);
 
   if (!me) {
@@ -44,7 +45,8 @@ export default function MySummary({ me, person, self, byId, settlements, currenc
         <Avatar person={other} size={38} />
         <div className="grow">
           <div className="who-line">
-            {mine ? <>You owe <strong>{other?.name}</strong></> : <><strong>{other?.name}</strong> {other?.members ? 'owe' : 'owes'} you</>}
+            {other?.id === POT_ID ? (mine ? <>You owe <strong>the pot</strong></> : <><strong>The pot</strong> owes you{potHolder && potHolder.id !== person && <span className="muted small"> · {potHolder.name} has it</span>}</>)
+              : mine ? <>You owe <strong>{other?.name}</strong></> : <><strong>{other?.name}</strong> {other?.members ? 'owe' : 'owes'} you</>}
           </div>
           <span className={`amount ${mine ? 'neg' : 'pos'}`}>{formatMoney(s.amount, currency)}</span>
         </div>

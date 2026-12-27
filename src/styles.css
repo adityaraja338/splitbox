@@ -1252,3 +1252,20 @@ li:last-child > .cat-row { border-bottom: 0; }
   .bottom-bar .tabs button { gap: 3px; font-size: 0.63rem; }
   .bottom-bar .tabs svg { width: 16px; }
 }
+
+/* Common pot (components/PotCard.jsx) */
+.avatar.pot { background: var(--brand-soft); color: var(--brand); }
+.pot-head { display: flex; align-items: center; gap: 12px; }
+.pot-head h2 { margin: 0 0 1px; }
+/* Start and Change swap places */
+.pot-head button { flex: none; animation: fade-in 0.2s ease both; }
+.pot-body { padding-top: 14px; }
+.pot-body .big-line { display: flex; align-items: baseline; gap: 8px; }
+.pot-body .big-line .amount { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }
+.pot-body .cost-bar { margin: 10px 0; }
+.pot-body .cost-bar.short > span { background: var(--neg); }
+.pot-body p { margin: 0 0 6px; }
+.pot-add { margin-top: 14px; }
+.pot-each { margin: 0 0 2px; }
+.pot-sum { margin: 0 0 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pot-note { margin: 8px 0 0; }

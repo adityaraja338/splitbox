@@ -8,6 +8,7 @@ import { navigate } from '../router.js';
 import { transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
 import { balanceUnits, mergeStats, selfName } from '../shared.js';
+import { POT, POT_ID, potStatus } from '../pot.js';
 import { useNew } from '../useNew.js';
 import { NO_FILTER } from '../filter.js';
 import { byCategory } from '../category.js';
@@ -148,12 +149,12 @@ export default function Trip({ code, readOnly = false }) {
   // allPeople includes removed people (kept for names and colours); people = active only
   const allPeople = useMemo(() => tripPeople(trip), [trip]);
   const people = useMemo(() => allPeople.filter((p) => !p.removed), [allPeople]);
-  const byId = useMemo(() => Object.fromEntries(allPeople.map((p) => [p.id, p])), [allPeople]);
+  const byId = useMemo(() => ({ ...Object.fromEntries(allPeople.map((p) => [p.id, p])), [POT_ID]: POT }), [allPeople]);
   setTripPeople(allPeople);
   // People to filter by: everyone active, plus removed people who still appear in the list
   const filterPeople = useMemo(() => {
     const used = new Set(entries.flatMap(entryPeople));
-    return allPeople.filter((p) => !p.removed || used.has(p.id));
+    return [...allPeople.filter((p) => !p.removed || used.has(p.id)), ...(used.has(POT_ID) ? [POT] : [])];
   }, [allPeople, entries]);
   const meValid = me && byId[me] && !byId[me].removed ? me : null;
 
@@ -180,6 +181,12 @@ export default function Trip({ code, readOnly = false }) {
   );
   const myUnit = meValid && unitOf(meValid);
   const self = selfName(unitById[myUnit], meValid);
+  // The common pot, if it was started or anything uses it
+  const pot = useMemo(() => {
+    const status = potStatus(entries);
+    if (!status && !trip?.pot) return null;
+    return { in: 0, spent: 0, back: 0, left: 0, from: {}, ...status, used: Boolean(status), holder: trip?.pot?.holder };
+  }, [entries, trip?.pot]);
   const categories = useMemo(() => byCategory(entries), [entries]);
   const total = useMemo(() => entries.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0), [entries]);
 
@@ -240,7 +247,7 @@ export default function Trip({ code, readOnly = false }) {
 
   async function shareSummary() {
     const text = tripSummary({
-      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId: unitById, url: shareUrl, budget: trip.budget,
+      name: trip.name, currency: trip.currency ?? '', total, people, settlements, byId: unitById, url: shareUrl, budget: trip.budget, pot,
     });
     // The link is part of the text: passing `url` as well makes some apps show it twice
     if (navigator.share) {
@@ -516,6 +523,9 @@ export default function Trip({ code, readOnly = false }) {
               }}
               onPickMe={() => setPicking(true)}
               readOnly={readOnly}
+              pot={pot}
+              everyone={people}
+              personById={byId}
             />
           )}
           {tab === 'people' && (
@@ -559,6 +569,7 @@ export default function Trip({ code, readOnly = false }) {
       )}
       {editing?.kind === 'expense' && (
         <ExpenseForm
+          pot={pot}
           code={code}
           people={people}
           allPeople={allPeople}
@@ -571,6 +582,7 @@ export default function Trip({ code, readOnly = false }) {
       )}
       {editing?.kind === 'payment' && (
         <PaymentForm
+          pot={pot}
           code={code}
           people={people}
           allPeople={allPeople}
