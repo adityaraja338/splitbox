@@ -47,5 +47,30 @@ const S = SHOTS;
   await p.click('.hint');
   await p.waitForTimeout(800);
   console.log('after simplify payments:', await p.textContent('.summary-head .muted.small'));
+  // Balances under the names never touch each other, however long the amounts get
+  await p.click('.tabs >> text=Expenses');
+  await p.waitForTimeout(400);
+  for (const amount of [null, '999999999.97']) {
+    if (amount) await add('Palace', amount, 'Soni');
+    for (const width of [320, 412, 900, 1280]) {
+      await p.setViewportSize({ width, height: 860 });
+      await p.waitForTimeout(250);
+      const r = await p.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const all = [...document.querySelectorAll('.strip-bal')];
+        const clear = (a, b) => b.left - a.right >= 4 || b.top >= a.bottom || a.top >= b.bottom;
+        return {
+          touching: all.slice(1).filter((e, i) => !clear(box(all[i]), box(e))).map((e) => e.textContent),
+          outside: all.filter((e) => box(e).left < box(e.parentElement).left - 1 || box(e).right > box(e.parentElement).right + 1).length,
+          edge: Math.round(box(all[0]).left - box(document.querySelector('.people-strip')).left),
+          page: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      const good = !r.touching.length && !r.outside && !r.page && r.edge >= 8;
+      console.log(good ? 'ok  ' : 'FAIL', `balance pills apart at ${width}px${amount ? ' with huge amounts' : ''}`, good ? '' : JSON.stringify(r));
+      if (!good) process.exitCode = 1;
+      if (width === 412) await p.screenshot({ path: S + (amount ? 'strip-huge.png' : 'strip.png'), clip: { x: 0, y: 0, width: 412, height: 520 } });
+    }
+  }
   console.log('ERRORS', errs); await br.close();
 })().catch(e => { console.error('FAIL', e); process.exit(1); });
