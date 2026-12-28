@@ -28,6 +28,13 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await p.click('button:has-text("Add the first expense")');
   await p.waitForTimeout(300);
   ok('keys are there while the amount is focused', await p.locator('.amount-hero .sum-keys').isVisible());
+  ok('the symbols are in the middle of their buttons, and the row in the middle of the sheet', await p.evaluate(() => {
+    const mid = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const near = (a, b) => Math.abs(a - b) <= 0.6;
+    const keys = [...document.querySelectorAll('.amount-hero .sum-keys button')];
+    const centred = keys.every((b) => { const [a, c] = [mid(b), mid(b.querySelector('svg'))]; return near(a[0], c[0]) && near(a[1], c[1]); });
+    return keys.length === 4 && centred && near((mid(keys[0])[0] + mid(keys[3])[0]) / 2, mid(document.querySelector('.modal'))[0]);
+  }));
   ok('it asks for the number pad', (await p.getAttribute(amount, 'inputmode')) === 'decimal');
   // Heights of the keys on every frame after a tap
   const steps = async (tap) => {

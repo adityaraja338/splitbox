@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Divide, Minus, Plus, X } from 'lucide-react';
 import { formatMoney, isSum, parseAmount } from '../logic.js';
 import { useMedia } from '../useMedia.js';
 import { Collapse } from './motion.jsx';
 
-const KEYS = [['+', 'Plus'], ['−', 'Minus'], ['×', 'Times'], ['÷', 'Divided by']];
+// Icons, not the characters: the font draws those below the middle of the button
+const KEYS = [['+', 'Plus', Plus], ['−', 'Minus', Minus], ['×', 'Times', X], ['÷', 'Divided by', Divide]];
 
 /** The big amount at the top of a form. Takes sums too: 450+120 (see parseAmount). */
 export function AmountHero({ value, onChange, currency, label = 'Amount', ...rest }) {
@@ -67,9 +69,9 @@ export function SumKeys({ field, text = '', currency = '', startOpen = false }) 
     <Collapse>
       {touch && focused && (
         <div className="sum-keys" role="toolbar" aria-label="Add up">
-          {KEYS.map(([key, name]) => (
+          {KEYS.map(([key, name, Icon]) => (
             // preventDefault: the field keeps the focus, so the phone's keyboard stays open
-            <button type="button" key={key} tabIndex={-1} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={() => press(key)}>{key}</button>
+            <button type="button" key={key} tabIndex={-1} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={() => press(key)}><Icon size={20} strokeWidth={2.4} aria-hidden="true" /></button>
           ))}
           {total >= 0 && <span className="sum-result">= {formatMoney(total, currency)}</span>}
         </div>
