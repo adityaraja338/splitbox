@@ -11,6 +11,7 @@ import { VIEW_VERSION, packView, unpackView } from './view.js';
 const tripRef = (code) => doc(db, 'trips', code);
 const entriesRef = (code) => collection(db, 'trips', code, 'entries');
 
+/** `people`: names, or { id, name } where the ids are already in use (importTrip). */
 export async function createTrip({ name, currency, people }) {
   await ensureUser();
   // Retry in the (astronomically unlikely) event of a code collision.
@@ -23,7 +24,7 @@ export async function createTrip({ name, currency, people }) {
       tx.set(ref, {
         name: name.trim(),
         currency,
-        people: people.map((n) => ({ id: newId(), name: n.trim() })),
+        people: people.map((p) => (p.id ? { id: p.id, name: p.name } : { id: newId(), name: p.trim() })),
         createdAt: serverTimestamp(),
         createdUid: currentUid(),
       });
@@ -133,6 +134,27 @@ export const newEntryId = (code) => doc(entriesRef(code)).id;
 export async function addEntry(code, entry, id = newEntryId(code)) {
   await ensureUser(); // instant for a device that has signed in before, even offline
   return setDoc(doc(entriesRef(code), id), stamped(entry));
+}
+
+/**
+ * A new trip with everything in it at once (splitwise.js), oldest entry first. Returns its code once the server
+ * has it all. If the connection drops after the trip is made, the rest is already queued on this phone and
+ * follows by itself, so it doesn't wait longer than 20 seconds.
+ */
+export async function importTrip(trip, entries) {
+  const code = await createTrip(trip);
+  // Ids in order, since everything saved together has the same time: keeps a day's expenses in sequence
+  const docs = entries.map((e, i) => [`i${String(i).padStart(4, '0')}${newId()}`, stamped({ ...e, createdBy: null })]);
+  const saves = [];
+  for (let i = 0; i < docs.length; i += 100) {
+    const batch = writeBatch(db);
+    const some = docs.slice(i, i + 100);
+    for (const [id, data] of some) batch.set(doc(entriesRef(code), id), data);
+    // All or nothing: if the server turns a batch down (a limit, say), try its entries one by one
+    saves.push(batch.commit().catch(() => Promise.all(some.map(([id, data]) => setDoc(doc(entriesRef(code), id), data)))));
+  }
+  await Promise.race([Promise.all(saves), new Promise((resolve) => { setTimeout(resolve, 20000); })]);
+  return code;
 }
 
 const stamped = (entry) => ({

@@ -26,6 +26,7 @@ settles up groups of up to 9).
 - **Shared balances**: couples and families owe, and get paid back, as one.
 - **Edit history**: see who changed an expense, when and what it was before, and go back to that version.
 - **Simplify debts** (on by default): the fewest payments to settle everyone, or switch it off to repay exactly who paid for you.
+- **Import from Splitwise:** choose the file it exports and see the balances match before anything is added.
 - **Repeating expenses** (rent, wifi): every week, 2 weeks, month or year, added for you when they're due.
 - **Sums in the amount:** type `450+120+80`; phones get + − × ÷ keys under the amount.
 - **Common pot** (optional): everyone puts money in at the start and shared costs come out of it. See what's

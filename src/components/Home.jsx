@@ -3,8 +3,9 @@ import { createTrip, tripExists } from '../api.js';
 import { navigate } from '../router.js';
 import { normalizeCode, viewIdFrom } from '../logic.js';
 import { getRecent, forgetTrip, setSeen } from '../storage.js';
-import { ChevronRight, Eye, X, Plus, Zap, WifiOff, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ChevronRight, Eye, X, Plus, Zap, WifiOff, ShieldCheck, ArrowRight, FileUp } from 'lucide-react';
 import { CURRENCIES, colorFor } from './ui.jsx';
+import ImportSheet from './ImportSheet.jsx';
 import { InstallCard } from './Pwa.jsx';
 import { Collapse } from './motion.jsx';
 
@@ -16,6 +17,7 @@ export default function Home() {
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
   const [joinError, setJoinError] = useState('');
+  const [importing, setImporting] = useState(false);
   const [recent, setRecent] = useState(getRecent);
   const focusRow = useRef(null);
 
@@ -195,10 +197,12 @@ export default function Home() {
         </div>
         <Collapse>{error && <p className="error">{error}</p>}</Collapse>
         <button className="btn primary block" disabled={busy}>{busy ? 'Creating…' : <>Create trip <ArrowRight size={18} /></>}</button>
+        <button type="button" className="link-btn import-link" onClick={() => setImporting(true)}><FileUp size={16} /> Import a group from Splitwise</button>
       </form>
 
       {/* Last: the browser offers installing a moment after load, which would push the forms down */}
       <InstallCard />
+      {importing && <ImportSheet onClose={() => setImporting(false)} />}
     </div>
   );
 }

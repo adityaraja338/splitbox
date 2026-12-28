@@ -219,6 +219,7 @@ export default function People({ trip, code, people, units, allPeople, entries, 
           <label className="field top-gap">
             <span>Currency</span>
             <select value={cur} onChange={(e) => saveTrip({ currency: e.target.value })}>
+              {!CURRENCIES.some(([sym]) => sym === cur) && <option value={cur}>{cur.trim()}</option>}
               {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
             </select>
           </label>

@@ -38,6 +38,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
 | `src/shared.js` | Pure shared-balance logic (see "Shared balances"): `balanceUnits`, `mergeStats`, `selfName`. Unit-tested. UI: `components/SharedBalances.jsx` (People tab), the "Only Asha & Ravi" chip in `SplitEditor.jsx`. |
 | `src/repeat.js` | Pure repeating-expense logic (see "Repeating expenses"): `dueRepeats`, `newRepeat`, `nextDate`, `latestOf`. Unit-tested. UI: the Repeat field in `ExpenseForm.jsx`, `components/Repeating.jsx` (People tab). |
+| `src/splitwise.js` | Pure Splitwise import (see "Import from Splitwise"): `readSplitwise`, `planImport`, `groupName`, `symbolOf`. Unit-tested. UI: `components/ImportSheet.jsx`, from the home page. |
 | `src/components/AmountInput.jsx` | `AmountHero` (big amount field) and `SumKeys`, the + − × ÷ keys right under an amount field while it's focused, on touch screens only (they were first pinned above the phone's keyboard, but browsers report its position too differently). Amount fields stay `inputMode="decimal"` text inputs, so phones show the number pad. Sums are read by `parseAmount` itself; `resolveSum` shows the result once a field is left. |
 | `src/pot.js` | Pure common-pot logic (see "Common pot"): `POT_ID`, `POT`, `potStatus`. Unit-tested. UI: `components/PotCard.jsx` (Balances tab), the Pot chip in the expense and payment forms. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
@@ -179,6 +180,21 @@ still counts as one) and cost per person don't change, so it can be made or undo
 - New ones copy the newest that isn't deleted, so a changed rent carries on. Adding goes through a
   transaction: it needs the server, and never flashes something that turns out to exist already.
 - The rules refuse one before its day (14 hours' leeway for time zones), in case a phone's clock is wrong.
+
+## Import from Splitwise
+
+The home page makes a new trip from Splitwise's CSV export (`importTrip` in api.js). The file never leaves the phone.
+
+- **Its person columns are net** (paid minus share), so who paid what is worked out: one payer is exact; several
+  are taken to share what nobody else owes equally. Balances are always exact, and the preview compares them
+  with the file's own "Total balance" rows.
+- Columns go by position, since headings follow the account's language. Only "Payment" needs translating (`PAYMENT`).
+- Anything unclear (dates changed by Excel, `12,50`) refuses the whole file rather than guess at money.
+- One currency per trip: the preview lets people pick. Refunds become payments; rows that change nobody's
+  balance are left out. Both are said in the preview.
+- **At most 500 entries** (`MAX_ROWS`): every phone that opens a trip reads them all, and the free plan has 50,000
+  reads a day. Older ones become one opening balance.
+- An equal split whose odd paisa went to someone else is saved as exact with `manual: []`; the list shows it as equal.
 
 ## Common pot
 

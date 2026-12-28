@@ -21,6 +21,9 @@ function dateLabel(d) {
   return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
+// Split equally, except that someone else got the odd paisa (imported, splitwise.js)
+const oddPaisa = (split) => split?.mode === 'exact' && !split.items && split.manual?.length === 0;
+
 export default function ExpenseList({ entries, byId, activeCount, me, mine: together, currency, marks, onOpen, onAdd, repeats, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
   const on = isFiltering(filter);
   const shown = useMemo(
@@ -132,7 +135,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, mine: toge
                       <div className="title-line clamp-2" title={e.title}>{e.title}</div>
                       <div className="sub-line clamp-2">
                         {payerLabel(e, name, me)} paid · {n === activeCount ? 'everyone' : `${n} ${n === 1 ? 'person' : 'people'}`}
-                        {e.split?.mode !== 'equal' && ` · ${e.split?.items ? 'by item' : e.split?.mode === 'exact' ? 'exact amounts' : 'by percentage'}`}
+                        {e.split?.mode !== 'equal' && !oddPaisa(e.split) && ` · ${e.split?.items ? 'by item' : e.split?.mode === 'exact' ? 'exact amounts' : 'by percentage'}`}
                         {repeat && <Repeat className="repeat-icon" size={13} role="img" aria-label={`Repeats ${everyLabel(repeat.every).toLowerCase()}`} />}
                       </div>
                     </div>

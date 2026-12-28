@@ -157,6 +157,12 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('simplify switch', () => p.click('.switch.mini input'));
   await during('person details open', () => p.click('.person-row:has-text("Ravi") .person-head'));
   await during('mark paid: toast', async () => { await p.click('.confirm-ok, .my-summary button:has-text("Mark paid"), .my-summary button:has-text("paid"), .settle button:has-text("Mark paid")'); });
+  await p.goto(BASE);
+  await p.waitForTimeout(500);
+  await during('import sheet opens', () => p.click('.import-link'));
+  const csv = `Date,Description,Category,Cost,Currency,${Array.from({ length: 12 }, (_, i) => `P${i}`).join(',')}\n2026-12-01,Tea,General,120,INR,110${',-10'.repeat(11)}\n`;
+  await during('import preview opens', () => p.setInputFiles('.import-sheet input[type=file]', { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }));
+  await during('import sheet closes', () => p.click('.modal-foot >> text=Cancel'));
   await p.route(/google\.firestore/, () => {}); // a server that never answers
   await p.goto(`${BASE}/t/ZZZZZZZZZZ`, { waitUntil: 'commit' });
   await p.waitForSelector('.skel-hero', { timeout: 4000 }).then(() => during('loading screen', async () => {}), () => say(false, 'loading screen not seen'));
