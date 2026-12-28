@@ -1,6 +1,5 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
-// Sums in amount fields, and the + − × ÷ keys above a phone's keyboard (the keyboard itself is faked:
-// a browser under test has none, so the visible area is shrunk the way a real one does).
+// Sums in amount fields, and the + − × ÷ keys under the focused one on a phone.
 const { chromium } = require('playwright');
 const { autoConfirm } = require('./helpers.cjs');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
@@ -12,17 +11,12 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     console.log(good ? 'ok  ' : 'FAIL', label, good ? '' : JSON.stringify(got));
     if (!good) process.exitCode = 1;
   };
-  const p = await (await br.newContext({ viewport: { width: 320, height: 700 } })).newPage();
+  const p = await (await br.newContext({ viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage();
   p.setDefaultTimeout(10000);
   p.on('pageerror', (e) => errs.push(e.message));
   await autoConfirm(p);
-  await p.addInitScript(() => {
-    const vv = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
-    Object.defineProperty(window, 'visualViewport', { value: vv });
-    window.keyboard = (h) => { vv.height = window.innerHeight - h; vv.dispatchEvent(new Event('resize')); };
-  });
   const amount = '.modal input[aria-label="Amount"]';
-  const key = (name) => p.click(`.sum-keys [aria-label="${name}"]`);
+  const key = (name) => p.tap(`.sum-keys [aria-label="${name}"]`);
   const text = (sel) => p.innerText(sel).then((t) => t.replace(/\s+/g, ' '));
 
   await p.goto(BASE);
@@ -33,18 +27,29 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await p.click('.pick:has-text("Asha")');
   await p.click('button:has-text("Add the first expense")');
   await p.waitForTimeout(300);
-  await p.click(amount);
-  ok('no keys without a keyboard', !(await p.$('.sum-keys')));
-  await p.evaluate(() => window.keyboard(280));
-  await p.waitForSelector('.sum-keys');
-  await p.waitForTimeout(250);
-  const box = await p.locator('.sum-keys').boundingBox();
-  ok('keys sit right on top of the keyboard', Math.abs(box.y + box.height - 420) <= 1, box);
+  ok('keys are there while the amount is focused', await p.locator('.amount-hero .sum-keys').isVisible());
+  ok('it asks for the number pad', (await p.getAttribute(amount, 'inputmode')) === 'decimal');
+  // Heights of the keys on every frame after a tap
+  const steps = async (tap) => {
+    await p.evaluate(() => {
+      window.__h = []; window.__done = false;
+      const end = performance.now() + 600;
+      const f = () => { window.__h.push(Math.round(document.querySelector('.amount-hero .sum-keys')?.closest('.collapse').getBoundingClientRect().height ?? 0)); if (performance.now() < end) requestAnimationFrame(f); else window.__done = true; };
+      requestAnimationFrame(f);
+    });
+    await tap();
+    await p.waitForFunction(() => window.__done);
+    const h = await p.evaluate(() => window.__h);
+    return { last: h.at(-1), between: new Set(h.filter((x) => x > 2 && x < 54)).size };
+  };
+  const shut = await steps(() => p.tap('#exp-title'));
+  ok('they close gradually on another field', shut.last === 0 && shut.between >= 2, shut);
+  const back = await steps(() => p.tap(amount));
+  ok('and open gradually again', back.last > 50 && back.between >= 2, back);
   await p.keyboard.type('450');
   await key('Times'); await key('Plus'); // the second replaces the first
   await p.keyboard.type('120');
   ok('they type into the field and keep it focused', (await p.inputValue(amount)) === '450+120', await p.inputValue(amount));
-  ok('the result shows by the keys', (await text('.sum-result')) === '= 570');
   await key('Plus');
   await p.keyboard.type('80.50');
   await p.waitForTimeout(300);
@@ -52,17 +57,24 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   ok('a long sum fits 320px', await p.evaluate(() => { const m = document.querySelector('.modal-body'); return m.scrollWidth <= m.clientWidth; }));
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   await p.fill('#exp-title', 'Autos');
-  await p.waitForSelector('.sum-keys', { state: 'detached' });
-  ok('other fields have no keys', true);
-  await p.evaluate(() => window.keyboard(0));
 
   await p.click('.segmented >> text=Exact');
-  await p.fill('input[aria-label="Ravi\'s amount"]', '100+50');
+  await p.tap('input[aria-label="Ravi\'s amount"]');
+  await p.keyboard.type('100');
+  await key('Plus');
+  await p.keyboard.type('50');
+  await p.waitForTimeout(350);
+  ok('one set of keys, with the result', (await p.locator('.sum-keys').count()) === 1 && (await text('.sum-result')) === '= ₹150');
+  ok('the result isn\'t cut off, on one line with the keys', await p.evaluate(() => { const r = document.querySelector('.sum-result'); return r.scrollWidth <= r.clientWidth && document.querySelector('.sum-keys').clientHeight < 60; }));
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '-exact.png') });
   await p.click('#exp-title');
   ok('a person\'s amount takes a sum too', (await p.inputValue('input[aria-label="Ravi\'s amount"]')) === '150' && (await p.inputValue('input[aria-label="Asha\'s amount"]')) === '500.50');
   await p.click('.segmented >> text=Items');
   await p.fill('.bill-line > input', 'Beer');
   await p.fill('.bill-line .small-input input', '3x180');
+  await p.waitForTimeout(350);
+  ok('bill items have the keys too', (await text('.bill .sum-result')) === '= ₹540');
+  if (process.env.SHOT) { await p.locator('.bill').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.SHOT.replace('.png', '-item.png') }); }
   await p.click('#exp-title');
   ok('so does a bill item', (await p.inputValue('.bill-line .small-input input')) === '540');
   await p.click('.segmented >> text=Equal');
@@ -76,6 +88,21 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   ok('the result is saved', /₹650/.test(await text('.expense-row')), await text('.expense-row'));
   await p.click('.expense-row');
   ok('and reopens as a plain amount', (await p.inputValue(amount)) === '650');
+
+  await p.tap('#exp-title');
+  await p.tap(amount);
+  await p.tap('.modal-foot >> text=Cancel');
+  await p.waitForSelector('.modal', { state: 'detached' });
+
+  // On a computer there are no keys: people type them
+  const pc = await (await br.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  await pc.goto(p.url());
+  await pc.click('.pick:has-text("Ravi")');
+  await pc.waitForSelector('.modal', { state: 'detached' });
+  await pc.click('.expense-row');
+  await pc.fill(amount, '45*2');
+  await pc.waitForTimeout(350);
+  ok('no keys on a computer, sums still work', !(await pc.$('.sum-keys')) && /₹90/.test(await pc.innerText('.sum-total')));
 
   ok('no page errors', !errs.length, errs);
   await br.close();

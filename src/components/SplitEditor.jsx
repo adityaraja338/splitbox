@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
 import { formatMoney, resolveSum } from '../logic.js';
 import { leftLabel } from '../split.js';
 import { Avatar, Segmented } from './ui.jsx';
+import { SumKeys } from './AmountInput.jsx';
 import { Collapse } from './motion.jsx';
 import BillItems from './BillItems.jsx';
 
@@ -18,37 +19,41 @@ const MODES = [
  * again. While focused it may be empty; the automatic value only comes back on blur.
  */
 export function PartInput({ name, label, percent = false, text = '', locked, currency, onType, onRelease }) {
+  const field = useRef(null);
   const [empty, setEmpty] = useState(false);
   const [typing, setTyping] = useState(false); // a sum shows its result afterwards
   return (
-    <div className={`money-input small-input ${percent ? 'pct-input' : ''} ${locked ? 'locked' : 'auto'}`}>
-      {locked && (
-        <button
-          type="button"
-          className="lock-btn"
-          onClick={onRelease}
-          aria-label={`Unlock ${name}, adjust automatically`}
-          title="Fixed. Tap to adjust automatically"
-        >
-          <Lock size={13} />
-        </button>
-      )}
-      {!percent && currency && !locked && <span className="prefix">{currency}</span>}
-      <input
-        data-sum={percent ? undefined : true}
-        value={empty ? '' : typing ? text : resolveSum(text)}
-        onFocus={(e) => { setTyping(true); e.target.select(); }}
-        onChange={(e) => {
-          setEmpty(e.target.value === '');
-          onType(e.target.value);
-        }}
-        onBlur={() => { setEmpty(false); setTyping(false); }}
-        inputMode="decimal"
-        placeholder={text || '0'}
-        aria-label={label}
-      />
-      {percent && <span className="suffix">%</span>}
-    </div>
+    <>
+      <div className={`money-input small-input ${percent ? 'pct-input' : ''} ${locked ? 'locked' : 'auto'}`}>
+        {locked && (
+          <button
+            type="button"
+            className="lock-btn"
+            onClick={onRelease}
+            aria-label={`Unlock ${name}, adjust automatically`}
+            title="Fixed. Tap to adjust automatically"
+          >
+            <Lock size={13} />
+          </button>
+        )}
+        {!percent && currency && !locked && <span className="prefix">{currency}</span>}
+        <input
+          ref={field}
+          value={empty ? '' : typing ? text : resolveSum(text)}
+          onFocus={(e) => { setTyping(true); e.target.select(); }}
+          onChange={(e) => {
+            setEmpty(e.target.value === '');
+            onType(e.target.value);
+          }}
+          onBlur={() => { setEmpty(false); setTyping(false); }}
+          inputMode="decimal"
+          placeholder={text || '0'}
+          aria-label={label}
+        />
+        {percent && <span className="suffix">%</span>}
+      </div>
+      {!percent && <SumKeys field={field} text={text} currency={currency} />}
+    </>
   );
 }
 

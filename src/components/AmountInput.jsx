@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatMoney, isSum, parseAmount } from '../logic.js';
-import { Collapse, usePresence } from './motion.jsx';
+import { useMedia } from '../useMedia.js';
+import { Collapse } from './motion.jsx';
 
 const KEYS = [['+', 'Plus'], ['−', 'Minus'], ['×', 'Times'], ['÷', 'Divided by']];
 
 /** The big amount at the top of a form. Takes sums too: 450+120 (see parseAmount). */
 export function AmountHero({ value, onChange, currency, label = 'Amount', ...rest }) {
+  const field = useRef(null);
   const total = isSum(value) ? parseAmount(value) : NaN;
   const long = value.length > 8;
   return (
@@ -13,77 +15,65 @@ export function AmountHero({ value, onChange, currency, label = 'Amount', ...res
       <div className="money-input">
         {currency && <span className="prefix">{currency.trim()}</span>}
         <input
+          ref={field}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           inputMode="decimal"
           placeholder="0"
           aria-label={label}
-          data-sum
           style={long ? { width: `${Math.min(value.length, 22)}ch` } : undefined}
           {...rest}
         />
       </div>
       <Collapse>{total >= 0 && <div className="sum-total">= {formatMoney(total, currency)}</div>}</Collapse>
+      <SumKeys field={field} startOpen={Boolean(rest.autoFocus)} />
     </div>
   );
 }
 
 /**
- * + − × ÷ on top of the phone's keyboard, since number keyboards don't have them. Shows while an
- * input marked data-sum has the keyboard open. Mounted once, in App.
+ * + − × ÷ right under an amount field while it's being typed in, since a phone's number keyboard
+ * doesn't have them. Touch screens only: elsewhere people type them. `field` = the input's ref;
+ * `text` (optional) = what's in it, to show the result next to the keys.
  */
-export function SumKeys() {
-  const [field, setField] = useState(null);
-  const [text, setText] = useState('');
-  const [lift, setLift] = useState(0); // how much of the window the keyboard covers
-
+export function SumKeys({ field, text = '', currency = '', startOpen = false }) {
+  const touch = useMedia('(pointer: coarse)');
+  const [focused, setFocused] = useState(startOpen);
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return undefined;
-    const measure = () => setLift(vv.scale > 1.05 ? 0 : Math.round(window.innerHeight - vv.height - vv.offsetTop));
-    const focus = (e) => {
-      const el = e.target.matches?.('input[data-sum]') ? e.target : null;
-      setField(el);
-      if (el) setText(el.value);
-      measure();
-    };
-    const blur = () => setField(null);
-    const input = (e) => e.target.matches?.('input[data-sum]') && setText(e.target.value);
-    document.addEventListener('focusin', focus);
-    document.addEventListener('focusout', blur);
-    document.addEventListener('input', input);
-    vv.addEventListener('resize', measure);
-    vv.addEventListener('scroll', measure);
+    const el = field.current;
+    const update = () => setFocused(document.activeElement === el);
+    const blur = () => setFocused(false);
+    update();
+    el.addEventListener('focus', update);
+    el.addEventListener('blur', blur);
     return () => {
-      document.removeEventListener('focusin', focus);
-      document.removeEventListener('focusout', blur);
-      document.removeEventListener('input', input);
-      vv.removeEventListener('resize', measure);
-      vv.removeEventListener('scroll', measure);
+      el.removeEventListener('focus', update);
+      el.removeEventListener('blur', blur);
     };
-  }, []);
-
+  }, [field]);
   const total = isSum(text) ? parseAmount(text) : NaN;
-  const { mounted, closing, value } = usePresence(field && lift > 120 ? { lift, result: total >= 0 ? `= ${formatMoney(total)}` : '' } : null, 160);
-  if (!mounted) return null;
 
   function press(key) {
-    if (!field) return;
-    const at = field.selectionStart ?? field.value.length;
-    const before = field.value.slice(0, at).trimEnd();
+    const el = field.current;
+    const at = el.selectionStart ?? el.value.length;
+    const before = el.value.slice(0, at).trimEnd();
     if (!before) return;
     const swap = /[-+*/×÷−]$/.test(before); // changed their mind: replace the last one
-    field.setRangeText(key, swap ? before.length - 1 : at, field.selectionEnd ?? at, 'end');
-    field.dispatchEvent(new Event('input', { bubbles: true }));
+    el.setRangeText(key, swap ? before.length - 1 : at, el.selectionEnd ?? at, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   return (
-    <div className={`sum-keys ${closing ? 'closing' : ''}`} style={{ bottom: value.lift }} role="toolbar" aria-label="Add up">
-      {KEYS.map(([key, name]) => (
-        // Keeping the focus in the field keeps the keyboard open
-        <button type="button" key={key} aria-label={name} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => press(key)}>{key}</button>
-      ))}
-      <span className="sum-result">{value.result}</span>
-    </div>
+    <Collapse>
+      {touch && focused && (
+        <div className="sum-keys" role="toolbar" aria-label="Add up">
+          {KEYS.map(([key, name]) => (
+            // preventDefault: the field keeps the focus, so the phone's keyboard stays open
+            <button type="button" key={key} tabIndex={-1} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={() => press(key)}>{key}</button>
+          ))}
+          {total >= 0 && <span className="sum-result">= {formatMoney(total, currency)}</span>}
+        </div>
+      )}
+    </Collapse>
   );
 }

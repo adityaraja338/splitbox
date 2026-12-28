@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react';
 import { MAX_ITEMS, newItem, whoHad } from '../bill.js';
 import { formatMoney, resolveSum } from '../logic.js';
 import { Avatar } from './ui.jsx';
+import { SumKeys } from './AmountInput.jsx';
 import { Collapse } from './motion.jsx';
 
 /** The bill, line by line (see bill.js). `people` = who was there; `plan` = planBill()'s result. */
@@ -90,7 +91,6 @@ function Line({ item, fresh, people, currency, onChange, onNext, last }) {
                 {currency.trim() && <span className="prefix">{currency.trim()}</span>}
                 <input
                   ref={price}
-                  data-sum
                   value={typing ? item.text : resolveSum(item.text)}
                   onFocus={() => setTyping(true)}
                   onBlur={() => setTyping(false)}
@@ -104,6 +104,7 @@ function Line({ item, fresh, people, currency, onChange, onNext, last }) {
               </div>
               <button type="button" className="icon-btn" aria-label={`Remove ${label}`} title="Remove" onClick={() => onChange({ gone: true })}><X size={17} /></button>
             </div>
+            <SumKeys field={price} text={item.text} currency={currency} />
             <div className="bill-who" role="group" aria-label={`Who had ${label}`}>
               {people.map((p) => (
                 <button

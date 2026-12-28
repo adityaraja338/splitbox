@@ -46,7 +46,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `budget.cjs` | Trip budget: set, change, remove + Undo, over budget, synced, shown to view-only visitors, in the shared message, loading screen as tall as the balance card, bad values refused by the rules |
 | `items.cjs` | Split by item: who had what, tax/tip/discount in proportion, amount follows the items, Enter moves on, reopening on another phone at 320px, history + restore, switching modes, view-only visitors |
 | `repeat.cjs` | Repeating expenses, using phones with their clocks moved: added once when due even if two phones open together, copies the latest amount, deleted ones stay deleted, a fast clock is refused by the rules, stopping, only looks ahead |
-| `sums.cjs` | `450+120` in the amount, a person's exact amount and bill items; the + − × ÷ keys above a (faked) phone keyboard at 320px |
+| `sums.cjs` | `450+120` in the amount, a person's exact amount and bill items; the + − × ÷ keys on a phone (320px): only under the focused amount, open and close gradually, number pad stays; none on a computer |
 | `pot.cjs` | Common pot: start, pay all or part from it, warning when it's too small, top up + Undo, who put in what (also with a shared balance), change the keeper, money back, view-only visitors at 320px |
 | `categories.cjs` | Categories guessed from titles, changed by hand (and back), synced; totals on People; tap to filter |
 | `payers.cjs` | Several people paying one expense: amounts fill in, must add up, survive a reload, and switch back to one payer |

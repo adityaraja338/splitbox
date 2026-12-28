@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addPerson, renamePerson, removePerson, restorePerson, setBudget, updateTrip } from '../api.js';
 import { MAX_AMOUNT, budgetStatus, isPersonUsed, formatMoney, parseAmount, toInput } from '../logic.js';
 import { Eye, Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
+import { SumKeys } from './AmountInput.jsx';
 import { Collapse } from './motion.jsx';
 import Categories from './Categories.jsx';
 import Repeating from './Repeating.jsx';
@@ -15,6 +16,7 @@ export default function People({ trip, code, people, units, allPeople, entries, 
   const [editName, setEditName] = useState('');
   const [editMode, setEditMode] = useState(false);
   const [tripName, setTripName] = useState(trip.name);
+  const budgetField = useRef(null);
   const [budgetText, setBudgetText] = useState(toInput(trip.budget));
   useEffect(() => setBudgetText(toInput(trip.budget)), [trip.budget]); // changed here or on another phone
   const cur = trip.currency ?? '';
@@ -205,12 +207,13 @@ export default function People({ trip, code, people, units, allPeople, entries, 
             <div className="row">
               <div className="money-input">
                 {cur && <span className="prefix">{cur.trim()}</span>}
-                <input value={budgetText} onChange={(e) => setBudgetText(e.target.value)} inputMode="decimal" data-sum placeholder="No budget" maxLength={16} aria-labelledby="budget-label" />
+                <input value={budgetText} onChange={(e) => setBudgetText(e.target.value)} inputMode="decimal" ref={budgetField} placeholder="No budget" maxLength={30} aria-labelledby="budget-label" />
               </div>
               <button className="btn" disabled={!budgetOk || newBudget === (trip.budget || 0)}>
                 {trip.budget && budgetOk && !newBudget ? 'Remove' : 'Save'}
               </button>
             </div>
+            <SumKeys field={budgetField} text={budgetText} currency={cur} />
             <Collapse>{!budgetOk && <p className="error">Enter an amount, like 50000</p>}</Collapse>
           </form>
           <label className="field top-gap">

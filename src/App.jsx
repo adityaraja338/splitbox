@@ -3,7 +3,6 @@ import { isConfigured } from './firebase.js';
 import Home from './components/Home.jsx';
 import Trip from './components/Trip.jsx';
 import { UpdateBanner } from './components/Pwa.jsx';
-import { SumKeys } from './components/AmountInput.jsx';
 import { ConfirmHost } from './components/ui.jsx';
 
 export default function App() {
@@ -29,7 +28,6 @@ export default function App() {
       {m ? <Trip key={m[1] + id} code={id} readOnly={m[1] === 'v'} /> : <Home />}
       <UpdateBanner />
       <ConfirmHost />
-      <SumKeys />
     </>
   );
 }

@@ -1299,19 +1299,26 @@ li:last-child > .cat-row { border-bottom: 0; }
 .amount-hero.long .money-input { max-width: 100%; }
 .amount-hero.long .money-input input { font-size: 1.5rem; line-height: 3.4rem; min-width: 0; letter-spacing: -0.01em; }
 .sum-total { padding-top: 8px; font-size: 1.05rem; font-weight: 750; color: var(--brand); font-variant-numeric: tabular-nums; }
-.sum-keys {
-  position: fixed; left: 0; right: 0; z-index: 80; display: flex; align-items: center; gap: 8px; padding: 6px 12px;
-  background: var(--card); border-top: 1px solid var(--hairline); animation: sum-keys-in 0.18s var(--ease) both;
-}
-.sum-keys.closing { animation: sum-keys-out 0.14s ease both; pointer-events: none; }
+.sum-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 2px; }
 .sum-keys button {
-  width: clamp(44px, 13vw, 52px); height: 42px; flex: none; border: 0; border-radius: 12px; background: var(--chip); color: var(--text);
+  width: 48px; height: 42px; flex: 0 1 auto; padding: 0; border: 0; border-radius: 12px; background: var(--chip); color: var(--text);
   font: inherit; font-size: 1.35rem; font-weight: 600; line-height: 1; cursor: pointer; transition: scale 0.12s, background-color 0.12s;
 }
 .sum-keys button:active { scale: 0.92; background-color: var(--brand-soft); }
-.sum-result { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 750; color: var(--brand); font-variant-numeric: tabular-nums; }
-@keyframes sum-keys-in { from { opacity: 0; transform: translateY(12px); } }
-@keyframes sum-keys-out { to { opacity: 0; transform: translateY(12px); } }
+.sum-result { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; font-weight: 750; color: var(--brand); font-variant-numeric: tabular-nums; }
+.amount-hero .sum-keys button { width: 60px; height: 44px; }
+/* The form's gap would make it jump by 7px at the start and end */
+.budget-form > .collapse { margin-top: -7px; }
+.budget-form > .collapse .error { padding-top: 7px; }
+/* In a list of people they get a line of their own under the name and field */
+.split-list.custom li { flex-wrap: wrap; row-gap: 0; }
+.split-list li > .collapse { flex: 1 1 100%; }
+@media (max-width: 350px) {
+  .split-list.custom li { row-gap: 6px; }
+  .split-list li > .collapse { margin-top: -6px; }
+  .sum-keys { gap: 6px; }
+  .sum-keys button { width: 40px; }
+}
 
 /* Repeating expenses */
 .repeat-field { gap: 0; }
