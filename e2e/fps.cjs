@@ -157,6 +157,15 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('simplify switch', () => p.click('.switch.mini input'));
   await during('person details open', () => p.click('.person-row:has-text("Ravi") .person-head'));
   await during('mark paid: toast', async () => { await p.click('.confirm-ok, .my-summary button:has-text("Mark paid"), .my-summary button:has-text("paid"), .settle button:has-text("Mark paid")'); });
+  await p.waitForTimeout(400);
+  if (await p.$('.modal')) await p.keyboard.press('Escape'); // the confirm sheet
+  await p.waitForSelector('.modal', { state: 'detached' });
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.click('.invite-btn');
+  await p.waitForTimeout(400);
+  await during('QR code opens', () => p.click('.share-row:has-text("QR code")'));
+  await during('QR code: view only', () => p.click('.qr-panel >> text=View only'));
+  await during('QR code closes', () => p.click('.qr-back'));
   await p.goto(BASE);
   await p.waitForTimeout(500);
   await during('import sheet opens', () => p.click('.import-link'));

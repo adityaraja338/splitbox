@@ -17,6 +17,7 @@ const SUITE = [
   'undo-share.cjs', // Undo on delete / mark paid (also offline), Share summary
   'split.cjs', // exact/percent: typed values stay fixed, the rest adjust, across save + reopen
   'items.cjs', // splitting a bill by item: tax in proportion, total follows the items, history, view-only
+  'qr.cjs', // invite by QR code: a scanner reads the right link, on light, dark and small screens
   'import.cjs', // a Splitwise export becomes a trip: preview, currencies, bad files, long histories
   'repeat.cjs', // repeating expenses: added once when due, copy the latest, stop, wrong clocks
   'sums.cjs', // 450+120 in amount fields, + − × ÷ keys under the focused amount

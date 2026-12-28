@@ -626,6 +626,9 @@ export default function Trip({ code, readOnly = false }) {
       )}
       {editing?.kind === 'invite' && (
         <InviteSheet
+          code={code}
+          editUrl={shareUrl}
+          onViewUrl={viewUrl}
           onEdit={async () => { if (await share()) setEditing(null); }}
           onView={async () => { if (await shareView()) setEditing(null); }}
           onClose={() => setEditing(null)}

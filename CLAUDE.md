@@ -59,7 +59,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/components/Balances.jsx` | Your balance (`MySummary`), everyone's debts (first 5 + Show all; a small Simplify switch + ⓘ in the card footer, hint when off), collapsible per-person rows. |
 | `src/components/People.jsx` | Cost per person (each person's share, `stats.spent`) + total; rename/remove behind Edit; trip settings. |
 | Budget | `budgetStatus()` in `logic.js`; set in Trip settings (People tab), shown on the balance card, under the People total, and in the PDF, Excel and shared message. The card is taller with one (don't squeeze it in: that looked cramped); `rememberTrip` notes it on the phone so `TripSkeleton` starts at the right height (`e2e/budget.cjs` checks both). |
-| `src/components/InviteSheet.jsx` | Invite asks "Can edit" or "View only" before sending a link. |
+| `src/components/InviteSheet.jsx` | Invite asks "Can edit" or "View only" before sending a link, or shows either as a QR code. It's drawn on the phone (`uqr`); never use an online QR service, which would see the trip link. Always dark on white with 4 empty squares around it, or cameras can't read it. |
 | `src/components/Deleted.jsx` | "Recently deleted" dialog with Restore. |
 | `src/components/Pwa.jsx` | `UpdateBanner` (only when a deploy lands while the app is open) and `InstallCard` (Android prompt / iOS steps). |
 | `src/components/ui.jsx` | `Modal` (bottom sheet on phones, dialog on desktop), `askConfirm()` + `<ConfirmHost/>` (in-app confirm; **never use `window.confirm`**), `Avatar`/`AvatarStack` (colour by position in trip via `setTripPeople`), `CategoryTile` (icon from the category or title), `Toast`, `CURRENCIES`. |
