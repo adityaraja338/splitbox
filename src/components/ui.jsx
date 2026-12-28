@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { inTransition } from '../transition.js';
 import { usePresence } from './motion.jsx';
+import { isAutomatic } from '../repeat.js';
 import { categoryFor } from '../category.js';
 import {
   X, AlertCircle, CheckCircle2, Plane, TrainFront, Bus, Fuel, Car, BedDouble, Wine, Coffee, Utensils,
   ShoppingCart, Ticket, ShoppingBag, Pill, ReceiptText, PiggyBank,
+  House,
 } from 'lucide-react';
 
 export const CURRENCIES = [
@@ -208,7 +210,7 @@ const ICONS = { // icon → [colour class, component]
   plane: ['flights', Plane], train: ['transport', TrainFront], bus: ['transport', Bus], fuel: ['fuel', Fuel], car: ['transport', Car],
   stay: ['stay', BedDouble], drinks: ['drinks', Wine], coffee: ['coffee', Coffee], food: ['food', Utensils],
   groceries: ['groceries', ShoppingCart], tickets: ['activities', Ticket], shopping: ['shopping', ShoppingBag],
-  health: ['health', Pill], other: ['other', ReceiptText],
+  home: ['home', House], health: ['health', Pill], other: ['other', ReceiptText],
 };
 
 /** Icon for an expense: from the category if one was picked, otherwise from the title. */
@@ -277,12 +279,13 @@ export function Toast({ toast }) {
 export function AuditLine({ entry, people }) {
   const name = (id) => people.find((p) => p.id === id)?.name;
   const added = name(entry.createdBy);
+  const automatic = isAutomatic(entry.id); // a repeating expense
   const edited = entry.updatedBy && entry.updatedBy !== entry.createdBy ? name(entry.updatedBy) : null;
-  if (!added && !edited) return null;
+  if (!added && !edited && !automatic) return null;
   return (
     <p className="muted small audit">
-      {added && `Added by ${added}`}
-      {added && edited && ' · '}
+      {automatic ? 'Added automatically' : added && `Added by ${added}`}
+      {(added || automatic) && edited && ' · '}
       {edited && `last edited by ${edited}`}
     </p>
   );

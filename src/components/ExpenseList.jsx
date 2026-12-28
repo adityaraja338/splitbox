@@ -1,8 +1,9 @@
 import { useMemo, useRef } from 'react';
-import { ArrowRight, ReceiptText, SearchX, Sparkles } from 'lucide-react';
+import { ArrowRight, ReceiptText, Repeat, SearchX, Sparkles } from 'lucide-react';
 import { expensePayers, expenseShares, formatMoney, payerLabel } from '../logic.js';
 import { POT_ID } from '../pot.js';
 import { filterEntries, isFiltering, NO_FILTER } from '../filter.js';
+import { everyLabel, repeatOf } from '../repeat.js';
 import { categoryOf } from '../category.js';
 import { CategoryTile } from './ui.jsx';
 import ExpenseFilter from './ExpenseFilter.jsx';
@@ -20,7 +21,7 @@ function dateLabel(d) {
   return dt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: dt.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
-export default function ExpenseList({ entries, byId, activeCount, me, mine: together, currency, marks, onOpen, onAdd, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
+export default function ExpenseList({ entries, byId, activeCount, me, mine: together, currency, marks, onOpen, onAdd, repeats, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
   const on = isFiltering(filter);
   const shown = useMemo(
     () => (on ? filterEntries(entries, filter, (id) => byId[id]?.name || '', categoryOf) : entries),
@@ -108,6 +109,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, mine: toge
                     </li>
                   );
                 }
+                const repeat = repeatOf(repeats, e.id);
                 const shares = expenseShares(e);
                 const n = Object.keys(shares).length;
                 let mine = null;
@@ -131,6 +133,7 @@ export default function ExpenseList({ entries, byId, activeCount, me, mine: toge
                       <div className="sub-line clamp-2">
                         {payerLabel(e, name, me)} paid · {n === activeCount ? 'everyone' : `${n} ${n === 1 ? 'person' : 'people'}`}
                         {e.split?.mode !== 'equal' && ` · ${e.split?.items ? 'by item' : e.split?.mode === 'exact' ? 'exact amounts' : 'by percentage'}`}
+                        {repeat && <Repeat className="repeat-icon" size={13} role="img" aria-label={`Repeats ${everyLabel(repeat.every).toLowerCase()}`} />}
                       </div>
                     </div>
                     <div className="right">

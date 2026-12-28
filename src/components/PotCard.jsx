@@ -4,6 +4,7 @@ import { addToPot, deleteEntry, removePot, setPotHolder } from '../api.js';
 import { MAX_AMOUNT, formatMoney, parseAmount } from '../logic.js';
 import { POT } from '../pot.js';
 import { Avatar, Modal } from './ui.jsx';
+import { AmountHero } from './AmountInput.jsx';
 import { Collapse } from './motion.jsx';
 
 /**
@@ -126,12 +127,7 @@ function MoneySheet({ code, pot, people, me, currency, flash, onClose }) {
     <Modal title={starting ? 'Start a common pot' : 'Add money to the pot'} onClose={onClose} footer={footer}>
       <form id="pot-form" onSubmit={save}>
         <p className="center muted small pot-each">Each person puts in</p>
-        <div className="amount-hero">
-          <div className="money-input">
-            {currency && <span className="prefix">{currency.trim()}</span>}
-            <input value={text} onChange={(e) => { setText(e.target.value); setError(''); }} inputMode="decimal" placeholder="0" aria-label="Amount each" autoFocus />
-          </div>
-        </div>
+        <AmountHero value={text} onChange={(v) => { setText(v); setError(''); }} currency={currency} label="Amount each" autoFocus />
         <div className="field">
           <span>Who is putting money in?</span>
           <Chips people={people} me={me} role="checkbox" kind="giver-chip" label="Who is putting money in" isOn={(id) => picked.includes(id)}

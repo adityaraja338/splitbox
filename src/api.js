@@ -159,6 +159,28 @@ export function addToPot(code, { from, amount, holder, me }, onError) {
   }).catch(onError);
   return ids;
 }
+/** A repeating expense's schedule (repeat.js); null stops it. */
+export const setRepeat = (code, root, schedule) => updateTrip(code, { [`repeats.${root}`]: schedule || deleteField() });
+
+/**
+ * Add repeating expenses that are due (from dueRepeats). Each goes through a transaction, so it needs the server
+ * and does nothing if another phone was first or the repeating was stopped. Returns the titles it added.
+ */
+export async function addRepeats(code, due) {
+  await ensureUser();
+  const added = [];
+  for (const { root, id, date, copy } of due) {
+    const ref = doc(entriesRef(code), id);
+    const title = await runTransaction(db, async (tx) => {
+      const [trip, there, from] = await Promise.all([tx.get(tripRef(code)), tx.get(ref), tx.get(doc(entriesRef(code), copy))]);
+      if (there.exists() || !trip.data()?.repeats?.[root] || !from.exists() || from.data().deletedAt) return null;
+      tx.set(ref, stamped({ type: 'expense', ...content(from.data()), date, createdBy: null }));
+      return from.data().title;
+    });
+    if (title) added.push(title);
+  }
+  return added;
+}
 export const setPotHolder = (code, holder) => updateTrip(code, { pot: { holder } });
 export const removePot = (code) => updateTrip(code, { pot: deleteField() });
 

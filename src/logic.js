@@ -26,9 +26,32 @@ export function newId() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Parse a user-entered amount like "12.5" or "1,234.56" into minor units. Returns NaN if invalid. */
+const tidySum = (str) => String(str ?? '').replace(/[,\s]/g, '').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/[-+*/]+$/, '');
+
+/** "450+120" is a sum; "450" and "450+" (still typing) aren't. */
+export const isSum = (str) => /\d[-+*/]/.test(tidySum(str));
+
+/** A finished sum as its result ("450+120" → "570"); anything else unchanged. */
+export const resolveSum = (str) => {
+  const n = isSum(str) ? parseAmount(str) : NaN;
+  return n > 0 ? toInput(n) : str;
+};
+
+/**
+ * Parse a user-entered amount like "12.5", "1,234.56" or a sum ("450+120", "1200/2", "3x80") into
+ * minor units. × and ÷ go before + and −. Returns NaN if invalid.
+ */
 export function parseAmount(str) {
-  const s = String(str ?? '').replace(/[,\s]/g, '');
+  const s = tidySum(str);
+  if (/[-+*/]/.test(s)) {
+    if (!/^(\d+\.?\d*|\.\d+)([-+*/](\d+\.?\d*|\.\d+))*$/.test(s)) return NaN;
+    const terms = s.match(/[-+]?[^-+]+/g).map((term) => {
+      const [first, ...rest] = term.match(/[*/]?[^*/]+/g);
+      return rest.reduce((a, f) => (f[0] === '*' ? a * Number(f.slice(1)) : a / Number(f.slice(1))), Number(first));
+    });
+    const cents = Math.round(Number((terms.reduce((a, t) => a + t, 0) * 100).toFixed(4))); // toFixed: 1.005 × 100 is 100.49999…
+    return Number.isSafeInteger(cents) && cents >= 0 ? cents : NaN;
+  }
   if (!/^\d*(\.\d{0,2})?$/.test(s) || s === '' || s === '.') return NaN;
   const [whole, frac = ''] = s.split('.');
   return Number(whole || '0') * 100 + Number((frac + '00').slice(0, 2));

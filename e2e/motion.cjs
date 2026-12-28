@@ -20,6 +20,9 @@ const CHECKS = [
   ['budget hint', '.budget-form .error', async (p) => p.fill('.budget-form input', 'abc'), async (p) => p.fill('.budget-form input', ''), [tab('People')]],
   ['budget line', '.budget-line', budget('5000'), budget(''), []],
   ['split help', '.split-help', '.segmented button:has-text("Exact")', '.segmented button:has-text("Equal")', [tab('Expenses'), '.fab']],
+  ['sum result', '.sum-total', async (p) => p.fill('.modal input[aria-label="Amount"]', '45+20'), async (p) => p.fill('.modal input[aria-label="Amount"]', '45'), []],
+  ['repeat choices', '.repeat-chips', '.repeat-btn', '.repeat-btn', []],
+  ['repeat note', '.repeat-note', async (p) => { await p.click('.repeat-btn'); await p.waitForTimeout(300); await p.click('.repeat-chips >> text=Every month'); }, async (p) => { await p.click('.repeat-btn'); await p.waitForTimeout(300); await p.click('.repeat-chips >> text=Never'); }, []],
   ['bill items', '.bill', '.segmented button:has-text("Items")', '.segmented button:has-text("Equal")', []],
   ['bill line', '.bill-items > li:nth-child(2) .bill-item', '.bill-add', '.bill-items > li:nth-child(2) .icon-btn', ['.segmented button:has-text("Items")']],
   ['bill sum', '.bill-sum', async (p) => p.fill('.bill-line .small-input input', '100'), async (p) => p.fill('.bill-line .small-input input', ''), []],
@@ -64,11 +67,11 @@ const CHECKS = [
       await p.waitForSelector('.exp-filter');
     }
 
-    // Heights of the element's Collapse on every frame for 500ms after the tap
+    // Heights of the element's Collapse on every frame for 1000ms after the tap (some taps take two steps)
     const watch = async (sel, tap) => {
       await p.evaluate((s) => {
         window.__h = [];
-        const end = performance.now() + 500;
+        const end = performance.now() + 1000;
         const f = () => {
           window.__h.push(Math.round(document.querySelector(s)?.closest('.collapse')?.getBoundingClientRect().height ?? 0));
           if (performance.now() < end) requestAnimationFrame(f); else window.__done = true;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Lock, RotateCcw } from 'lucide-react';
-import { formatMoney } from '../logic.js';
+import { formatMoney, resolveSum } from '../logic.js';
 import { leftLabel } from '../split.js';
 import { Avatar, Segmented } from './ui.jsx';
 import { Collapse } from './motion.jsx';
@@ -19,6 +19,7 @@ const MODES = [
  */
 export function PartInput({ name, label, percent = false, text = '', locked, currency, onType, onRelease }) {
   const [empty, setEmpty] = useState(false);
+  const [typing, setTyping] = useState(false); // a sum shows its result afterwards
   return (
     <div className={`money-input small-input ${percent ? 'pct-input' : ''} ${locked ? 'locked' : 'auto'}`}>
       {locked && (
@@ -34,13 +35,14 @@ export function PartInput({ name, label, percent = false, text = '', locked, cur
       )}
       {!percent && currency && !locked && <span className="prefix">{currency}</span>}
       <input
-        value={empty ? '' : text}
-        onFocus={(e) => e.target.select()}
+        data-sum={percent ? undefined : true}
+        value={empty ? '' : typing ? text : resolveSum(text)}
+        onFocus={(e) => { setTyping(true); e.target.select(); }}
         onChange={(e) => {
           setEmpty(e.target.value === '');
           onType(e.target.value);
         }}
-        onBlur={() => setEmpty(false)}
+        onBlur={() => { setEmpty(false); setTyping(false); }}
         inputMode="decimal"
         placeholder={text || '0'}
         aria-label={label}

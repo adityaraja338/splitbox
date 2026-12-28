@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { MAX_ITEMS, newItem, whoHad } from '../bill.js';
-import { formatMoney } from '../logic.js';
+import { formatMoney, resolveSum } from '../logic.js';
 import { Avatar } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
@@ -54,6 +54,7 @@ export default function BillItems({ people, items, onItems, plan, currency }) {
 
 function Line({ item, fresh, people, currency, onChange, onNext, last }) {
   const [open, setOpen] = useState(!fresh); // a new line unfolds
+  const [typing, setTyping] = useState(false);
   const price = useRef(null);
   useEffect(() => setOpen(true), []);
   const label = item.name.trim() || 'this item';
@@ -89,7 +90,10 @@ function Line({ item, fresh, people, currency, onChange, onNext, last }) {
                 {currency.trim() && <span className="prefix">{currency.trim()}</span>}
                 <input
                   ref={price}
-                  value={item.text}
+                  data-sum
+                  value={typing ? item.text : resolveSum(item.text)}
+                  onFocus={() => setTyping(true)}
+                  onBlur={() => setTyping(false)}
                   onChange={(e) => onChange({ text: e.target.value })}
                   onKeyDown={(e) => enter(e, () => (last && item.text.trim() ? onNext() : e.currentTarget.blur()))}
                   inputMode="decimal"

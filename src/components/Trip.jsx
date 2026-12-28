@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
+import { addRepeats, watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
 import { newViewId } from '../view.js';
 import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { budgetStatus, computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
@@ -9,6 +9,7 @@ import { transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
 import { balanceUnits, mergeStats, selfName } from '../shared.js';
 import { POT, POT_ID, potStatus } from '../pot.js';
+import { dueRepeats, repeating } from '../repeat.js';
 import { useNew } from '../useNew.js';
 import { NO_FILTER } from '../filter.js';
 import { byCategory } from '../category.js';
@@ -38,6 +39,8 @@ function useScrolledMark() {
   }, []);
   return ref;
 }
+
+const isoToday = () => new Date().toLocaleDateString('en-CA');
 
 /** Same layout and sizes as the loaded page, so nothing moves when the data arrives. */
 function TripSkeleton({ budget }) {
@@ -146,6 +149,26 @@ export default function Trip({ code, readOnly = false }) {
 
   const { live: entries, deleted } = useMemo(() => splitDeleted(allEntries), [allEntries]);
   const news = useNew({ code, entries, loaded: entriesLoaded, viewing: tab === 'expenses' });
+  // Add repeating expenses that are due: a moment after everything has loaded, and when coming back to the app
+  const [today, setToday] = useState(isoToday);
+  const repeats = trip?.repeats;
+  useEffect(() => {
+    const wake = () => document.visibilityState === 'visible' && setToday(isoToday());
+    document.addEventListener('visibilitychange', wake);
+    return () => document.removeEventListener('visibilitychange', wake);
+  }, []);
+  useEffect(() => {
+    if (readOnly || offline || !entriesLoaded || !repeats) return undefined;
+    const t = setTimeout(() => {
+      const due = dueRepeats(repeats, allEntries, today);
+      if (!due.length) return;
+      addRepeats(code, due).then((titles) => {
+        if (titles.length) flash(titles.length === 1 ? `${titles[0]} added (it repeats)` : `${titles.length} repeating expenses added`);
+      }).catch(() => {}); // offline or refused: tried again next time
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [readOnly, offline, entriesLoaded, repeats, allEntries, today, code, flash]);
+  const repeatList = useMemo(() => repeating(repeats, entries, today), [repeats, entries, today]);
   // allPeople includes removed people (kept for names and colours); people = active only
   const allPeople = useMemo(() => tripPeople(trip), [trip]);
   const people = useMemo(() => allPeople.filter((p) => !p.removed), [allPeople]);
@@ -238,6 +261,12 @@ export default function Trip({ code, readOnly = false }) {
     } catch {
       prompt('Copy this link', url);
     }
+  }
+
+  function openEntry(entry) {
+    if (readOnly) return setEditing({ kind: 'details', entry });
+    news.open(entry);
+    return setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry });
   }
 
   function addExpense() {
@@ -477,11 +506,8 @@ export default function Trip({ code, readOnly = false }) {
                   mine={people.filter((p) => unitOf(p.id) === myUnit).map((p) => p.id)}
                   currency={cur}
                   marks={news.marks}
-                  onOpen={(entry) => {
-                    if (readOnly) return setEditing({ kind: 'details', entry });
-                    news.open(entry);
-                    return setEditing({ kind: entry.type === 'payment' ? 'payment' : 'expense', entry });
-                  }}
+                  onOpen={openEntry}
+                  repeats={repeats}
                   onAdd={addExpense}
                   people={filterPeople}
                   categories={categories}
@@ -542,6 +568,8 @@ export default function Trip({ code, readOnly = false }) {
               onPickMe={() => setPicking(true)}
               readOnly={readOnly}
               viewLink={viewLink}
+              repeating={repeatList}
+              onOpen={openEntry}
               categories={categories}
               onCategory={(category) => {
                 setFilter({ ...NO_FILTER, category });
@@ -570,6 +598,8 @@ export default function Trip({ code, readOnly = false }) {
       {editing?.kind === 'expense' && (
         <ExpenseForm
           pot={pot}
+          repeats={repeats}
+          entries={entries}
           code={code}
           people={people}
           allPeople={allPeople}

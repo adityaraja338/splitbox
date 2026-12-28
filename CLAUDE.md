@@ -37,6 +37,8 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/view.js` | Pure `packView`/`unpackView` for view-only links (see "View-only links"). Unit-tested. |
 | `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
 | `src/shared.js` | Pure shared-balance logic (see "Shared balances"): `balanceUnits`, `mergeStats`, `selfName`. Unit-tested. UI: `components/SharedBalances.jsx` (People tab), the "Only Asha & Ravi" chip in `SplitEditor.jsx`. |
+| `src/repeat.js` | Pure repeating-expense logic (see "Repeating expenses"): `dueRepeats`, `newRepeat`, `nextDate`, `latestOf`. Unit-tested. UI: the Repeat field in `ExpenseForm.jsx`, `components/Repeating.jsx` (People tab). |
+| `src/components/AmountInput.jsx` | `AmountHero` (big amount field) and `SumKeys`, the + − × ÷ keys above the phone's keyboard for any input marked `data-sum`. Sums are read by `parseAmount` itself; `resolveSum` shows the result once a field is left. |
 | `src/pot.js` | Pure common-pot logic (see "Common pot"): `POT_ID`, `POT`, `potStatus`. Unit-tested. UI: `components/PotCard.jsx` (Balances tab), the Pot chip in the expense and payment forms. |
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
@@ -77,6 +79,7 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
   budget?: minor units            optional budget for the whole trip; removing it deletes the field
   simplify?: bool                 absent => ON (only an explicit false turns it off)
   pot?: { holder: personId }      the common pot was started; holder = who keeps the money
+  repeats?: { root: { every, start, after } }   repeating expenses, by the id of the first one
   viewId?: 16 chars               the view-only link, if there is one
 
 views/{viewId}                    { data: JSON text, v: format version, updatedAt } read-only copy
@@ -164,6 +167,18 @@ still counts as one) and cost per person don't change, so it can be made or undo
 - While editing, an item with nobody picked is shared by everyone who was there (the ticked people);
   saving writes their ids, so someone who joins the trip later isn't added.
 - At most 60 items (`MAX_ITEMS` and the rules).
+
+## Repeating expenses
+
+- **No server, so whoever opens the trip adds what's due** (`addRepeats`, 1.2s after loading and on coming
+  back to the app). If nobody opens it, they're added, with the right dates, at the next visit.
+- **The schedule is on the trip**, never on expenses. `start` anchors the day of the month; only dates after
+  `after` count, so turning it on never adds past ones.
+- **Each one's id is `root_YYYY-MM-DD`.** That makes duplicates impossible, and a deleted one (still
+  stored, as `deletedAt`) isn't added again. `isAutomatic(id)`, "Added automatically" and the repeat icon go by the id.
+- New ones copy the newest that isn't deleted, so a changed rent carries on. Adding goes through a
+  transaction: it needs the server, and never flashes something that turns out to exist already.
+- The rules refuse one before its day (14 hours' leeway for time zones), in case a phone's clock is wrong.
 
 ## Common pot
 

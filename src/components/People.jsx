@@ -5,9 +5,10 @@ import { Eye, Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import Categories from './Categories.jsx';
+import Repeating from './Repeating.jsx';
 import SharedBalances from './SharedBalances.jsx';
 
-export default function People({ trip, code, people, units, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory, readOnly, viewLink }) {
+export default function People({ trip, code, people, units, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory, readOnly, viewLink, repeating, onOpen }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -191,6 +192,7 @@ export default function People({ trip, code, people, units, allPeople, entries, 
         <Collapse>
           {categories.length > 0 && <Categories categories={categories} total={totalCost} currency={cur} onOpen={onCategory} />}
         </Collapse>
+        <Collapse>{repeating.length > 0 && <Repeating list={repeating} currency={cur} onOpen={onOpen} />}</Collapse>
         <SharedBalances code={code} people={people} units={units} me={me} stats={stats} currency={cur} flash={flash} readOnly={readOnly} />
         {!readOnly && <section className="card">
           <h2>Trip settings</h2>
@@ -203,7 +205,7 @@ export default function People({ trip, code, people, units, allPeople, entries, 
             <div className="row">
               <div className="money-input">
                 {cur && <span className="prefix">{cur.trim()}</span>}
-                <input value={budgetText} onChange={(e) => setBudgetText(e.target.value)} inputMode="decimal" placeholder="No budget" maxLength={16} aria-labelledby="budget-label" />
+                <input value={budgetText} onChange={(e) => setBudgetText(e.target.value)} inputMode="decimal" data-sum placeholder="No budget" maxLength={16} aria-labelledby="budget-label" />
               </div>
               <button className="btn" disabled={!budgetOk || newBudget === (trip.budget || 0)}>
                 {trip.budget && budgetOk && !newBudget ? 'Remove' : 'Save'}

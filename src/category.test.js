@@ -10,6 +10,7 @@ describe('categories', () => {
       .toEqual(['stay', 'transport', 'food', 'flights', 'transport', 'transport']);
     expect(['Water park', 'Water bottles', 'Medicines', 'Scarf', 'होटल', ''].map(id))
       .toEqual(['activities', 'groceries', 'health', 'other', 'other', 'other']);
+    expect(['Rent', 'Wi-Fi', 'Water bill', 'Maid', 'Scooty rent', 'Car rental'].map(id)).toEqual(['home', 'home', 'home', 'home', 'transport', 'transport']);
     expect(categoryFor('Chai').icon).toBe('coffee');
   });
   it('lets a chosen category win, and ignores unknown ones', () => {

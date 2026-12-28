@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  parseAmount, formatMoney, distribute, expenseShares, validateExpense,
+  parseAmount, isSum, resolveSum, formatMoney, distribute, expenseShares, validateExpense,
   computeBalances, suggestSettlements, normalizeCode, generateCode,
   splitDeleted, canRestore, isPersonUsed, tripPeople,
   entryPeople, expensePayers, payerFields, payerLabel, budgetStatus,
@@ -24,6 +24,14 @@ describe('amounts', () => {
     expect(parseAmount('abc')).toBeNaN();
     expect(parseAmount('1.234')).toBeNaN();
     expect(parseAmount('')).toBeNaN();
+  });
+  it('adds up sums', () => {
+    const sums = { '450+120+80': 65000, '1200/2': 60000, '3x80': 24000, '3 × 80 + 20': 26000, '1,200 − 200': 100000, '100+50*2': 20000, '100÷3': 3333, '0.1+0.2': 30, '99.99*3': 29997, '1.005*1': 101 };
+    for (const [text, want] of Object.entries(sums)) expect([text, parseAmount(text)]).toEqual([text, want]);
+    expect(parseAmount('450+')).toBe(45000); // still typing
+    for (const bad of ['5/0', '10-20', '+5', '5++5', '5+a', '2**3', '1.2.3+1', '5-']) expect([bad, parseAmount(bad)]).toEqual([bad, bad === '5-' ? 500 : NaN]);
+    expect([isSum('450'), isSum('450+'), isSum('450+1'), isSum('')]).toEqual([false, false, true, false]);
+    expect([resolveSum('450+120'), resolveSum('5/0'), resolveSum('abc'), resolveSum('12.50')]).toEqual(['570', '5/0', 'abc', '12.50']);
   });
   it('formats', () => {
     expect(formatMoney(123456, '₹')).toBe('₹1,234.56');

@@ -140,6 +140,9 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('filter panel closes', () => p.click('.filter-btn'));
   await during('sheet opens', () => p.click('.fab'));
   await during('split tab', () => p.click('.modal .segmented button:has-text("Exact")'));
+  await during('repeat choices open', () => p.click('.repeat-btn'));
+  await during('repeat picked', () => p.click('.repeat-chips >> text=Every month'));
+  await during('sum result', () => p.fill('.modal input[aria-label="Amount"]', '45+20'));
   await during('split by item opens', () => p.click('.modal .segmented button:has-text("Items")'));
   await during('bill line added', () => p.click('.bill-add'));
   await during('who had it', () => p.click('.bill-face >> nth=0'));

@@ -149,7 +149,7 @@ export default function Home() {
       <form className="card" onSubmit={onCreate}>
         <h2>Start a new trip</h2>
         <label className="field">
-          <span>Trip name</span>
+          <span>Trip or group name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Goa 2026" maxLength={80} />
         </label>
         <label className="field">

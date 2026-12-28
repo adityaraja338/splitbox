@@ -304,6 +304,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .t-activities { --tone: #b7791f; --tone-soft: #fdf3dd; }
 .t-shopping { --tone: #d6336c; --tone-soft: #fdebf1; }
 .t-health { --tone: #e03131; --tone-soft: #fdeaea; }
+.t-home { --tone: #0f7490; --tone-soft: #e2f4f9; }
 .t-other { --tone: #475467; --tone-soft: #eef0f3; }
 .t-payment { --tone: var(--brand); --tone-soft: var(--brand-soft); }
 @media (prefers-color-scheme: dark) {
@@ -1292,3 +1293,29 @@ li:last-child > .cat-row { border-bottom: 0; }
 .bill-sum > div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-weight: 600; }
 .bill-sum p { margin: 4px 0 0; }
 @media (max-width: 350px) { .bill-line { gap: 5px; } .bill-line .small-input { width: 94px; } }
+
+/* Sums in amount fields (components/AmountInput.jsx) */
+.amount-hero { flex-direction: column; align-items: center; }
+.amount-hero.long .money-input { max-width: 100%; }
+.amount-hero.long .money-input input { font-size: 1.5rem; line-height: 3.4rem; min-width: 0; letter-spacing: -0.01em; }
+.sum-total { padding-top: 8px; font-size: 1.05rem; font-weight: 750; color: var(--brand); font-variant-numeric: tabular-nums; }
+.sum-keys {
+  position: fixed; left: 0; right: 0; z-index: 80; display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+  background: var(--card); border-top: 1px solid var(--hairline); animation: sum-keys-in 0.18s var(--ease) both;
+}
+.sum-keys.closing { animation: sum-keys-out 0.14s ease both; pointer-events: none; }
+.sum-keys button {
+  width: clamp(44px, 13vw, 52px); height: 42px; flex: none; border: 0; border-radius: 12px; background: var(--chip); color: var(--text);
+  font: inherit; font-size: 1.35rem; font-weight: 600; line-height: 1; cursor: pointer; transition: scale 0.12s, background-color 0.12s;
+}
+.sum-keys button:active { scale: 0.92; background-color: var(--brand-soft); }
+.sum-result { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 750; color: var(--brand); font-variant-numeric: tabular-nums; }
+@keyframes sum-keys-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes sum-keys-out { to { opacity: 0; transform: translateY(12px); } }
+
+/* Repeating expenses */
+.repeat-field { gap: 0; }
+.repeat-chips { padding-top: 10px; padding-bottom: 2px; }
+.repeat-chips .person-chip { padding: 9px 14px; }
+.repeat-note { margin: 6px 0 0; }
+.repeat-icon { margin-left: 5px; vertical-align: -2px; color: var(--brand); }

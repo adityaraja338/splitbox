@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addEntry, updateEntry } from '../api.js';
+import { addEntry, newEntryId, setRepeat, updateEntry } from '../api.js';
+import { EVERY, everyLabel, latestOf, newRepeat, nextDate, repeatOf, rootOf } from '../repeat.js';
 import { deleteWithUndo } from '../settle.jsx';
 import { parseAmount, toInput, formatMoney, expenseShares, expensePayers, payerFields, validateExpense } from '../logic.js';
 import { planSplit, seedManual, splitProblem, paidProblem } from '../split.js';
@@ -7,6 +8,8 @@ import { itemsTotal, newItem, planBill, seedItems } from '../bill.js';
 import { CATEGORIES, categoryFor, categoryLabel } from '../category.js';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { Modal, CategoryTile, askConfirm } from './ui.jsx';
+import { AmountHero } from './AmountInput.jsx';
+import { shortDay } from './Repeating.jsx';
 import SplitEditor from './SplitEditor.jsx';
 import PayerPicker from './PayerPicker.jsx';
 import { Collapse } from './motion.jsx';
@@ -17,7 +20,7 @@ import { balanceUnits } from '../shared.js';
 
 const today = () => new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd in local time
 
-export default function ExpenseForm({ code, people, allPeople, me, currency, entry, onClose, flash, pot }) {
+export default function ExpenseForm({ code, people, allPeople, me, currency, entry, onClose, flash, pot, repeats, entries }) {
   const isEdit = Boolean(entry);
   const payable = useMemo(() => (pot ? [POT, ...people] : people), [pot, people]); // who can pay; the pot never shares a cost
   const initParts = entry?.split?.parts || {};
@@ -43,6 +46,11 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   // Picked by hand; null = go by the title
   const [category, setCategory] = useState(entry?.category || null);
   const [picking, setPicking] = useState(false);
+  // Repeating (repeat.js) belongs to the trip, not to this expense: undefined = left as it is, null = never
+  const repeat = entry ? repeatOf(repeats, entry.id) : null;
+  const [every, setEvery] = useState(undefined);
+  const [pickingRepeat, setPickingRepeat] = useState(false);
+  const schedule = every === undefined ? repeat : every && newRepeat(every, date || today(), today());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -126,7 +134,14 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
       || (several && paidProblem(paidPlan, currency, nameOf))
       || (plan && splitProblem(plan, mode, currency, nameOf));
     if (err) return setError(err);
-    if (isEdit && sameContent('expense', entry, draft)) return onClose(); // nothing to save or record
+    const id = entry?.id || newEntryId(code);
+    if (every !== undefined && (schedule || repeat)) {
+      setRepeat(code, rootOf(id), schedule).catch((er) => flash(`Failed to save: ${er.message}`));
+    }
+    if (isEdit && sameContent('expense', entry, draft)) { // nothing else to save or record
+      if (every !== undefined && (schedule || repeat)) flash(schedule ? 'It repeats now' : 'It no longer repeats');
+      return onClose();
+    }
     setBusy(true);
     try {
       if (isEdit) {
@@ -134,7 +149,7 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
         updateEntry(code, entry, draft, me).catch((er) => flash(`Failed to save: ${er.message}`));
       } else {
         // Don't block the UI on the server round-trip; Firestore applies it locally right away.
-        addEntry(code, { ...draft, createdBy: me || null }).catch((er) => flash(`Failed to save: ${er.message}`));
+        addEntry(code, { ...draft, createdBy: me || null }, id).catch((er) => flash(`Failed to save: ${er.message}`));
       }
       flash(isEdit ? 'Expense updated' : 'Expense added');
       onClose();
@@ -147,7 +162,8 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   async function remove() {
     const ok = await askConfirm({
       title: 'Delete this expense?',
-      body: `"${entry.title}" will move to Recently deleted, where anyone in the trip can restore it.`,
+      body: `"${entry.title}" will move to Recently deleted, where anyone in the trip can restore it.${
+        repeat && latestOf(rootOf(entry.id), entries.filter((x) => x.id !== entry.id)) ? ' The next ones will still be added. To stop that, set Repeat to Never instead.' : ''}`,
       confirmLabel: 'Delete',
       tone: 'danger',
     });
@@ -168,21 +184,14 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
   return (
     <Modal title={isEdit ? 'Edit expense' : 'Add expense'} onClose={onClose} footer={footer}>
       <form id="expense-form" onSubmit={save}>
-        <div className="amount-hero">
-          <div className="money-input">
-            {currency && <span className="prefix">{currency.trim()}</span>}
-            <input
-              value={followsItems && !typingAmount && bill.sum ? toInput(bill.sum) : amountStr}
-              onChange={(e) => setAmountStr(e.target.value)}
-              onFocus={() => setTypingAmount(true)}
-              onBlur={() => setTypingAmount(false)}
-              inputMode="decimal"
-              placeholder="0"
-              aria-label="Amount"
-              autoFocus={!isEdit}
-            />
-          </div>
-        </div>
+        <AmountHero
+          value={followsItems && !typingAmount && bill.sum ? toInput(bill.sum) : amountStr}
+          onChange={setAmountStr}
+          onFocus={() => setTypingAmount(true)}
+          onBlur={() => setTypingAmount(false)}
+          currency={currency}
+          autoFocus={!isEdit}
+        />
         <div className="field">
           <div className="field-head">
             <label htmlFor="exp-title">What was it for?</label>
@@ -245,6 +254,29 @@ export default function ExpenseForm({ code, people, allPeople, me, currency, ent
           <span>Date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
+        <div className="field repeat-field">
+          <div className="field-head">
+            <span>Repeat</span>
+            <button type="button" className={`cat-btn repeat-btn ${pickingRepeat ? 'open' : ''}`} aria-expanded={pickingRepeat} onClick={() => setPickingRepeat(!pickingRepeat)}>
+              {schedule ? everyLabel(schedule.every) : 'Never'} <ChevronDown size={15} aria-hidden="true" />
+            </button>
+          </div>
+          <div>
+            <Collapse>
+              {pickingRepeat && (
+                <div className="chip-row chip-wrap repeat-chips" role="radiogroup" aria-label="Repeat">
+                  {[[null, 'Never'], ...EVERY].map(([v, label]) => (
+                    <button type="button" key={label} role="radio" aria-checked={(schedule?.every ?? null) === v} className={`person-chip ${(schedule?.every ?? null) === v ? 'active' : ''}`}
+                      onClick={() => { setEvery(v); setPickingRepeat(false); }}>{label}</button>
+                  ))}
+                </div>
+              )}
+            </Collapse>
+            <Collapse>
+              {schedule && <p className="muted small repeat-note">Added for you, copying the latest one. Next: {shortDay(nextDate(schedule, today()))}.</p>}
+            </Collapse>
+          </div>
+        </div>
 
         <SplitEditor
           people={people}

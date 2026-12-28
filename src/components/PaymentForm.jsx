@@ -6,6 +6,7 @@ import { parseAmount, toInput } from '../logic.js';
 import { ArrowDown, Trash2 } from 'lucide-react';
 import { Modal, Avatar, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
+import { AmountHero } from './AmountInput.jsx';
 import History from './History.jsx';
 import { sameContent } from '../history.js';
 
@@ -70,12 +71,7 @@ export default function PaymentForm({ code, people, allPeople, me, currency, ent
   return (
     <Modal title={isEdit ? 'Edit payment' : 'Record a payment'} onClose={onClose} footer={footer}>
       <form id="payment-form" onSubmit={save}>
-        <div className="amount-hero">
-          <div className="money-input">
-            {currency && <span className="prefix">{currency.trim()}</span>}
-            <input value={amountStr} onChange={(e) => setAmountStr(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Amount" />
-          </div>
-        </div>
+        <AmountHero value={amountStr} onChange={setAmountStr} currency={currency} />
         <div className="pay-route">
           <div className="field">
             <span>From</span>

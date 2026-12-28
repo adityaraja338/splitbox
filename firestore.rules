@@ -17,7 +17,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function validTrip(d) {
-      return d.keys().hasOnly(['name', 'currency', 'people', 'createdAt', 'simplify', 'personMeta', 'createdUid', 'viewId', 'budget', 'pot'])
+      return d.keys().hasOnly(['name', 'currency', 'people', 'createdAt', 'simplify', 'personMeta', 'createdUid', 'viewId', 'budget', 'pot', 'repeats'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.currency is string && d.currency.size() <= 6
         && d.people is list && d.people.size() <= 100
@@ -26,6 +26,7 @@ service cloud.firestore {
         && (!('personMeta' in d) || (d.personMeta is map && d.personMeta.size() <= 100))
         && (!('budget' in d) || validAmount(d.budget))
         && (!('pot' in d) || (d.pot is map && d.pot.keys().hasOnly(['holder']) && d.pot.holder is string && d.pot.holder.size() <= 40))
+        && (!('repeats' in d) || (d.repeats is map && d.repeats.size() <= 50))
         && (!('createdUid' in d) || d.createdUid is string)
         && (!('viewId' in d) || (d.viewId is string && d.viewId.matches('^[2-9A-Z]{16}$')));
     }
@@ -58,6 +59,13 @@ service cloud.firestore {
         || (d.payers is map && d.payers.size() >= 2 && d.payers.size() <= 100 && d.paidBy in d.payers);
     }
 
+    // A repeating expense added by a phone has the id "root_YYYY-MM-DD". Not before its day begins
+    // anywhere (time zones go up to UTC+14), so a phone with a wrong clock can't add months of rent.
+    function notTooEarly(id) {
+      let day = id.split('_')[1].split('-');
+      return timestamp.date(int(day[0]), int(day[1]), int(day[2])) <= request.time + duration.value(14, 'h');
+    }
+
     function validEntry(d) {
       return d.createdAt is timestamp
         && d.updatedAt == request.time
@@ -74,7 +82,7 @@ service cloud.firestore {
             && d.title is string && d.title.size() > 0 && d.title.size() <= 100
             && d.paidBy is string && validPayers(d)
             && (!('category' in d) || d.category == null
-              || d.category in ['stay', 'food', 'transport', 'flights', 'activities', 'groceries', 'shopping', 'health', 'other'])
+              || d.category in ['stay', 'food', 'transport', 'flights', 'activities', 'groceries', 'home', 'shopping', 'health', 'other'])
             && d.split is map && d.split.mode in ['equal', 'exact', 'shares'] && validParts(d.split.parts)
             && (!('items' in d.split) || (d.split.items is list && d.split.items.size() <= 60)))
           ||
@@ -138,6 +146,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && exists(/databases/$(database)/documents/trips/$(code))
           && validEntry(request.resource.data)
+          && (!entryId.matches('.*_.*') || (entryId.matches('^[A-Za-z0-9]+_[0-9]{4}-[0-9]{2}-[0-9]{2}$') && notTooEarly(entryId)))
           && !('deletedAt' in request.resource.data) && !('deletedBy' in request.resource.data)
           && request.resource.data.createdAt == request.time
           && request.resource.data.createdUid == request.auth.uid;
