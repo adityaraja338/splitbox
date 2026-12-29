@@ -88,7 +88,7 @@ export default function Home() {
     <div className="page narrow">
       <header className="home-hero">
         <span className="brand-lockup">
-          <img src="/favicon.svg" alt="" width="34" height="34" /> Splitbox{import.meta.env.MODE === 'staging' && ' Test'}
+          <img src="/icons/logo.webp" alt="" width="34" height="34" /> Splitbox{import.meta.env.MODE === 'staging' && ' Test'}
         </span>
         <h1>Split the trip,<br /><em>not the friendship.</em></h1>
         <p>Add expenses together, see who owes whom, settle up in a tap. Free, no sign-up: just share the link.</p>

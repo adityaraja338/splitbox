@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => ({
       filename: 'sw.js',
       injectRegister: false, // registered in src/components/Pwa.jsx
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      includeManifestIcons: false, // the big ones are only for installing; don't download them for everyone
       manifest: {
         id: '/',
         name: mode === 'staging' ? 'Splitbox Test' : 'Splitbox — split trip expenses',
@@ -56,8 +57,8 @@ export default defineConfig(({ mode }) => ({
       },
       injectManifest: {
         // The HTML page is NOT precached: it's fetched fresh (network-first) by the service worker.
-        globPatterns: ['**/*.{js,css,svg,png,webmanifest,woff2}'],
-        globIgnores: ['sw.js', 'version.json'],
+        globPatterns: ['**/*.{js,css,svg,png,webp,webmanifest,woff2}'],
+        globIgnores: ['sw.js', 'version.json', 'icons/*-512.png'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
