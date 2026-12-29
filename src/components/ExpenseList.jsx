@@ -1,6 +1,6 @@
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowRight, ChevronDown, ChevronUp, Hand, ReceiptText, Repeat, SearchX, Sparkles } from 'lucide-react';
+import { ArrowRight, Hand, ReceiptText, Repeat, SearchX, Sparkles } from 'lucide-react';
 import { expensePayers, expenseShares, formatMoney, payerLabel } from '../logic.js';
 import { POT_ID } from '../pot.js';
 import { filterEntries, isFiltering, NO_FILTER } from '../filter.js';
@@ -8,25 +8,13 @@ import { everyLabel, repeatOf } from '../repeat.js';
 import { sameContent } from '../history.js';
 import { categoryOf } from '../category.js';
 import { CategoryTile } from './ui.jsx';
-import { compareEntries, dayNumber, daysAbove, daysBelow, daysBetween, placeEntry } from '../order.js';
-import { dayLabel, drawWheel, FACES, useSortDrag } from '../useSortDrag.js';
+import { compareEntries, placeEntry } from '../order.js';
+import { dateLabel, useSortDrag } from '../useSortDrag.js';
 import { getSorted, setSorted } from '../storage.js';
 import { Collapse } from './motion.jsx';
 import ExpenseFilter from './ExpenseFilter.jsx';
 
 const SEARCH_FROM = 6; // a shorter list is quicker to read than to search
-
-function dateLabel(d) {
-  if (!d) return 'Undated';
-  const dt = new Date(`${d}T00:00:00`);
-  const today = new Date();
-  const y = new Date(); y.setDate(today.getDate() - 1);
-  const same = (a, b) => a.toDateString() === b.toDateString();
-  if (same(dt, today)) return 'Today';
-  if (same(dt, y)) return 'Yesterday';
-  const n = dayNumber(d);
-  return Number.isNaN(n) ? d : dayLabel(n);
-}
 
 // Split equally, except that someone else got the odd paisa (imported, splitwise.js)
 const oddPaisa = (split) => split?.mode === 'exact' && !split.items && split.manual?.length === 0;
@@ -95,24 +83,6 @@ const Row = memo(({ e, mark, onOpen, byId, activeCount, me, mine: together, curr
 }, ({ e: a, mine: x, ...before }, { e: b, mine: y, ...after }) =>
   a.id === b.id && String(x) === String(y) && Object.keys(after).every((k) => before[k] === after[k]) && (a === b || sameContent(b.type, a, b)));
 
-/** The empty days between two others, only there while dragging: listed, or on a wheel if there are many. */
-function EmptyDays({ gap }) {
-  const wheel = useRef(null);
-  useLayoutEffect(() => { if (wheel.current) drawWheel(wheel.current, 0); }, []);
-  if (gap.days) {
-    return gap.days.map((d) => (
-      <div key={d} className="date-head empty-day" data-u="slot" data-date={d}><h4>{dateLabel(d)}</h4></div>
-    ));
-  }
-  return (
-    <div className="date-wheel" data-u="wheel" data-from={gap.wheel.from} data-count={gap.wheel.count} ref={wheel}>
-      <ChevronUp size={16} />
-      <div className="wheel-drum">{Array.from({ length: FACES }, (_, i) => <span key={i} className="wheel-day" />)}</div>
-      <ChevronDown size={16} />
-    </div>
-  );
-}
-
 /** `onMove(entry, date, orders)` saves a row that was dragged (order.js) and returns a promise; without it, rows stay put. */
 export default function ExpenseList({ entries: saved, onMove, byId, activeCount, me, mine: together, currency, marks, onOpen, onAdd, repeats, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
   const on = isFiltering(filter);
@@ -158,7 +128,7 @@ export default function ExpenseList({ entries: saved, onMove, byId, activeCount,
   const canSort = Boolean(onMove) && entries.length > 0;
   useSortDrag({
     list, version: picked, enabled: canSort,
-    onLift: () => flushSync(() => setLifted(groups)),
+    onLift: () => setLifted(groups),
     onDrop: (to) => {
       const entry = to && entries.find((e) => e.id === to.id);
       const orders = entry && placeEntry(entries, entry, to.date, to.above);
@@ -209,15 +179,10 @@ export default function ExpenseList({ entries: saved, onMove, byId, activeCount,
           <button className="btn" onClick={() => onFilter(NO_FILTER)}>Show everything</button>
         </div>
       )}
-      {days.map((g, i) => {
-        const day = dayNumber(g.date);
-        const above = !lifted || Number.isNaN(day) ? null : i ? daysBetween(dayNumber(days[i - 1].date), day) : daysAbove(day, dayNumber(new Date().toLocaleDateString('en-CA')));
-        const last = lifted && !Number.isNaN(day) && !days[i + 1]?.date;
+      {days.map((g) => {
         const dayTotal = g.items.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0);
         return (
-          <Fragment key={g.date || 'none'}>
-          {above && <EmptyDays gap={above} />}
-          <section>
+          <section key={g.date || 'none'}>
             <div className="date-head" data-u="head" data-date={g.date || ''}>
               <h4>{dateLabel(g.date)}</h4>
               {dayTotal > 0 && <span className="day-total">{formatMoney(dayTotal, currency)}</span>}
@@ -228,8 +193,6 @@ export default function ExpenseList({ entries: saved, onMove, byId, activeCount,
               ))}
             </ul>
           </section>
-          {last && <EmptyDays gap={daysBelow(day)} />}
-          </Fragment>
         );
       })}
       </div>

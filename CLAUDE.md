@@ -171,9 +171,13 @@ Hold a row (320ms, or move a mouse 5px) and drag it to another place or day. A t
   two neighbours have no room between them (imports) is that day numbered again.
 - **Another date is a normal edit** (history, "Edited" dot, Undo). **Only another order isn't:** the rules let `order`
   change alone, without stamps (`onlyOrder`). It isn't in `FIELDS`, so older versions' edits leave it alone.
-- Empty days only show while dragging: up to 3 are listed, more go on a wheel (`LIST_UP_TO`), so a gap of a year takes
-  the room of one. Held above or below its middle it turns, faster with time. Above the newest day it goes up to today.
-- **React draws twice, at lift and at drop** (`flushSync`); in between `useSortDrag.js` only writes transforms. What's far
+- **Only the gap the row is dragged into opens, never two at once**, and it closes when the row leaves (`openGap`,
+  `closeGap`). Up to 3 empty days are listed, more go on a wheel (`LIST_UP_TO`), so a gap of a year takes little room.
+  Dragging past quickly (`CALM`) or while the page scrolls doesn't open any. Held above or below its middle it turns, faster with time. Above the newest day it goes up to today.
+- While dragging, cards must still look like whole cards: each row draws its part, with corners only at the card's ends
+  (`shape()` sets `data-top`/`data-end`) and lines in between. The free place counts as a row.
+- **React only draws the list again at the drop** (`flushSync`); until then `useSortDrag.js` writes transforms and adds the
+  open gap to `<body>` itself. Entering a gap from below scrolls the page by its height, so what's below stays put. What's far
   off screen gets `content-visibility: hidden`, and `Row` is memoised: without those, 500 expenses drop frames.
 - The list shows what was dropped (`moved`) until Firestore sends it back, so it can't jump.
 - The `touchmove` listener is on the list from the start and not passive: iPhones ignore `preventDefault` otherwise.
