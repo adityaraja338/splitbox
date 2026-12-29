@@ -79,7 +79,7 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/components/ui.jsx` | `Modal` (bottom sheet on phones, dialog on desktop), `askConfirm()` + `<ConfirmHost/>` (in-app confirm; **never use `window.confirm`**), `Avatar`/`AvatarStack` (colour by position in trip via `setTripPeople`), `CategoryTile` (icon from the category or title), `Toast`, `CURRENCIES`. |
 | `firestore.rules` | Security rules with strict schema checks. |
 | `e2e/` | Playwright scripts + runner. `scripts/` holds the deploy guard, screenshot, cover and icon generators. |
-| `scripts/logo/` | The logo: one bill torn into two smiling halves, each with the same gold total. `render.py` draws `logo.png` and `logo-maskable.png` (more room, for Android's round icons) in 3D with Blender; `node scripts/make-icons.cjs` makes `public/icons/` from them. `public/favicon.svg` is a separate flat drawing, because the 3D one is too detailed for a browser tab. The 512px icons aren't precached. |
+| `scripts/logo/` | The logo: one bill torn into two smiling halves, each with the same gold total, on the green of the balance card (`--hero`). `render.py` draws `logo.png` and `logo-maskable.png` (more room, for Android's round icons) in 3D with Blender; `node scripts/make-icons.cjs` makes `public/icons/` from them. `public/favicon.svg` is a separate flat drawing, because the 3D one is too detailed for a browser tab. The 512px icons aren't precached. |
 | `docs/screenshots/` | App screenshots (demo data, trip code masked) used by the README. |
 | `linkedin/` | Private LinkedIn post draft and cover image. **Git-ignored; never commit it.** |
 

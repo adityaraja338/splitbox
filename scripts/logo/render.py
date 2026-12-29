@@ -67,9 +67,9 @@ def group(objs,loc,rot):
 white=lambda:mat('#ffffff',.4,0,.2)
 def flip(pts,s): return [(s*x,y,r) for x,y,r in pts][::s]
 def bar(x0,x1,y,h,z,m,t=.075): return put(pill(abs(x1-x0),t,h,m),(x0+x1)/2,y,z)
-backdrop('#ff8a5c','#e9463f'); dark=mat('#04211d',.75); pink=mat('#ff9d8a',.5)
+backdrop('#13a08a','#073d36'); dark=mat('#04211d',.75); pink=mat('#ff9d8a',.5)
 for s in(-1,1):
-    body=white() if s<0 else mat('#38d6ba',.32,0,.4)
+    body=white() if s<0 else mat('#5eead4',.32,0,.4)
     W=.37; T=.62; Bt=-.56; n=3; st=2*W/n; am=.075
     # drawn as the left half; the torn edge is on the inside and matches the other half
     pts=[(-W,T,.13),(-W,Bt+.02,.05)]
