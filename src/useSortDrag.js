@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { dateOf, dayNumber, daysAbove, daysBelow, daysBetween, wheelSpeed } from './order.js';
+import { dateOf, dayNumber, daysAbove, daysBelow, daysBetween } from './order.js';
+import { dayLabel, weekStrip } from './weekStrip.js';
 
 /**
  * Hold and drag a row of the expense list to another place or day.
@@ -12,7 +13,7 @@ import { dateOf, dayNumber, daysAbove, daysBelow, daysBetween, wheelSpeed } from
  * floating one, and what's below makes room.
  *
  * Empty days are not in the list. Only the gap the row is dragged into opens, and it closes again when the row
- * leaves: a few days as a list, more as a wheel (order.js). There's never more than one.
+ * leaves: a few days as a list, more as a week strip (weekStrip.js). There's never more than one.
  */
 
 const HOLD = 320; // ms before a finger lifts a row; moving sooner is scrolling
@@ -26,16 +27,6 @@ const CALM = 450; // px a second: faster than this is on its way somewhere else,
 const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
-const full = (year) => new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', ...(year && { year: 'numeric' }), timeZone: 'UTC' });
-let short, long;
-/** "Thu, 11 Dec", with the year unless it's this one. Quick enough to call on every frame. */
-export function dayLabel(n) {
-  short ??= full(false);
-  long ??= full(true);
-  const d = new Date(n * 86400000);
-  return (d.getUTCFullYear() === new Date().getFullYear() ? short : long).format(d);
-}
-
 /** The heading of a day. */
 export function dateLabel(date) {
   if (!date) return 'Undated';
@@ -45,43 +36,14 @@ export function dateLabel(date) {
   return n === today ? 'Today' : n === today - 1 ? 'Yesterday' : dayLabel(n);
 }
 
-/* ---- The wheel: a few labels on a turning cylinder ---- */
-const FACES = 9;
-const TURN = 25; // degrees between two days
-const RADIUS = 78;
-
-/** `pos` = which day is in front, counted from the newest; in between while turning. */
-function drawWheel(el, pos) {
-  const from = Number(el.dataset.from);
-  const count = Number(el.dataset.count);
-  const faces = el.querySelectorAll('.wheel-day');
-  const first = Math.round(pos) - (FACES - 1) / 2;
-  for (let i = 0; i < FACES; i++) {
-    // Each label keeps its day while that's in view, so only one changes its text per day turned
-    const k = first + (((i - first) % FACES) + FACES) % FACES;
-    const face = faces[i];
-    const angle = (k - pos) * TURN;
-    const seen = k >= 0 && k < count && Math.abs(angle) < 88;
-    if (seen && face.dataset.k !== String(k)) {
-      face.dataset.k = k;
-      face.textContent = dayLabel(from - k);
-    }
-    face.style.opacity = seen ? Math.max(0, Math.cos((angle * Math.PI) / 180)) ** 2.2 : 0;
-    face.style.transform = `translateZ(-${RADIUS}px) rotateX(${-angle}deg) translateZ(${RADIUS}px)`;
-  }
-}
-
-
 const element = (className, html = '') => {
   const el = document.createElement('div');
   el.className = className;
   el.innerHTML = html;
   return el;
 };
-const chevron = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-
-/** The empty days of one gap: { days } or { wheel }, from daysBetween(). */
-function drawGap({ days, wheel }) {
+/** The empty days of one gap: { days } from daysBetween(), or a week strip. */
+function drawGap({ days }, strip) {
   const el = element('open-gap');
   el.setAttribute('aria-hidden', 'true');
   if (days) {
@@ -91,12 +53,7 @@ function drawGap({ days, wheel }) {
       slot.firstChild.textContent = dateLabel(date);
       el.append(slot);
     }
-  } else {
-    const w = element('date-wheel', `${chevron('m18 15-6-6-6 6')}<div class="wheel-drum">${'<span class="wheel-day"></span>'.repeat(FACES)}</div>${chevron('m6 9 6 6 6-6')}`);
-    w.dataset.from = wheel.from;
-    w.dataset.count = wheel.count;
-    el.append(w);
-  }
+  } else el.append(strip.el);
   return el;
 }
 
@@ -212,14 +169,27 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
       return { ghost, body, badge };
     };
 
+    /** What the row shrinks to over a week strip, so it doesn't hide the days. */
+    const makePill = (li) => {
+      const el = element('drag-pill');
+      el.setAttribute('aria-hidden', 'true');
+      const icon = li.querySelector('.tile-wrap')?.cloneNode(true);
+      icon?.querySelector('.new-dot')?.remove();
+      const name = element('ellipsis');
+      name.textContent = li.querySelector('.title-line').textContent;
+      el.append(...(icon ? [icon] : []), name);
+      document.body.append(el);
+      return { el, width: el.offsetWidth, height: el.offsetHeight };
+    };
+
     /** The row is in the air at once; measuring a long list takes a moment longer, so that waits for the next frame. */
     const lift = () => {
-      const { id, li, y, touch } = press;
+      const { id, li, x, y, touch } = press;
       clearTimeout(press.timer);
       press = null;
       if (!li.isConnected) return;
       const rect = li.getBoundingClientRect();
-      drag = { ...makeGhost(li, rect), id, li, touch, y, grab: y - rect.top, top: rect.top, opening: true };
+      drag = { ...makeGhost(li, rect), id, li, touch, x, y, grab: y - rect.top, top: rect.top, opening: true };
       drag.ghost.getBoundingClientRect(); // drawn as it lay, so that it rises from there
       drag.body.classList.add('up');
       document.documentElement.classList.add('is-dragging');
@@ -232,7 +202,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
       const { li } = drag;
       showAll(hidden, true);
       if (!li.isConnected) { giveUp(); return; }
-      Object.assign(drag, measure(li), { opening: false, last: performance.now(), speed: 0, open: null, wheel: null, liY: 0 });
+      Object.assign(drag, measure(li), { opening: false, last: performance.now(), speed: 0, open: null, strip: null, liY: 0, rest: 0 });
       drag.around = around();
       skipFar();
       box.dataset.sorting = '';
@@ -246,6 +216,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
       cancelAnimationFrame(drag.raf);
       drag.ghost.remove();
       drag.gapEl?.remove();
+      drag.pill?.el.remove();
       drag = null;
       box.style.paddingBottom = '';
       delete box.dataset.sorting;
@@ -355,7 +326,8 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
     /** Open the gap the row was dragged into. Coming from below, what's above moves up instead of what's below down. */
     const openGap = (gap, below) => {
       const { h } = drag;
-      const el = drawGap(gap);
+      const strip = gap.strip && weekStrip(gap.strip, below, still());
+      const el = drawGap(gap, strip);
       const r = box.getBoundingClientRect();
       el.style.cssText = `left:${r.left + scrollX}px;width:${r.width}px;top:${gap.top}px`;
       document.body.append(el);
@@ -365,15 +337,16 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
         return { el: e, date: e.dataset.date, y: 0, top, middle: gap.top + top + h / 2 };
       }) : [];
       drag.gapEl = el;
-      drag.open = { gap, el, size, parts, top: gap.top, below };
-      if (gap.wheel) {
-        // Coming from above it starts at its newest day, from below at its oldest
-        const w = el.firstChild;
-        drag.wheel = { el: w, ...gap.wheel, pos: below ? gap.wheel.count - 1 : 0, held: 0, way: 0, day: null };
-        el.style.top = `${gap.top + h / 2}px`; // the room is shared above and below it
+      drag.open = { gap, el, size, parts, top: gap.top, left: r.left, width: r.width };
+      if (strip) {
+        drag.strip = strip;
+        drag.open.at = gap.top + h - 14; // the room the row had goes above it, for the pill
+        el.style.top = `${drag.open.at}px`;
+        strip.begin(drag.x - r.left);
+        drag.pill ??= makePill(drag.li);
         drag.body.classList.add('aside');
-        w.dataset.active = '';
-        drawWheel(w, drag.wheel.pos);
+        drag.pill.el.classList.add('on');
+        label(dateOf(strip.day));
       }
       box.style.paddingBottom = `${size}px`;
       const was = scrollY;
@@ -388,9 +361,11 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
     const closeGap = (n) => {
       const { el, size, gap } = drag.open;
       drag.open = null;
-      drag.wheel = null;
+      if (drag.strip) drag.rest = drag.last + 700; // time to let go just past it, before the page scrolls on
+      drag.strip = null;
       drag.gapEl = null;
       drag.body.classList.remove('aside');
+      drag.pill?.el.classList.remove('on');
       const was = scrollY;
       if (n > gap.after) window.scrollBy({ top: -size, behavior: 'instant' });
       box.style.paddingBottom = '';
@@ -412,37 +387,28 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
       badge.classList.toggle('on', date !== spots[home].date);
     };
 
-    const turn = (middle, dt, now) => {
-      const { wheel, open, h } = drag;
-      const reach = clamp((middle - (open.top + (open.size + h) / 2)) / (open.size / 2), -1, 1);
-      const way = Math.sign(wheelSpeed(reach, 0, wheel.count));
-      wheel.held = way === wheel.way ? wheel.held + dt : 0;
-      wheel.way = way;
-      const speed = wheelSpeed(reach, wheel.held, wheel.count);
-      if (speed) wheel.pos = clamp(wheel.pos + speed * dt, 0, wheel.count - 1);
-      else wheel.pos += (Math.round(wheel.pos) - wheel.pos) * Math.min(1, dt * 14); // come to rest on a day
-      if (wheel.pos !== wheel.drawn) {
-        wheel.drawn = wheel.pos;
-        drawWheel(wheel.el, wheel.pos);
+    /** Sideways picks the day; up and down is for leaving. */
+    const pick = (dt, now) => {
+      const { strip, open, pill } = drag;
+      const r = open.left;
+      if (strip.move(drag.x - r, drag.y + scrollY - open.at, dt)) {
+        const date = dateOf(strip.day);
+        if (date !== drag.date && now - (drag.tick || 0) > 70) { drag.tick = now; navigator.vibrate?.(3); }
+        label(date);
       }
-      const day = wheel.from - Math.round(wheel.pos);
-      if (day === wheel.day) return;
-      const first = wheel.day === null;
-      wheel.day = day;
-      label(dateOf(day));
-      if (!first && now - (wheel.tick || 0) > 70) { wheel.tick = now; navigator.vibrate?.(3); }
+      pill.el.style.transform = `translate3d(${clamp(drag.x - pill.width / 2, r, r + open.width - pill.width)}px,${open.at - scrollY - pill.height - 6}px,0)`;
     };
 
     /** Near the top or bottom of the screen the page scrolls, faster towards the edge. */
     const scroll = (dt) => {
-      const { y, open, wheel, h } = drag;
+      const { y, open, strip, touch } = drag;
       const top = 76;
-      const bottom = innerHeight - 40; // the bottom bar is out of the way (styles.css), but a thumb doesn't reach the very edge
+      const bottom = innerHeight - (touch === undefined ? 0 : 40); // a thumb doesn't reach the very edge
       const zone = 74;
       let by = y < top + zone ? -(top + zone - y) / zone : y > bottom - zone ? (y - bottom + zone) / zone : 0;
-      if (!by) return false;
-      // Hold still once the whole wheel is on screen, or it would run away while turning
-      if (wheel && (by < 0 ? open.top + h / 2 - scrollY > top : open.top + open.size + h / 2 - scrollY < bottom)) return false;
+      if (!by || drag.last < drag.rest) return false;
+      // Hold still once the whole strip is on screen, or it would run away while picking a day
+      if (strip && (by < 0 ? open.at - 60 - scrollY > top : open.at + open.size + 30 - scrollY < bottom)) return false;
       by = clamp(by, -1.4, 1.4);
       const was = scrollY;
       window.scrollBy({ top: Math.sign(by) * by * by * 850 * dt, behavior: 'instant' });
@@ -467,7 +433,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
         const { after } = open.gap;
         if (after >= 0 && middle < spots[after].middle + SHUT) closeGap(after);
         else if (spots[after + 1] && middle > spots[after + 1].middle + open.size - SHUT) closeGap(after + 1);
-        else if (drag.wheel) turn(middle, dt, now);
+        else if (drag.strip) pick(dt, now);
         else {
           const near = open.parts.reduce((a, b) => (Math.abs(b.middle - middle) < Math.abs(a.middle - middle) ? b : a));
           if (near !== drag.part) { drag.part = near; arrange(); label(near.date); }
@@ -506,9 +472,9 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
         d.open.el.style.left = `${r.left}px`;
         d.open.el.style.top = `${r.top}px`;
       }
-      let target = d.top; // on a wheel it lands where it's held
+      let target = d.top; // on a strip it lands where it's held
       if (cancel) target = home + (d.open && d.open.gap.after < d.home ? d.open.size : 0) - scrollY;
-      else if (!d.wheel) target = d.sourceTop + d.liY - scrollY;
+      else if (!d.strip) target = d.sourceTop + d.liY - scrollY;
       delete box.dataset.sorting;
       box.dataset.settling = '';
       box.style.paddingBottom = '';
@@ -532,6 +498,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
       const ms = still() ? 1 : SETTLE;
       d.body.classList.remove('up', 'aside');
       d.badge.classList.remove('on');
+      d.pill?.el.classList.remove('on');
       d.open?.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms * 0.6, fill: 'forwards' });
       d.ghost.animate(
         [{ transform: `translate3d(0,${d.top}px,0)` }, end ? { transform: `translate3d(0,${end.top}px,0)` } : { transform: `translate3d(0,${d.top}px,0)`, opacity: 0 }],
@@ -546,6 +513,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
         delete box.dataset.settling;
         document.documentElement.classList.remove('is-dragging');
         d.ghost.remove();
+        d.pill?.el.remove();
         d.open?.el.remove();
       };
       tidy = done;
@@ -574,7 +542,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
       if (drag) {
         if (e.cancelable) e.preventDefault(); // the page must not scroll along
         const t = finger(e, drag.touch);
-        if (t) drag.y = t.clientY;
+        if (t) { drag.x = t.clientX; drag.y = t.clientY; }
       } else if (press) {
         const t = finger(e, press.touch);
         if (t && Math.hypot(t.clientX - press.x, t.clientY - press.y) > SLOP) drop();
@@ -591,6 +559,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
     const mouseMove = (e) => {
       if (press && press.touch === undefined && Math.hypot(e.clientX - press.x, e.clientY - press.y) > MOUSE) lift();
       if (!drag || drag.touch !== undefined) return;
+      drag.x = e.clientX;
       drag.y = e.clientY;
       if (!e.buttons) finish(); // let go outside the window
     };

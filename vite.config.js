@@ -13,12 +13,20 @@ const versionFile = () => ({
   },
 });
 
-export default defineConfig({
+// The test site: easy to tell from the real one, and not in search engines
+const testSite = () => ({
+  name: 'splitbox-test-site',
+  transformIndexHtml: (html) => html.replace('<html', '<html data-staging').replace('<title>Splitbox', '<title>Splitbox Test')
+    .replace('</head>', '<meta name="robots" content="noindex, nofollow" />\n  </head>'),
+});
+
+export default defineConfig(({ mode }) => ({
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   build: { assetsInlineLimit: 0 }, // the CSP blocks fonts embedded in the CSS as data: URLs
   plugins: [
     react(),
     versionFile(),
+    mode === 'staging' && testSite(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -27,8 +35,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         id: '/',
-        name: 'Splitbox — split trip expenses',
-        short_name: 'Splitbox',
+        name: mode === 'staging' ? 'Splitbox Test' : 'Splitbox — split trip expenses',
+        short_name: mode === 'staging' ? 'Split Test' : 'Splitbox',
         description: 'Split trip expenses with friends. Free, no sign-up — just share the link.',
         start_url: '/',
         scope: '/',
@@ -54,4 +62,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));

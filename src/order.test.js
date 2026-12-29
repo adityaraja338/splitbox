@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareEntries, dateOf, dayNumber, daysAbove, daysBelow, daysBetween, placeEntry, wheelSpeed } from './order.js';
+import { compareEntries, dateOf, dayNumber, daysAbove, daysBelow, daysBetween, monthsBetween, placeEntry, stripPause } from './order.js';
 import { packView, unpackView } from './view.js';
 
 const e = (id, date, at, order) => ({ id, date, createdAt: { toMillis: () => at }, ...(order !== undefined && { order }) });
@@ -67,9 +67,9 @@ describe('order of the list', () => {
 describe('empty days while dragging', () => {
   const n = dayNumber;
   it('lists a short gap', () => expect(daysBetween(n('2026-12-12'), n('2026-12-08'))).toEqual({ days: ['2026-12-11', '2026-12-10', '2026-12-09'] }));
-  it('puts a longer one on a wheel', () => {
-    const { wheel } = daysBetween(n('2026-12-12'), n('2025-12-12'));
-    expect([dateOf(wheel.from), dateOf(wheel.from - wheel.count + 1)]).toEqual(['2026-12-11', '2025-12-13']);
+  it('puts a longer one on a strip', () => {
+    const { strip } = daysBetween(n('2026-12-12'), n('2025-12-12'));
+    expect([dateOf(strip.from), dateOf(strip.from - strip.count + 1)]).toEqual(['2026-12-11', '2025-12-13']);
   });
   it('has nothing between neighbours or without a date', () => {
     expect(daysBetween(n('2026-03-01'), n('2026-02-28'))).toBe(null);
@@ -80,19 +80,20 @@ describe('empty days while dragging', () => {
     expect(daysAbove(n('2026-12-29'), n('2026-12-29'))).toBe(null);
     expect(daysAbove(n('2027-01-05'), n('2026-12-29'))).toBe(null);
   });
-  it('goes back from the oldest', () => expect(dateOf(daysBelow(n('2026-01-01')).wheel.from)).toBe('2025-12-31'));
+  it('goes back from the oldest', () => expect(dateOf(daysBelow(n('2026-01-01')).strip.from)).toBe('2025-12-31'));
 });
 
-describe('wheel speed', () => {
-  it('rests in the middle and turns towards where it is held', () => {
-    expect(wheelSpeed(0.1, 5, 30)).toBe(0);
-    expect(wheelSpeed(1, 0, 30)).toBeGreaterThan(0);
-    expect(wheelSpeed(-1, 0, 30)).toBeLessThan(0);
+describe('the week strip', () => {
+  const n = dayNumber;
+  it('has a letter for every month, also the first and last', () => {
+    expect(monthsBetween(n('2025-11-25'), n('2026-02-01')).map(dateOf)).toEqual(['2025-11-01', '2025-12-01', '2026-01-01', '2026-02-01']);
+    expect(monthsBetween(n('2026-03-05'), n('2026-03-09')).map(dateOf)).toEqual(['2026-03-01']);
   });
-  it('starts slowly and crosses a year within seconds', () => {
-    expect(wheelSpeed(1, 0, 365)).toBeLessThan(8);
-    let days = 0, t = 0;
-    while (days < 365) { days += wheelSpeed(1, t, 365) / 60; t += 1 / 60; }
-    expect(t).toBeLessThan(6);
+  it('starts slowly, and crosses two months in a few seconds', () => {
+    expect(stripPause(0)).toBeGreaterThan(0.35);
+    let t = 0;
+    for (let week = 0; week < 9; week++) t += stripPause(t);
+    expect(t).toBeLessThan(3);
+    expect(stripPause(60)).toBeGreaterThan(0.05);
   });
 });

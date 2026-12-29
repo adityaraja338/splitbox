@@ -644,6 +644,9 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 }
 .code-box .mono { font-weight: 700; font-size: 1rem; letter-spacing: 0.12em; }
 
+/* The test site only (vite.config.js): a stripe along the top */
+[data-staging]::before { content: ''; position: fixed; z-index: 90; inset: 0 0 auto; height: 4px; background: #f59e0b; pointer-events: none; }
+
 /* ---------- Banners & toasts ---------- */
 .sub-line.offline-note { display: flex; align-items: center; gap: 5px; color: var(--warn-text); font-weight: 600; white-space: nowrap; }
 .toast {
@@ -1383,29 +1386,43 @@ li:last-child > .cat-row { border-bottom: 0; }
 /* The one gap that's open, over the space the list makes for it */
 .open-gap { position: absolute; display: flow-root; z-index: 1; pointer-events: none; }
 
-/* A long gap: days on a cylinder that turns while the row is held above or below its middle */
-.date-wheel {
-  position: relative; height: 132px; margin: 14px 0 4px; border-radius: var(--r); overflow: hidden;
-  background: linear-gradient(var(--chip), var(--card) 42%, var(--card) 58%, var(--chip)); box-shadow: inset 0 0 0 1px var(--hairline);
+/* A long gap: one week as tiles, with month letters for the longest (weekStrip.js) */
+.open-gap:has(.week-strip) { padding-bottom: 14px; }
+.week-strip { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 14px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow); }
+.ws-date { padding: 0 16px; font-size: 1.22rem; line-height: 1.3; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ws-date b { font-weight: 800; }
+.ws-date span { font-size: 0.86rem; font-weight: 650; letter-spacing: 0; color: var(--muted); }
+.ws-line { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; align-items: center; }
+.ws-line > i { display: grid; place-items: center; color: var(--muted); transition: color 0.15s, opacity 0.15s; }
+.ws-line > i.on { color: var(--brand); }
+.ws-line > i.off { opacity: 0.25; }
+.ws-cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.ws-days .ws-cells { gap: 4px; }
+.ws-days span {
+  height: 60px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--chip);
+  font-size: 1.06rem; line-height: 1.25; font-weight: 800; font-variant-numeric: tabular-nums; transition: transform 0.16s var(--ease), background-color 0.12s, color 0.12s;
 }
-.date-wheel::before { content: ''; position: absolute; left: 8px; right: 8px; top: 50%; height: 36px; margin-top: -18px; border-radius: 11px; background: var(--brand-soft); opacity: 0; transition: opacity 0.18s; }
-.date-wheel > svg { position: absolute; left: 14px; color: var(--muted); }
-.date-wheel > svg:first-child { top: 10px; }
-.date-wheel > svg:last-child { bottom: 10px; }
-.wheel-drum { position: absolute; inset: 0; perspective: 620px; perspective-origin: 90px 50%; }
-.wheel-day {
-  position: absolute; left: 44px; top: 50%; height: 32px; margin-top: -16px; line-height: 32px; white-space: nowrap;
-  font-size: 0.92rem; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums;
-  backface-visibility: hidden;
-}
-.date-wheel[data-active]::before { opacity: 1; }
-.date-wheel[data-active] .wheel-day { color: var(--text); }
+.ws-days small { font-size: 0.76rem; font-weight: 650; color: var(--muted); transition: color 0.12s; }
+.ws-days .on { background: var(--brand); color: var(--on-brand); transform: translateY(-4px) scale(1.07); }
+.ws-days .on small { color: inherit; }
+.ws-months .ws-cells { background: var(--chip); border-radius: 11px; padding: 3px; }
+.ws-months span { height: 30px; display: grid; place-items: center; border-radius: 8px; font-size: 0.8rem; font-weight: 700; color: var(--text-2); transition: background-color 0.12s, color 0.12s; }
+.ws-months .on { background: var(--card); color: var(--brand); box-shadow: var(--shadow-sm); }
+.from-below .ws-months { order: 1; }
+.from-below .ws-days { order: 2; }
 
-/* The row in the air. On a wheel it slides aside, so the dates can be read */
+/* The row in the air. Over a week strip it shrinks to a small label above it, so the days can be read */
 .drag-ghost { position: fixed; top: 0; z-index: 60; pointer-events: none; will-change: transform; }
-.ghost-body { position: relative; transition: transform 0.22s var(--ease); }
+.ghost-body { position: relative; transition: transform 0.22s var(--ease), opacity 0.16s; }
 .ghost-body.up { transform: scale(1.025); }
-.ghost-body.aside { transform: translateX(54%) scale(1.025); }
+.ghost-body.aside { transform: scale(0.8); opacity: 0; }
+.drag-pill {
+  position: fixed; left: 0; top: 0; z-index: 61; pointer-events: none; display: flex; align-items: center; gap: 8px; max-width: 210px; padding: 5px 14px 5px 5px;
+  border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--hairline), var(--float); font-size: 0.88rem; font-weight: 700; opacity: 0; transition: opacity 0.16s;
+}
+.drag-pill.on { opacity: 1; }
+.drag-pill .tile { width: 28px !important; height: 28px !important; border-radius: 9px; }
+.drag-pill .tile svg { width: 15px; height: 15px; }
 .ghost-body .list.card { box-shadow: none; }
 .ghost-body::before { content: ''; position: absolute; inset: 0; border-radius: var(--r); box-shadow: var(--shadow-lg), var(--float); opacity: 0; transition: opacity 0.2s; }
 .ghost-body.up::before { opacity: 1; }
@@ -1413,9 +1430,10 @@ li:last-child > .cat-row { border-bottom: 0; }
   position: absolute; left: 14px; top: -13px; padding: 4px 11px; border-radius: 999px; background: var(--brand); color: var(--on-brand);
   font-size: 0.78rem; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; transform: translateX(150px) scale(0.8); transition: opacity 0.15s, transform 0.22s var(--ease);
 }
-/* Between the day's name and its total, which are right above; on a wheel, at the edge that's in view */
+/* Between the day's name and its total, which are right above */
 .ghost-date.on { opacity: 1; transform: translateX(150px); }
-.aside .ghost-date.on { transform: none; }
 /* Nothing to tap there while a row is in the air, and the days need the room */
 .bottom-bar, .fab-float { transition: translate 0.24s var(--ease), opacity 0.18s; }
 .is-dragging :is(.bottom-bar, .fab-float) { translate: 0 60px; opacity: 0; }
+.toast { transition: translate 0.24s var(--ease); }
+.is-dragging .toast { translate: 0 calc(var(--nav-h) + 180px); }

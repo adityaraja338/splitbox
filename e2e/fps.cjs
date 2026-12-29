@@ -154,7 +154,7 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('sheet closes', () => p.click('.modal-foot >> text=Cancel'));
   // Drag a row: every step of it, with a real finger
   await p.waitForTimeout(400);
-  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
+  const touch = (type, y, x = 120) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const third = p.locator('.days [data-u="row"] >> nth=2');
   await scroll((await third.boundingBox()).y - 380);
   await p.waitForTimeout(500);
@@ -164,14 +164,15 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   say(await p.isVisible('.drag-ghost'), 'a held row lifts');
   say(await during('row dragged', async () => { await finger(260, 10); await finger(600, 14); }) > 0, 'the others make room gradually');
   await during('row dragged to the edge', () => finger(800, 6));
-  await p.waitForSelector('.date-wheel'); // the page scrolled to its end, where the earlier days are
+  await p.waitForSelector('.week-strip'); // the page scrolled to its end, where the earlier days are
   await p.waitForTimeout(400);
-  const until = async (by, open) => { for (let i = 0; i < 60 && Boolean(await p.$('.date-wheel')) !== open; i++) await finger(fy + by, 1); };
+  const until = async (by, open) => { for (let i = 0; i < 60 && Boolean(await p.$('.week-strip')) !== open; i++) await finger(fy + by, 1); };
   say(await during('gap closes', () => until(-30, false)) > 0, 'closing is animated');
-  say(!(await p.$('.date-wheel')), 'dragged out, the gap closed');
+  say(!(await p.$('.week-strip')), 'dragged out, the gap closed');
   say(await during('gap opens', () => until(8, true)) > 0, 'opening is animated');
-  say(await p.isVisible('.date-wheel'), 'dragged in, it opened');
-  await during('wheel turns', () => p.waitForTimeout(400));
+  say(await p.isVisible('.week-strip'), 'dragged in, it opened');
+  await during('days picked', async () => { for (let i = 0; i < 24; i++) { await touch('touchMove', fy, 90 + i * 9); await p.waitForTimeout(16); } });
+  say(await during('weeks go by', async () => { await touch('touchMove', fy, 20); await p.waitForTimeout(500); }) > 0, 'another week slides in');
   await during('row dropped', () => touch('touchEnd'));
   await p.waitForTimeout(400);
   await openTab(p, 'Balances');

@@ -1,5 +1,5 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
-// Hold and drag in the expense list: another place, another day, a day in a long gap (the wheel).
+// Hold and drag in the expense list: another place, another day, a day in a long gap (the week strip).
 // Fingers are real touch events (CDP), so holding, scrolling and tapping are told apart as on a phone.
 const { chromium } = require('playwright');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
@@ -74,7 +74,7 @@ const csv = `Date,Description,Category,Cost,Currency,Asha,Ravi\n${Object.entries
   await touch('touchEnd');
   await p.waitForTimeout(400);
 
-  const gapAt = () => p.evaluate(() => ({ days: [...document.querySelectorAll('.open-gap .empty-day')].map((e) => e.dataset.date), wheels: document.querySelectorAll('.date-wheel').length, gaps: document.querySelectorAll('.open-gap').length }));
+  const gapAt = () => p.evaluate(() => ({ days: [...document.querySelectorAll('.open-gap .empty-day')].map((e) => e.dataset.date), strips: document.querySelectorAll('.week-strip').length, gaps: document.querySelectorAll('.open-gap').length }));
   /** Move slowly until a gap opens. */
   const into = async (way) => { for (let i = 0; i < 60 && !(await p.$('.open-gap')); i++) { y += way * 5; await touch('touchMove', 120, y); await p.waitForTimeout(24); } await p.waitForTimeout(260); };
   const out = async (way) => { for (let i = 0; i < 90 && await p.$('.open-gap'); i++) { y += way * 5; await touch('touchMove', 120, y); await p.waitForTimeout(20); } await p.waitForTimeout(260); };
@@ -97,7 +97,7 @@ const csv = `Date,Description,Category,Cost,Currency,Asha,Ravi\n${Object.entries
   await lift('Dinner');
   await into(1);
   let g = await gapAt();
-  ok('only the gap it is in opens, with its days listed', same(g, { days: [day(2), day(3), day(4)], wheels: 0, gaps: 1 }), g);
+  ok('only the gap it is in opens, with its days listed', same(g, { days: [day(2), day(3), day(4)], strips: 0, gaps: 1 }), g);
   await under(day(3));
   await p.waitForTimeout(250);
   ok('it says which day', (await p.innerText('.ghost-date.on')).length > 5);
@@ -115,45 +115,62 @@ const csv = `Date,Description,Category,Cost,Currency,Asha,Ravi\n${Object.entries
   await p.waitForTimeout(500);
   ok('Undo puts it back where it was', same((await read()).slice(0, 2), list(['Taxi', D.Taxi], ['Dinner', D.Dinner])), await read());
 
-  // A year on a wheel
-  const front = async () => Number(await p.evaluate(() => [...document.querySelectorAll('.date-wheel .wheel-day')].sort((a, b) => b.style.opacity - a.style.opacity)[0]?.dataset.k));
-  const wheel = p.locator('.date-wheel');
+  // Over a year, on a week strip
+  const strip = p.locator('.week-strip');
+  const chosen = async () => (await strip.getAttribute('data-day')) && new Date(Number(await strip.getAttribute('data-day')) * 864e5).toISOString().slice(0, 10);
+  const before = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
+  let x = 120;
+  const side = async (nx, steps = 8) => { for (let i = 1; i <= steps; i++) { await touch('touchMove', x + ((nx - x) * i) / steps, y); await p.waitForTimeout(16); } x = nx; };
+  const at = async (sel) => { const b = await p.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  /** To the middle of something in the strip, sideways and up or down. */
+  const onto = async (sel) => { const t = await at(sel); const from = { x, y }; for (let i = 1; i <= 10; i++) { await touch('touchMove', from.x + ((t.x - from.x) * i) / 10, from.y + ((t.y - from.y) * i) / 10); await p.waitForTimeout(16); } x = t.x; y = t.y; await p.waitForTimeout(80); };
   await lift('Hotel');
   await into(1);
   g = await gapAt();
-  ok('a gap of a year opens as a wheel, and nothing else', same(g, { days: [], wheels: 1, gaps: 1 }), g);
+  ok('a gap of a year opens as a week strip, and nothing else', same(g, { days: [], strips: 1, gaps: 1 }), g);
   // The other days still look like one card each: corners at its ends, a line in between
   const looks = (t) => row(t).evaluate((e) => { const c = getComputedStyle(e); return [parseFloat(c.borderTopLeftRadius) > 0, parseFloat(c.borderBottomLeftRadius) > 0, c.boxShadow !== 'none']; });
-  const upper = await read().then((r) => r.filter((x) => x.endsWith(D.Taxi)).map((x) => x.split(' ')[0]));
+  const upper = await read().then((r) => r.filter((e) => e.endsWith(D.Taxi)).map((e) => e.split(' ')[0]));
   const shapes = [await looks(upper[0]), await looks(upper[1])];
   ok('other cards stay whole', same(shapes, [[true, false, true], [false, true, false]]), shapes);
-  const centre = () => mid(wheel);
-  await to(await centre());
-  await p.waitForTimeout(400);
-  const first = await front();
-  await p.waitForTimeout(400);
-  ok('in the middle it rests', first < 12 && await front() === first, first);
+  // Hotel was alone on its day, so the gap begins the day before Taxi's
+  ok('it starts with the newest week', (await strip.locator('.ws-days span').count()) === 7 && (await strip.locator('.ws-days span').last().getAttribute('data-n')) === String(Date.parse(`${before(D.Hotel, 1)}T00:00:00Z`) / 864e5), await chosen());
   await shot('2');
-  await to(await centre() + 45, 6);
+  await onto('.ws-days span >> nth=2');
+  const third = await chosen();
+  ok('sideways picks the day', third === before(D.Hotel, 5), third);
+  ok('and says which', (await strip.locator('.ws-date b').innerText()).includes(String(Number(third.slice(8)))));
+  const pill = await p.locator('.drag-pill.on').boundingBox(), box = await strip.boundingBox();
+  ok('the row is a small label above it', pill.y + pill.height <= box.y, [pill, box]);
+  await side(18);
+  await p.waitForTimeout(700);
+  const older = await chosen();
   await p.waitForTimeout(1200);
+  const oldest = await chosen();
+  ok('held at the arrow, older weeks come', older < third && oldest < older, [third, older, oldest]);
+  ok('faster the longer it is held', Date.parse(older) - Date.parse(oldest) > Date.parse(third) - Date.parse(older), [third, older, oldest]);
+  await onto('.ws-months span >> nth=3');
+  const jumped = await chosen();
+  ok('a letter jumps to its month', jumped.endsWith('-01'), jumped);
   await shot('3');
-  const later = await front();
-  ok('held below, it turns to older days', later > first + 2, [first, later]);
-  await p.waitForTimeout(1500);
-  ok('faster the longer it is held', await front() - later > later - first, [first, later, await front()]);
-  await to(await centre() - 45, 6);
-  const high = await front();
-  await p.waitForTimeout(900);
-  ok('held above, it turns back', await front() < high, [high, await front()]);
-  await to(await centre(), 6);
-  await p.waitForTimeout(500);
-  const k = await front();
-  const said = await p.innerText('.ghost-date.on');
-  ok('the badge shows the same day as the wheel', (await wheel.locator(`.wheel-day[data-k="${k}"]`).innerText()) === said, said);
+  await onto('.ws-days span >> nth=4');
+  const target = await chosen();
+  ok('then the day in it', target === before(jumped, -4), [jumped, target]);
   await drop();
-  const target = new Date(Date.parse(`${D.Hotel}T00:00:00Z`) - (k + 1) * 864e5).toISOString().slice(0, 10);
-  // Hotel was alone on its day, so the wheel began the day before it
   ok('letting go picks that day', (await read()).includes(`Hotel ${target}`), [target, await read()]);
+  ok('the strip is put away', !(await tidy()) && !(await p.$('.drag-pill')));
+  await p.click('.toast-undo');
+  await p.waitForTimeout(500);
+  x = 120;
+
+  // Past the gap, to the day below it
+  await lift('Hotel');
+  await into(1);
+  await out(1);
+  ok('dragged on, the strip closes', (await gapAt()).gaps === 0 && !(await p.$('.drag-pill.on')));
+  await drop();
+  const below = await read();
+  ok('and it lands on the day below the gap, on top', same(below.slice(2, 4), list(['Hotel', D.Flight], ['Flight', D.Flight])), below);
   await p.click('.toast-undo');
   await p.waitForTimeout(500);
 
@@ -163,7 +180,7 @@ const csv = `Date,Description,Category,Cost,Currency,Asha,Ravi\n${Object.entries
   const still0 = await mid(row('Flight'));
   await into(-1);
   g = await gapAt();
-  ok('dragged up, it opens the gap above instead', same(g, { days: [day(2), day(3), day(4)], wheels: 0, gaps: 1 }), g);
+  ok('dragged up, it opens the gap above instead', same(g, { days: [day(2), day(3), day(4)], strips: 0, gaps: 1 }), g);
   ok('starting at its oldest day', (await p.getAttribute('.empty-day[data-target]', 'data-date')) === day(4));
   ok('and what is below stays where it was', Math.abs(await mid(row('Flight')) - still0) < 3, [still0, await mid(row('Flight'))]);
   await out(-1);
@@ -173,6 +190,7 @@ const csv = `Date,Description,Category,Cost,Currency,Asha,Ravi\n${Object.entries
   ok('all is put away again', !(await tidy()));
 
   // The page scrolls at its edge, all the way to the end
+  await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await lift('Taxi');
   const from = await p.evaluate(() => scrollY);
   await to(800);

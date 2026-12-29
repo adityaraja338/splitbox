@@ -19,13 +19,25 @@ npm test             # unit tests (vitest): src/logic.test.js
 npm run emulators    # local Firestore + Auth emulators (needs Java 21+), project demo-splitter
 npm run e2e          # Playwright browser checks (need emulator + dev server; see e2e/README.md)
 npm run build        # production build to dist/
-npm run deploy       # firebase deploy hosting + firestore rules (predeploy rebuilds and verifies)
+npm run deploy       # LIVE: firebase deploy hosting + firestore rules (predeploy rebuilds and verifies)
+npm run deploy:staging  # the test site: own Firebase project, own data and rules
 npm run screenshots  # regenerate docs/screenshots/*.png and linkedin/cover.png (needs emulator + dev server)
 ```
 
 For local work against the emulator, put `VITE_USE_EMULATOR=true` in `.env.local` (git-ignored).
 **Delete it before deploying.** `scripts/verify-dist.mjs` runs as a predeploy step and blocks any
 build that points at the emulator. This exact mistake once took the live app down.
+
+## Staging
+
+Deploy there first and let the owner test it on a phone; go live only after an explicit yes.
+
+- It's **a separate Firebase project** (alias `staging` in `.firebaserc`, web config in `.env.staging`, which is public like
+  the live one). Never use Firebase preview channels for this: they use the live database and the live rules.
+- `scripts/build-for.mjs` picks the build from the project being deployed to, and `scripts/verify-dist.mjs` refuses a
+  build that points at another project, so neither site can end up with the other's data.
+- App Check is off there (`VITE_RECAPTCHA_SITE_KEY=` empty). It has an amber stripe on top, is called "Splitbox Test"
+  (also when installed) and is hidden from search engines (`testSite` in `vite.config.js`).
 
 ## Layout
 
@@ -38,7 +50,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
 | `src/shared.js` | Pure shared-balance logic (see "Shared balances"): `balanceUnits`, `mergeStats`, `selfName`. Unit-tested. UI: `components/SharedBalances.jsx` (People tab), the "Only Asha & Ravi" chip in `SplitEditor.jsx`. |
 | `src/repeat.js` | Pure repeating-expense logic (see "Repeating expenses"): `dueRepeats`, `newRepeat`, `nextDate`, `latestOf`. Unit-tested. UI: the Repeat field in `ExpenseForm.jsx`, `components/Repeating.jsx` (People tab). |
-| `src/order.js` | Pure order of the expense list (see "Drag to sort"): `compareEntries`, `placeEntry`, `daysBetween`, `wheelSpeed`. Unit-tested. The dragging itself: `src/useSortDrag.js`, used by `components/ExpenseList.jsx`. |
+| `src/order.js` | Pure order of the expense list (see "Drag to sort"): `compareEntries`, `placeEntry`, `daysBetween`, `monthsBetween`, `stripPause`. Unit-tested. The dragging itself: `src/useSortDrag.js`, and `src/weekStrip.js` for long gaps, used by `components/ExpenseList.jsx`. |
 | `src/splitwise.js` | Pure Splitwise import (see "Import from Splitwise"): `readSplitwise`, `planImport`, `groupName`, `symbolOf`. Unit-tested. UI: `components/ImportSheet.jsx`, from the home page. |
 | `src/components/AmountInput.jsx` | `AmountHero` (big amount field) and `SumKeys`, the + − × ÷ keys right under an amount field while it's focused, on touch screens only (they were first pinned above the phone's keyboard, but browsers report its position too differently). Amount fields stay `inputMode="decimal"` text inputs, so phones show the number pad. Sums are read by `parseAmount` itself; `resolveSum` shows the result once a field is left. |
 | `src/pot.js` | Pure common-pot logic (see "Common pot"): `POT_ID`, `POT`, `potStatus`. Unit-tested. UI: `components/PotCard.jsx` (Balances tab), the Pot chip in the expense and payment forms. |
@@ -172,8 +184,12 @@ Hold a row (320ms, or move a mouse 5px) and drag it to another place or day. A t
 - **Another date is a normal edit** (history, "Edited" dot, Undo). **Only another order isn't:** the rules let `order`
   change alone, without stamps (`onlyOrder`). It isn't in `FIELDS`, so older versions' edits leave it alone.
 - **Only the gap the row is dragged into opens, never two at once**, and it closes when the row leaves (`openGap`,
-  `closeGap`). Up to 3 empty days are listed, more go on a wheel (`LIST_UP_TO`), so a gap of a year takes little room.
-  Dragging past quickly (`CALM`) or while the page scrolls doesn't open any. Held above or below its middle it turns, faster with time. Above the newest day it goes up to today.
+  `closeGap`). Up to 3 empty days are listed, more become a week strip (`LIST_UP_TO`). Dragging past quickly (`CALM`) or
+  while the page scrolls doesn't open any. Above the newest day it goes up to today.
+- **Week strip:** sideways picks the day, holding at an arrow brings other weeks, and up or down only ever leaves the gap
+  (keep going to land on the day beyond it; the page then waits 0.7s before scrolling on). Gaps of `MONTHS_FROM` days or
+  more also get month letters, on the far side of where the finger came in. The row becomes a small label above it, so
+  nothing covers the days. A rolling wheel was tried first and rejected as ugly.
 - While dragging, cards must still look like whole cards: each row draws its part, with corners only at the card's ends
   (`shape()` sets `data-top`/`data-end`) and lines in between. The free place counts as a row.
 - **React only draws the list again at the drop** (`flushSync`); until then `useSortDrag.js` writes transforms and adds the

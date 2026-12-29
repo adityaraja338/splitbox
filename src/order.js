@@ -37,31 +37,36 @@ const DAY = 86400000;
 export const dayNumber = (date) => (/^\d{4}-\d\d-\d\d$/.test(date || '') ? Date.parse(`${date}T00:00:00Z`) / DAY : NaN);
 export const dateOf = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 
-export const LIST_UP_TO = 3; // this many empty days are listed; more go on a wheel
-const BACK = 3650; // how far below the oldest day the last wheel goes
+export const LIST_UP_TO = 3; // this many empty days are listed; more go on a week strip
+const BACK = 3650; // how far below the oldest day the last strip goes
 
 /**
  * What to show between two days while dragging: { days: ['2026-12-11', …] } newest first, or
- * { wheel: { from, count } } where `from` is the day number of the newest. null = nothing between them.
+ * { strip: { from, count } } where `from` is the day number of the newest. null = nothing between them.
  */
 export function daysBetween(newer, older) {
   const count = newer - older - 1;
   if (!(count > 0)) return null;
   if (count <= LIST_UP_TO) return { days: Array.from({ length: count }, (_, i) => dateOf(newer - 1 - i)) };
-  return { wheel: { from: newer - 1, count } };
+  return { strip: { from: newer - 1, count } };
 }
 /** Above the newest day: up to today. Below the oldest: ten years back. */
 export const daysAbove = (newest, today) => daysBetween(today + 1, newest);
-export const daysBelow = (oldest) => ({ wheel: { from: oldest - 1, count: BACK } });
+export const daysBelow = (oldest) => ({ strip: { from: oldest - 1, count: BACK } });
 
-/**
- * How fast a wheel turns, in days a second. `reach` = how far from its middle it's held (−1 top … 1 bottom),
- * `held` = seconds so far. Slow at first, to pick a day; then faster, so any gap takes a few seconds at most.
- */
-export function wheelSpeed(reach, held, count) {
-  const far = Math.min(1, (Math.abs(reach) - 0.22) / 0.78);
-  if (far <= 0) return 0;
-  const top = Math.min(150, Math.max(7, count / 3));
-  const speed = Math.min(top, (2 + 5 * far) * (1 + Math.max(0, held - 0.8) ** 2 * 2.5));
-  return Math.sign(reach) * speed * (0.35 + 0.65 * far);
+/** Gaps of at least this many days also get month letters to jump with. */
+export const MONTHS_FROM = 62;
+
+/** The first day (number) of every month from the one `first` is in to the one `last` is in. */
+export function monthsBetween(first, last) {
+  const d = new Date(first * DAY);
+  const found = [];
+  for (let m = d.getUTCMonth(); ; m++) {
+    const n = Date.UTC(d.getUTCFullYear(), m, 1) / DAY;
+    if (n > last) return found;
+    found.push(n);
+  }
 }
+
+/** Seconds until the next week comes by, after holding at an arrow for `held` seconds: slow at first, then faster. */
+export const stripPause = (held) => Math.max(0.08, 0.42 - held * 0.16);

@@ -21,7 +21,7 @@ import { useMedia } from '../useMedia.js';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
 import { dayNumber } from '../order.js';
-import { dayLabel } from '../useSortDrag.js';
+import { dayLabel } from '../weekStrip.js';
 import ExpenseList from './ExpenseList.jsx';
 import ExpenseForm from './ExpenseForm.jsx';
 import PaymentForm from './PaymentForm.jsx';

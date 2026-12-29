@@ -1,15 +1,16 @@
-// Deploy guard: refuse to ship a build that points at the local Firestore emulator.
+// Deploy guard: refuse to ship a build that points at the local emulator, or at another project than it's deployed to.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dir = 'dist/assets';
-const bad = readdirSync(dir)
-  .filter((f) => f.endsWith('.js'))
-  .filter((f) => /VITE_USE_EMULATOR:`true`|VITE_USE_EMULATOR:"true"/.test(readFileSync(join(dir, f), 'utf8')));
+const wanted = process.env.GCLOUD_PROJECT || 'splitter-61a04';
+const code = readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+const fail = (...lines) => { console.error(`\n✖ ${lines.join('\n  ')}\n`); process.exit(1); };
 
-if (bad.length) {
-  console.error(`\n✖ Build is configured for the Firestore emulator (${bad.join(', ')}).`);
-  console.error('  Remove .env.local (or set VITE_USE_EMULATOR=false) and deploy again.\n');
-  process.exit(1);
+if (/VITE_USE_EMULATOR:[`"]true/.test(code)) {
+  fail('Build is configured for the Firestore emulator.', 'Remove .env.local (or set VITE_USE_EMULATOR=false) and deploy again.');
 }
-console.log('✔ dist uses the production Firebase project');
+// src/firebase.js: the project from the environment, or else the live one
+const found = code.match(/VITE_FIREBASE_PROJECT_ID:[`"']([\w-]+)[`"']/)?.[1] || 'splitter-61a04';
+if (found !== wanted) fail(`This build uses the Firebase project "${found}", but it's being deployed to "${wanted}".`, 'Check .env.staging, or any VITE_FIREBASE_* you have set.');
+console.log(`✔ dist uses the Firebase project ${wanted}`);

@@ -43,7 +43,7 @@ export default function InviteSheet({ code, editUrl, onViewUrl, onEdit, onView, 
             <div key={`${qr}-text`} className="qr-text">
               <span className="strong block">Scan with the phone's camera</span>
               <span className="muted small block">
-                {qr === 'edit' ? <>Or type the code <span className="mono">{code}</span> on splitbox.web.app</> : 'They see everything and can change nothing'}
+                {qr === 'edit' ? <>Or type the code <span className="mono">{code}</span> on {location.host}</> : 'They see everything and can change nothing'}
               </span>
             </div>
             <button type="button" className="link-btn qr-back" onClick={() => setQr(null)}><ChevronLeft size={16} /> Send a link instead</button>
