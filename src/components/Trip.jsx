@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { addRepeats, watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
+import { addRepeats, moveEntry, watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
 import { newViewId } from '../view.js';
 import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { budgetStatus, computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
@@ -20,6 +20,8 @@ import BottomBar, { TABS, TabBar } from './BottomBar.jsx';
 import { useMedia } from '../useMedia.js';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
+import { dayNumber } from '../order.js';
+import { dayLabel } from '../useSortDrag.js';
 import ExpenseList from './ExpenseList.jsx';
 import ExpenseForm from './ExpenseForm.jsx';
 import PaymentForm from './PaymentForm.jsx';
@@ -261,6 +263,22 @@ export default function Trip({ code, readOnly = false }) {
     } catch {
       prompt('Copy this link', url);
     }
+  }
+
+  /** An expense or payment was dragged. Only another date is worth a message: the order you can just drag back. */
+  function sortEntry(entry, date, orders) {
+    const back = Object.fromEntries(Object.keys(orders).map((id) => [id, entries.find((e) => e.id === id)?.order ?? null]));
+    const saved = moveEntry(code, entry, { date, orders }, meValid);
+    saved.catch((err) => flash(`Couldn't move it: ${err.message}`));
+    if (date !== entry.date) {
+      flash(`Moved to ${dayLabel(dayNumber(date))}`, {
+        undo: () => {
+          moveEntry(code, { ...entry, date }, { date: entry.date, orders: back }, meValid).catch((err) => flash(`Couldn't undo: ${err.message}`));
+          flash('Moved back');
+        },
+      });
+    }
+    return saved;
   }
 
   function openEntry(entry) {
@@ -507,6 +525,7 @@ export default function Trip({ code, readOnly = false }) {
                   currency={cur}
                   marks={news.marks}
                   onOpen={openEntry}
+                  onMove={readOnly ? undefined : sortEntry}
                   repeats={repeats}
                   onAdd={addExpense}
                   people={filterPeople}

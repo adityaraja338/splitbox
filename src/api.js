@@ -228,6 +228,29 @@ export async function updateEntry(code, prev, next, by) {
     .commit();
 }
 
+/**
+ * Drag an entry to another place (order.js). `orders` = { id: number, or null to go back to when it was added }.
+ * Another date is a normal edit, so it's in the entry's history; only the order isn't.
+ */
+export async function moveEntry(code, prev, { date, orders }, by) {
+  await ensureUser();
+  const batch = writeBatch(db);
+  const order = (id) => ({ order: orders[id] ?? deleteField() });
+  const rest = Object.keys(orders).filter((id) => date === prev.date || id !== prev.id);
+  if (date !== prev.date) {
+    const ref = doc(entriesRef(code), prev.id);
+    const after = { ...content(prev), date };
+    const data = {
+      type: prev.type, ...after, ...(prev.id in orders && order(prev.id)),
+      updatedAt: serverTimestamp(), updatedBy: by ?? null, updatedUid: currentUid(),
+    };
+    batch.set(ref, data, { mergeFields: Object.keys(data) });
+    batch.set(doc(collection(ref, 'history')), { before: content(prev), after, at: serverTimestamp(), by: by ?? null, uid: currentUid() });
+  }
+  for (const id of rest) batch.update(doc(entriesRef(code), id), order(id));
+  return batch.commit();
+}
+
 /** An entry's edits, newest first: [{ id, before, after, at, by }] */
 export function watchHistory(code, id, onData, onError) {
   return onSnapshot(

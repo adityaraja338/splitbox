@@ -151,6 +151,20 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('bill line removed', () => p.click('.bill-items > li:nth-child(2) .icon-btn'));
   await during('category choices open', () => p.click('.cat-btn'));
   await during('sheet closes', () => p.click('.modal-foot >> text=Cancel'));
+  // Drag a row: every step of it, with a real finger
+  await p.waitForTimeout(400);
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
+  const rowBox = await p.locator('.days [data-u="row"] >> nth=2').boundingBox();
+  let fy = Math.min(560, rowBox.y + 20);
+  const finger = async (to, steps = 16) => { const from = fy; for (let i = 1; i <= steps; i++) { fy = from + ((to - from) * i) / steps; await touch('touchMove', fy); await p.waitForTimeout(16); } };
+  await during('row lifted', async () => { await touch('touchStart', fy); await p.waitForTimeout(420); });
+  say(await p.isVisible('.drag-ghost'), 'a held row lifts');
+  await during('row dragged', async () => { await finger(300); await finger(540); });
+  await during('row dragged to the edge', () => finger(800, 6));
+  await p.waitForFunction(() => document.querySelector('.date-wheel[data-active]'), null, { timeout: 8000 }).catch(() => say(false, 'no wheel reached'));
+  await during('wheel turns', () => p.waitForTimeout(400));
+  await during('row dropped', () => touch('touchEnd'));
+  await p.waitForTimeout(400);
   await tab('Balances');
   await p.waitForTimeout(500);
   await during('why simplify opens', () => p.click('.why-btn'));

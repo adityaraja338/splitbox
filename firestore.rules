@@ -75,10 +75,11 @@ service cloud.firestore {
         && (!('createdUid' in d) || d.createdUid == null || d.createdUid is string)
         && d.updatedUid == request.auth.uid
         && (!('deletedAt' in d) || d.deletedAt is timestamp)
+        && (!('order' in d) || d.order is number)
         && validAmount(d.amount)
         && (
           (d.type == 'expense'
-            && d.keys().hasOnly(['type', 'title', 'amount', 'paidBy', 'payers', 'date', 'split', 'category', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deletedAt', 'deletedBy', 'createdUid', 'updatedUid'])
+            && d.keys().hasOnly(['type', 'title', 'amount', 'paidBy', 'payers', 'date', 'split', 'category', 'order', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deletedAt', 'deletedBy', 'createdUid', 'updatedUid'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 100
             && d.paidBy is string && validPayers(d)
             && (!('category' in d) || d.category == null
@@ -87,7 +88,7 @@ service cloud.firestore {
             && (!('items' in d.split) || (d.split.items is list && d.split.items.size() <= 60)))
           ||
           (d.type == 'payment'
-            && d.keys().hasOnly(['type', 'from', 'to', 'amount', 'date', 'note', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deletedAt', 'deletedBy', 'createdUid', 'updatedUid'])
+            && d.keys().hasOnly(['type', 'from', 'to', 'amount', 'date', 'note', 'order', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'deletedAt', 'deletedBy', 'createdUid', 'updatedUid'])
             && d.from is string && d.to is string && d.from != d.to
             && d.note is string && d.note.size() <= 100)
         );
@@ -98,13 +99,21 @@ service cloud.firestore {
         && d.at == request.time && d.uid == request.auth.uid && optId(d, 'by')
         && entry.updatedAt == request.time && entry.updatedUid == request.auth.uid
         && d.before is map && d.before.size() <= 8 && validAmount(d.before.amount)
-        && d.after is map && d.after.diff(entry).affectedKeys().hasOnly(['type', 'payers', 'category',
+        && d.after is map && d.after.diff(entry).affectedKeys().hasOnly(['type', 'payers', 'category', 'order',
           'createdAt', 'updatedAt', 'createdBy', 'updatedBy', 'createdUid', 'updatedUid']);
     }
 
     // Delete/restore may only touch the bookkeeping fields, never the content.
     function onlyBookkeeping(after, before) {
       return after.diff(before).affectedKeys().hasOnly(['deletedAt', 'deletedBy', 'updatedAt', 'updatedBy', 'updatedUid']);
+    }
+
+    // Dragged to another place on the same day. Nothing about the expense changes, so it isn't an edit:
+    // no stamp, no history, no "Edited" dot on other phones.
+    function onlyOrder(after, before) {
+      return after.diff(before).affectedKeys().hasOnly(['order'])
+        && (!('order' in after) || after.order is number)
+        && !('deletedAt' in before);
     }
 
     function validEntryUpdate(after, before) {
@@ -150,7 +159,8 @@ service cloud.firestore {
           && !('deletedAt' in request.resource.data) && !('deletedBy' in request.resource.data)
           && request.resource.data.createdAt == request.time
           && request.resource.data.createdUid == request.auth.uid;
-        allow update: if signedIn() && validEntryUpdate(request.resource.data, resource.data);
+        allow update: if signedIn()
+          && (onlyOrder(request.resource.data, resource.data) || validEntryUpdate(request.resource.data, resource.data));
         allow delete: if false;
 
         // Edit history. Written together with the edit it describes, then fixed for good: `after` must

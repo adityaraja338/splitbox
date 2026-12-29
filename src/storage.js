@@ -21,6 +21,10 @@ export function setSeen(code, ms) {
   safe(() => localStorage.setItem(`seen:${code}`, String(ms)));
 }
 
+/** Has dragged an expense on this device, so the hint about it can go. */
+export const getSorted = () => safe(() => localStorage.getItem('sorted') === '1', false);
+export const setSorted = () => safe(() => localStorage.setItem('sorted', '1'));
+
 export function getRecent() {
   return safe(() => JSON.parse(localStorage.getItem('recentTrips') || '[]'), []);
 }

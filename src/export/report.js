@@ -1,3 +1,4 @@
+import { compareEntries } from '../order.js';
 import { byCategory, categoryLabel, categoryOf } from '../category.js';
 import { whoHad } from '../bill.js';
 import { POT_ID } from '../pot.js';
@@ -6,8 +7,7 @@ import { budgetStatus, computeBalances, expensePayers, expenseShares, payerLabel
 /** Everything the PDF and Excel files show, oldest first. Amounts stay in minor units. */
 export function buildReport({ name, currency, people, entries, settlements, byId, units = [], unitById = byId, budget }) {
   const who = (id) => byId[id]?.name || 'Someone';
-  const at = (e) => e.createdAt?.toMillis?.() || 0;
-  const sorted = [...entries].sort((a, b) => (a.date || '').localeCompare(b.date || '') || at(a) - at(b));
+  const sorted = [...entries].sort((a, b) => compareEntries(b, a));
   const { balances, paid, spent } = computeBalances(people, entries);
   // Removed people still appear if they have money in the trip
   const ids = [...people.map((p) => p.id), ...Object.keys(balances).filter((id) => !people.some((p) => p.id === id))];

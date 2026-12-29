@@ -2,7 +2,7 @@
 import { generateCode, tripPeople, splitDeleted } from './logic.js';
 
 // Raise this whenever the packed format changes: an older app then leaves a newer copy alone
-export const VIEW_VERSION = 5;
+export const VIEW_VERSION = 6;
 export const newViewId = () => generateCode(16);
 
 // Every phone must produce exactly the same text for the same trip, or they'd keep overwriting
@@ -24,6 +24,7 @@ export function packView(trip, entries) {
     people: tripPeople(trip).map((p) => ({ id: p.id, name: p.name, ...(p.removed && { removed: true }), ...(p.group && { group: p.group }) })),
     entries: live.map((e) => ({
       id: e.id, type: e.type, amount: e.amount, date: e.date, at: e.createdAt?.toMillis?.() ?? 0,
+      ...(Number.isFinite(e.order) && { order: e.order }),
       ...(e.type === 'payment'
         ? { from: e.from, to: e.to, note: e.note || '' }
         : {

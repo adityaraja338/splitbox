@@ -1,4 +1,4 @@
-const { autoConfirm, payerChip } = require('./helpers.cjs');
+const { autoConfirm, openTab, payerChip } = require('./helpers.cjs');
 // E2E check (Playwright). See e2e/README.md for how to run it.
 const path = require('path');
 const SHOTS = path.join(__dirname, 'screenshots') + '/';
@@ -30,10 +30,10 @@ const S = SHOTS;
     await add('Hotel', '3000', 'Meera');            // 1000 each
     await add('Cab', '900', 'Aarav (you)', ['Kabir']); // Aarav 450, Meera 450
     // A settle-up payment must NOT count as spending
-    await p.click('.tabs >> text=Balances');
+    await openTab(p, 'Balances');
     await p.click('button:text-is("Mark paid") >> nth=0');
     await p.waitForTimeout(800);
-    await p.click('.tabs >> text=People');
+    await openTab(p, 'People');
     await p.waitForSelector('.cost-total');
     const rows = await p.$$eval('.cost-row, .cost-total', (els) => els.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
     if (scheme === 'light') console.log(rows.join('\n'));

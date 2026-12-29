@@ -38,6 +38,7 @@ build that points at the emulator. This exact mistake once took the live app dow
 | `src/history.js` | Pure edit-history logic: `content()` (the editable fields), `sameContent`, `changes()` (before/after in words), `restored()`. Unit-tested. UI: `components/History.jsx`, at the bottom of both edit forms. |
 | `src/shared.js` | Pure shared-balance logic (see "Shared balances"): `balanceUnits`, `mergeStats`, `selfName`. Unit-tested. UI: `components/SharedBalances.jsx` (People tab), the "Only Asha & Ravi" chip in `SplitEditor.jsx`. |
 | `src/repeat.js` | Pure repeating-expense logic (see "Repeating expenses"): `dueRepeats`, `newRepeat`, `nextDate`, `latestOf`. Unit-tested. UI: the Repeat field in `ExpenseForm.jsx`, `components/Repeating.jsx` (People tab). |
+| `src/order.js` | Pure order of the expense list (see "Drag to sort"): `compareEntries`, `placeEntry`, `daysBetween`, `wheelSpeed`. Unit-tested. The dragging itself: `src/useSortDrag.js`, used by `components/ExpenseList.jsx`. |
 | `src/splitwise.js` | Pure Splitwise import (see "Import from Splitwise"): `readSplitwise`, `planImport`, `groupName`, `symbolOf`. Unit-tested. UI: `components/ImportSheet.jsx`, from the home page. |
 | `src/components/AmountInput.jsx` | `AmountHero` (big amount field) and `SumKeys`, the + − × ÷ keys right under an amount field while it's focused, on touch screens only (they were first pinned above the phone's keyboard, but browsers report its position too differently). Amount fields stay `inputMode="decimal"` text inputs, so phones show the number pad. Sums are read by `parseAmount` itself; `resolveSum` shows the result once a field is left. |
 | `src/pot.js` | Pure common-pot logic (see "Common pot"): `POT_ID`, `POT`, `potStatus`. Unit-tested. UI: `components/PotCard.jsx` (Balances tab), the Pot chip in the expense and payment forms. |
@@ -100,6 +101,8 @@ trips/{CODE}/entries/{id}
   payment: { type:'payment', from, to, amount, date, note, createdAt, updatedAt, createdBy,
              updatedBy?, deletedAt?, deletedBy?, createdUid?, updatedUid }
 
+  both:    order?: number   place within its day once dragged; absent = when it was added
+
 trips/{CODE}/entries/{id}/history/{id}
   { before, after, at, by, uid }  one per edit; before/after = `content(entry)`
 ```
@@ -158,6 +161,22 @@ still counts as one) and cost per person don't change, so it can be made or undo
   the unit's first member.
 - What members owe each other is hidden while they share, and shows again once separated.
 - A group with fewer than two active members counts as no group.
+
+## Drag to sort
+
+Hold a row (320ms, or move a mouse 5px) and drag it to another place or day. A tap or swipe does what it always did.
+
+- **Always sort with `compareEntries`** (list, exports, view-only copy): date, then `order` or else `createdAt`, then id.
+  `order` is in milliseconds like `createdAt`, so new expenses still land on top and a move writes one entry. Only when
+  two neighbours have no room between them (imports) is that day numbered again.
+- **Another date is a normal edit** (history, "Edited" dot, Undo). **Only another order isn't:** the rules let `order`
+  change alone, without stamps (`onlyOrder`). It isn't in `FIELDS`, so older versions' edits leave it alone.
+- Empty days only show while dragging: up to 3 are listed, more go on a wheel (`LIST_UP_TO`), so a gap of a year takes
+  the room of one. Held above or below its middle it turns, faster with time. Above the newest day it goes up to today.
+- **React draws twice, at lift and at drop** (`flushSync`); in between `useSortDrag.js` only writes transforms. What's far
+  off screen gets `content-visibility: hidden`, and `Row` is memoised: without those, 500 expenses drop frames.
+- The list shows what was dropped (`moved`) until Firestore sends it back, so it can't jump.
+- The `touchmove` listener is on the list from the start and not passive: iPhones ignore `preventDefault` otherwise.
 
 ## Split by item
 
