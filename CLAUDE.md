@@ -5,6 +5,7 @@ Firestore; hosted on Firebase Hosting. No accounts: the trip code is the key.
 
 - Live: https://splitbox.web.app (the old https://splitter-61a04.web.app redirects there, keeping the path)
 - Firebase project: `splitter-61a04` (Spark/free plan, billing disabled, so it cannot generate a bill)
+- Test site: https://splitbox-staging.web.app (Firebase project `splitbox-staging`, see "Staging")
 - Default and only branch: `main`
 - **Scope: splitting only.** Splitbox tracks who owes whom; it doesn't do payments. A UPI
   pay/request feature was built (Dec 2026) and deliberately removed: payment links need each

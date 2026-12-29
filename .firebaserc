@@ -1,12 +1,24 @@
 {
   "projects": {
-    "default": "splitter-61a04"
+    "default": "splitter-61a04",
+    "staging": "splitbox-staging"
   },
   "targets": {
     "splitter-61a04": {
       "hosting": {
-        "app": ["splitbox"],
-        "legacy": ["splitter-61a04"]
+        "app": [
+          "splitbox"
+        ],
+        "legacy": [
+          "splitter-61a04"
+        ]
+      }
+    },
+    "splitbox-staging": {
+      "hosting": {
+        "app": [
+          "splitbox-staging"
+        ]
       }
     }
   }
