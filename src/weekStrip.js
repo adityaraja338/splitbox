@@ -8,6 +8,7 @@ import { MONTHS_FROM, monthsBetween, stripPause } from './order.js';
  */
 
 const EDGE = 30; // px at both sides for the arrows (also in styles.css)
+const BEYOND = 14; // px past the far side of the strip
 const DAYS = 7;
 const LETTERS = 12;
 
@@ -35,7 +36,7 @@ export function weekStrip({ from: last, count }, below, still) {
   let start = below ? first : last - shown + 1; // the first day on a tile
   let page = below || !months ? 0 : months.length - letters; // the first month with a letter
   let day = below ? first : last;
-  let side = 0, onMonths = false, held = 0, wait = 0, width = 0, days, dates;
+  let side = 0, onMonths = false, held = 0, wait = 0, width = 0, height = 0, days, dates;
   let at = null, along = 0, across = 0; // where the finger was, and how fast it goes sideways and up or down
 
   const el = document.createElement('div');
@@ -86,17 +87,20 @@ export function weekStrip({ from: last, count }, below, still) {
     if (!still) row.cells.animate([{ transform: `translateX(${way * 26}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 140, easing: 'ease-out' });
   };
 
+  draw(); // filled in before anyone measures it
+
   return {
     el,
     get day() { return day; },
     /** Once it's on the page. `x` = where the finger is: at an arrow already, it gets a moment longer. */
     begin(x) {
       width = el.offsetWidth;
+      height = el.offsetHeight;
       const top = days.row.offsetTop;
       if (dates) dates.line = below ? top - 4 : dates.row.offsetTop - 4; // the border between the two rows
       wait = 0.6;
-      draw();
-      this.move(x, below ? Infinity : 0, 0);
+      this.move(x, below ? height : 0, 0);
+      at = null;
     },
     /** Every frame: the finger's place in the strip, and the seconds since the last one. */
     move(x, y, dt) {
@@ -107,14 +111,16 @@ export function weekStrip({ from: last, count }, below, still) {
         across = Math.max(v, across + (v - across) * 0.35); // noticed at once
       }
       at = { x, y };
+      if (below ? y < -BEYOND : y > height + BEYOND) x = null; // past it: the day stays, whatever is picked by then
       const over = Boolean(dates) && (below ? y < dates.line : y > dates.line);
-      const way = x < EDGE ? -1 : x > width - EDGE ? 1 : 0;
+      const way = x === null ? 0 : x < EDGE ? -1 : x > width - EDGE ? 1 : 0;
       if (way !== side || over !== onMonths) { held = 0; if (side || over !== onMonths || !way) wait = 0.16; }
       side = way;
       onMonths = over;
       const row = over ? dates : days;
-      const cell = clamp(Math.floor(((x - EDGE) / (width - 2 * EDGE)) * (over ? letters : shown)), 0, (over ? letters : shown) - 1);
-      if (way) {
+      const cell = x === null ? 0 : clamp(Math.floor(((x - EDGE) / (width - 2 * EDGE)) * (over ? letters : shown)), 0, (over ? letters : shown) - 1);
+      if (x === null) held = 0;
+      else if (way) {
         held += dt;
         wait -= dt;
         if (wait <= 0 && canGo(row, way)) { turn(row, way); wait = over ? 0.6 : stripPause(held); }

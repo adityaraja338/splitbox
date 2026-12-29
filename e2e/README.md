@@ -45,6 +45,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `split.cjs` | Exact and Shares: typed values stay fixed and the others adjust, also after saving, reopening and changing the total; the two tabs are independent; unlock, clear, Reset to equal, and resetting by saving another tab |
 | `budget.cjs` | Trip budget: set, change, remove + Undo, over budget, synced, shown to view-only visitors, in the shared message, loading screen as tall as the balance card, bad values refused by the rules |
 | `items.cjs` | Split by item: who had what, tax/tip/discount in proportion, amount follows the items, Enter moves on, reopening on another phone at 320px, history + restore, switching modes, view-only visitors |
+| `drag-ends.cjs` | A trip with no recent expenses: dragging above the newest day (up to today) and below the oldest, months and days from both sides |
 | `drag.cjs` | Hold and drag in the expense list with real touch events: within a day, onto an empty day, the week strip and month letters for a gap of a year, past a gap to the day below it, scrolling at the edge, tap and swipe still work, cancel, Undo, a second phone, mouse and Escape |
 | `qr.cjs` | Invite by QR code: a real decoder (jsQR) reads a screenshot of it, at 320px and in dark mode; the edit code opens the trip, the view-only one a read-only copy; opens and closes gradually |
 | `import.cjs` | Import from Splitwise: what the preview says, the trip matches it, several payers, payments, two currencies, wrong files, 700 rows, opens on another phone |

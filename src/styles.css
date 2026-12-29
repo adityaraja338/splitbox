@@ -1387,7 +1387,6 @@ li:last-child > .cat-row { border-bottom: 0; }
 .open-gap { position: absolute; display: flow-root; z-index: 1; pointer-events: none; }
 
 /* A long gap: one week as tiles, with month letters for the longest (weekStrip.js) */
-.open-gap:has(.week-strip) { padding-bottom: 14px; }
 .week-strip { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 14px; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow); }
 .ws-date { padding: 0 16px; font-size: 1.22rem; line-height: 1.3; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ws-date b { font-weight: 800; }

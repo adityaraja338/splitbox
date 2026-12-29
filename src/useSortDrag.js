@@ -330,6 +330,7 @@ export function useSortDrag({ list, version, enabled, onLift, onDrop }) {
       const el = drawGap(gap, strip);
       const r = box.getBoundingClientRect();
       el.style.cssText = `left:${r.left + scrollX}px;width:${r.width}px;top:${gap.top}px`;
+      if (strip && gap.after < 0) el.style.paddingBottom = '16px'; // the first day has no space of its own above it
       document.body.append(el);
       const size = el.offsetHeight;
       const parts = gap.days ? [...el.children].map((e) => {

@@ -186,7 +186,8 @@ Hold a row (320ms, or move a mouse 5px) and drag it to another place or day. A t
   change alone, without stamps (`onlyOrder`). It isn't in `FIELDS`, so older versions' edits leave it alone.
 - **Only the gap the row is dragged into opens, never two at once**, and it closes when the row leaves (`openGap`,
   `closeGap`). Up to 3 empty days are listed, more become a week strip (`LIST_UP_TO`). Dragging past quickly (`CALM`) or
-  while the page scrolls doesn't open any. Above the newest day it goes up to today.
+  while the page scrolls doesn't open any. Above the newest day it goes up to today, below the oldest
+  ten years back; both start at the day next to the list. Past the far side of a strip the picked day just stays.
 - **Week strip:** sideways picks the day, holding at an arrow brings other weeks, and up or down only ever leaves the gap
   (keep going to land on the day beyond it; the page then waits 0.7s before scrolling on). Gaps of `MONTHS_FROM` days or
   more also get month letters, on the far side of where the finger came in. The row becomes a small label above it, so
