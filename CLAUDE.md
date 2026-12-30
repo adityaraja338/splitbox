@@ -194,7 +194,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   crawlers that don't run the app, plus structured data. **Every claim there must stay true.**
 - Title and description are in `index.html`; `robots.txt` and `sitemap.xml` in `public/`. Never disallow `/t/` or `/v/` in
   robots.txt: search engines must be able to fetch those to see their `noindex` header.
-- `verify-dist.mjs` checks the words are in the build, and that only the test site is hidden from search engines.
+- The `google-site-verification` tag in `index.html` proves to Google Search Console that the site is ours; never remove it.
+- `verify-dist.mjs` checks the words and that tag are in the build, and that only the test site is hidden from search engines.
 
 ## Shared balances
 
