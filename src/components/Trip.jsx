@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { addRepeats, moveEntry, watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
+import { addRepeats, forgetPrepared, preparedTrip, moveEntry, watchTrip, watchEntries, watchView, keepViewFresh, createViewLink, removeViewLink } from '../api.js';
 import { newViewId } from '../view.js';
 import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { budgetStatus, computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
 import { getMe, getRecent, setMe as storeMe, rememberTrip } from '../storage.js';
 import { navigate } from '../router.js';
-import { transition } from '../transition.js';
+import { afterTransition, inTransition, transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
 import { balanceUnits, mergeStats, selfName } from '../shared.js';
 import { POT, POT_ID, potStatus } from '../pot.js';
@@ -82,12 +82,14 @@ function TripSkeleton({ budget, name }) {
 
 /** `readOnly`: opened with a view-only link. Then `code` is the link's id, never the trip code. */
 export default function Trip({ code, readOnly = false }) {
-  const [trip, setTrip] = useState(undefined); // undefined = loading, null = not found
+  const [known] = useState(() => preparedTrip(code)); // already on this phone
+  const [trip, setTrip] = useState(known?.trip); // undefined = loading, null = not found
   const [offline, setOffline] = useState(false); // data shown is only from this device's cache
   const [slow, setSlow] = useState(false); // still waiting on the server after a while
-  const [allEntries, setAllEntries] = useState([]); // includes soft-deleted ones
+  const [allEntries, setAllEntries] = useState(known?.entries ?? []); // includes soft-deleted ones
   const [entriesLoaded, setEntriesLoaded] = useState(false); // real data, not just the wait timing out
-  const [entriesReady, setEntriesReady] = useState(false); // avoids flashing "₹0, no expenses"
+  const [entriesReady, setEntriesReady] = useState(Boolean(known)); // avoids flashing "₹0, no expenses"
+  const [held, setHeld] = useState(() => !known && inTransition()); // loading shapes stay until the page has slid in
   const [error, setError] = useState('');
   const [me, setMeState] = useState(() => getMe(code));
   const [tab, setTab] = useState('expenses');
@@ -108,6 +110,9 @@ export default function Trip({ code, readOnly = false }) {
     setToast({ message, undo, id: Date.now() });
     toastTimer.current = setTimeout(() => setToast(null), undo ? 7000 : 2200);
   }, []);
+
+  useEffect(() => forgetPrepared, []); // for this visit only
+  useEffect(() => (held ? afterTransition(() => setHeld(false)) : undefined), [held]);
 
   useEffect(() => {
     const onErr = (e) => setError(e.message || 'Could not load trip');
@@ -331,10 +336,10 @@ export default function Trip({ code, readOnly = false }) {
       </div>
     );
   }
-  if (trip === undefined || (trip && !entriesReady)) {
+  if (trip === undefined || (trip && !entriesReady) || held) {
     if (!(trip === undefined && (slow || offline))) {
-      const known = trip || getRecent().find((t) => t.code === code); // from the last visit, until it loads
-      return <TripSkeleton budget={Boolean(known?.budget)} name={known?.name} />;
+      const last = trip || getRecent().find((t) => t.code === code); // from the last visit, until it loads
+      return <TripSkeleton budget={Boolean(last?.budget)} name={last?.name} />;
     }
     return (
       <div className="page narrow">

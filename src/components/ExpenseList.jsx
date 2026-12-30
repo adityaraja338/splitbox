@@ -11,6 +11,7 @@ import { CategoryTile } from './ui.jsx';
 import { compareEntries, placeEntry } from '../order.js';
 import { dateLabel, useSortDrag } from '../useSortDrag.js';
 import { getSorted, setSorted } from '../storage.js';
+import { afterTransition, inTransition } from '../transition.js';
 import { Collapse } from './motion.jsx';
 import ExpenseFilter from './ExpenseFilter.jsx';
 
@@ -83,6 +84,12 @@ const Row = memo(({ e, mark, onOpen, byId, activeCount, me, mine: together, curr
 }, ({ e: a, mine: x, ...before }, { e: b, mine: y, ...after }) =>
   a.id === b.id && String(x) === String(y) && Object.keys(after).every((k) => before[k] === after[k]) && (a === b || sameContent(b.type, a, b)));
 
+/** Whole days, until there are enough rows for a tall screen. */
+function firstRows(days, enough = 24) {
+  let rows = 0;
+  return days.filter((d) => { const fits = rows < enough; rows += d.items.length; return fits; });
+}
+
 /** `onMove(entry, date, orders)` saves a row that was dragged (order.js) and returns a promise; without it, rows stay put. */
 export default function ExpenseList({ entries: saved, onMove, byId, activeCount, me, mine: together, currency, marks, onOpen, onAdd, repeats, hasPeople, readOnly, people, categories, filter, onFilter, filterOpen, onFilterOpen }) {
   const on = isFiltering(filter);
@@ -117,6 +124,10 @@ export default function ExpenseList({ entries: saved, onMove, byId, activeCount,
     }
     return days;
   }, [shown]);
+
+  // While the page is still moving in, only what fits on the screen: a long list would hold the movement up
+  const [brief, setBrief] = useState(inTransition);
+  useEffect(() => (brief ? afterTransition(() => setBrief(false)) : undefined), [brief]);
 
   const latest = useRef();
   latest.current = { entries, onOpen };
@@ -155,7 +166,7 @@ export default function ExpenseList({ entries: saved, onMove, byId, activeCount,
       </div>
     );
   }
-  const days = lifted || groups;
+  const days = lifted || (brief ? firstRows(groups) : groups);
   return (
     <div className="expense-list">
       {(entries.length >= SEARCH_FROM || on) && (

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, X } from 'lucide-react';
-import { createTrip } from '../api.js';
+import { createTrip, prepareTrip } from '../api.js';
 import { forgetScroll, navigate } from '../router.js';
 import { getMet, rememberTrip, setMet, setSeen } from '../storage.js';
 import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
@@ -143,6 +143,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
       const code = await createTrip({ name, currency, people });
       setSeen(code, 0); // a trip made here: whatever others add is new
       rememberTrip(code, name.trim(), { people }); // its name shows while it loads
+      await prepareTrip(code, { fresh: true });
       title.classList.add('trip-name'); // glides to the top of the trip
       navigate(`/t/${code}`, { replace: back }); // going back then skips the empty bill
     } catch (err) {

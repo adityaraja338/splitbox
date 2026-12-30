@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, Eye, X } from 'lucide-react';
-import { navigate } from '../router.js';
+import { flushSync } from 'react-dom';
+import { prepareTrip } from '../api.js';
+import { cameFrom, navigate } from '../router.js';
 import { setRecent as saveRecent } from '../storage.js';
 import { whoLine } from '../names.js';
 import { Toast } from './ui.jsx';
@@ -29,6 +31,8 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
   useStatusBar();
   const [editing, setEditing] = useState(false);
   const [leaving, setLeaving] = useState(null);
+  const [opened, setOpened] = useState(cameFrom); // this bill turns into the trip's balance card, and back
+  const opening = useRef(false);
 
   useLayoutEffect(() => {
     const $ = (s) => root.current.querySelector(s);
@@ -97,8 +101,12 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
     };
   }, [recent]);
 
-  const open = (e, t) => {
-    e.currentTarget.querySelector('.stub-name').classList.add('trip-name'); // glides to the top of the trip
+  const open = async (t) => {
+    if (opening.current) return; // tapped twice
+    opening.current = true;
+    await prepareTrip(t.code, { view: Boolean(t.view) });
+    if (!root.current) return; // left in the meantime
+    flushSync(() => setOpened(t.code));
     navigate(`/${t.view ? 'v' : 't'}/${t.code}`);
   };
   const remove = (t) => {
@@ -129,9 +137,9 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
           {recent.map((t, i) => (
             <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving === t.code ? 'closing' : ''}`} inert={leaving === t.code}>
               <div className="collapse-in">
-                <div className="stub">
-                  <button className="stub-open" onClick={(e) => open(e, t)}>
-                    <span className="stub-name">{t.name || 'Trip'}</span>
+                <div className={`stub ${opened === t.code ? 'opened' : ''}`}>
+                  <button className="stub-open" onPointerDown={() => prepareTrip(t.code, { view: Boolean(t.view) })} onClick={() => open(t)}>
+                    <span className={`stub-name ${opened === t.code ? 'trip-name' : ''}`}>{t.name || 'Trip'}</span>
                     {t.view
                       ? <small className="view-tag"><Eye size={14} aria-hidden="true" /> View only</small>
                       : <small className={t.people?.length ? '' : 'mono'}>{t.people?.length ? whoLine(t.people) : t.code}</small>}

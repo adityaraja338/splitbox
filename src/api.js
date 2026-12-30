@@ -1,6 +1,6 @@
 import {
   doc, collection, getDoc, setDoc, updateDoc,
-  onSnapshot, runTransaction, writeBatch, serverTimestamp, deleteField, query, orderBy, limit,
+  onSnapshot, getDocFromCache, getDocsFromCache, runTransaction, writeBatch, serverTimestamp, deleteField, query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, ensureUser, currentUid } from './firebase.js';
 import { generateCode, newId, tripPeople } from './logic.js';
@@ -59,6 +59,39 @@ export function watchEntries(code, onData, onError) {
     (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })), snap.metadata),
     onError,
   );
+}
+
+let prepared = null;
+/** What prepareTrip found: { code, trip, entries }, or null. */
+export const preparedTrip = (code) => (prepared?.code === code ? prepared : null);
+export const forgetPrepared = () => { prepared = null; };
+let reading = null; // { code, at, found }
+
+/**
+ * Read what this phone already has of a trip, without asking the server, so its page can open complete.
+ * Nothing if it isn't here, or not within `ms`. `fresh`: just made on this phone.
+ * Called as soon as a finger lands on a trip, and again for the tap itself, which then shares that read.
+ */
+export function prepareTrip(code, { view = false, fresh = false, ms = 250 } = {}) {
+  const keep = (found) => { prepared = found; };
+  if (reading?.code === code && !fresh && Date.now() - reading.at < 1000) return reading.found.then(keep);
+  const read = async () => {
+    if (view) {
+      const snap = await getDocFromCache(viewRef(code));
+      const found = snap.exists() ? unpackView(snap.data()) : null;
+      return found?.trip ? { code, trip: found.trip, entries: found.entries } : null;
+    }
+    const [snap, list] = await Promise.all([
+      getDocFromCache(tripRef(code)),
+      getDocsFromCache(query(entriesRef(code), orderBy('createdAt', 'desc'))),
+    ]);
+    // No expenses here isn't proof there are none
+    if (!snap.exists() || (list.empty && !fresh)) return null;
+    return { code, trip: { code, ...snap.data() }, entries: list.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })) };
+  };
+  const found = Promise.race([read().catch(() => null), new Promise((r) => { setTimeout(r, ms, null); })]);
+  reading = { code, at: Date.now(), found };
+  return found.then(keep);
 }
 
 export async function updateTrip(code, fields) {

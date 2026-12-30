@@ -209,8 +209,21 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 
 .bill-page ~ .toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 
-/* The trip's name glides to the top of the trip when it opens */
-.trip-name { view-transition-name: trip-name; }
+/* A bill turns into the trip's balance card and back, and the name glides along. Only between here and a trip
+   (data-opens, transition.js), so changing tabs leaves the card alone. */
+html[data-opens] .trip-name { view-transition-name: trip-name; }
+html[data-opens] :is(.stub.opened, .hero-card, .skel-hero) { view-transition-name: trip-card; }
+/* What lies over the pile stays over the bill on its way */
+html[data-opens] .h-cover { view-transition-name: home-cover; }
+html[data-opens] .h-bar { view-transition-name: home-bar; }
+html[data-opens] .h-pin { view-transition-name: home-pin; }
+html[data-opens]::view-transition-group(*) { animation-duration: 0.28s; }
+/* The rest fades to the next page's own colour and then into that page, so two lists of text never show through each other */
+html[data-opens]::view-transition-old(root), html[data-opens]::view-transition-old(*):only-child { animation: 0.09s ease-out both fade-out; }
+html[data-opens]::view-transition-new(root), html[data-opens]::view-transition-new(*):only-child { animation: 0.19s ease-out 0.07s both fade-in; }
+html[data-opens][data-nav='back']::view-transition { background: var(--h-bg); }
+html[data-opens]::view-transition-old(trip-card), html[data-opens]::view-transition-new(trip-card) { animation-duration: 0.17s; }
+html[data-opens]::view-transition-group(trip-name) { z-index: 2; } /* above the bar it lands in */
 h1.trip-name, .side-title.trip-name { width: fit-content; max-width: 100%; }
 input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 

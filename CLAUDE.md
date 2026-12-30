@@ -179,7 +179,11 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   the field in use, blink, and rest after 5s without a touch (WCAG 2.2.2). The opening (one bill tears in two) plays once
   per device: the one exception to "nothing animates on first load". Text and buttons never wait for it.
 - Scroll effects write styles directly. Don't put state they set in a class React also writes (hence `data-ready`,
-  `data-past`). The trip's name glides into the trip with the `trip-name` view transition; the loading screen shows it too.
+  `data-past`).
+- **Opening a trip:** the tapped bill turns into the balance card and its name glides into the bar, and back
+  (`data-opens` in `transition.js`, end of `home.css`). **The browser drops a view transition the moment one of its elements
+  is replaced**, so: `prepareTrip()` reads the trip from the phone's cache first (no server reads, 250ms at most) and it
+  opens complete; if it isn't there, the loading shapes stay until the movement is over (`afterTransition`).
 - Copy: plain words. "Split the trip, not the friendship" was dropped because half a dozen similar apps use it.
 
 ## Shared balances

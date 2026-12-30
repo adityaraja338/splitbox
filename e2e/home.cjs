@@ -144,6 +144,41 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await p.waitForSelector('.pile');
     ok('back from the new trip skips the bill; the trip is on top', /Sikkim\s+Asha/.test(await p.innerText('.pile > li:first-child')), await p.innerText('.pile > li:first-child'));
 
+    // The bill turns into the balance card and back. The browser drops that the moment one of its parts is
+    // replaced, which once cut it off after 50ms: when the trip's data arrived.
+    await p.evaluate(() => {
+      const start = document.startViewTransition;
+      document.startViewTransition = function go(update) {
+        const vt = start.call(document, update);
+        window.__vt = vt.ready.then(async () => {
+          const began = performance.now();
+          const names = document.getAnimations().map((x) => x.effect.pseudoElement || '');
+          const loading = !!document.querySelector('.skel-hero');
+          await vt.finished;
+          return { ms: Math.round(performance.now() - began), card: ['old', 'new'].every((x) => names.includes(`::view-transition-${x}(trip-card)`)), loading };
+        });
+        return vt;
+      };
+    });
+    const moved = async (tap, there) => { await tap(); await p.waitForSelector(there); return p.evaluate(() => window.__vt); };
+    const whole = (r) => r.card && r.ms >= 230;
+    const sikkim = '.stub-open:has-text("Sikkim")';
+    const home = () => moved(() => p.click('.appbar .back'), '.pile');
+    let r = await moved(() => p.click(sikkim), '.trip-page'); // nothing in it, so it waits for the server
+    ok('opening a trip that still has to load: the whole movement', whole(r), r);
+    await p.waitForSelector('.hero-card');
+    await p.click('text=Add the first expense');
+    await p.fill('.modal input[aria-label="Amount"]', '900');
+    await p.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Dinner');
+    await p.click('.modal-foot >> text=Add');
+    await p.waitForSelector('.modal', { state: 'detached' });
+    r = await home();
+    ok('going back: the whole movement', whole(r), r);
+    await wait(p, 300);
+    r = await moved(() => p.click(sikkim), '.trip-page');
+    ok('opening a trip this phone has: complete from the first frame', whole(r) && !r.loading, r);
+    await home();
+
     const few = await open({ trips: TRIPS.slice(0, 2) });
     ok('everything fits: nothing scrolls', await few.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
     await few.click('text=Edit this list');
