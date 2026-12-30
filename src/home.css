@@ -48,7 +48,7 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
   color: var(--h-ink); max-width: 600px; min-height: 100svh; margin: 0 auto; padding: 0 var(--pad);
   position: relative; overflow: clip; overflow-clip-margin: 0px; font-size: 16px; font-weight: 500;
 }
-.home button { font: inherit; color: inherit; cursor: pointer; }
+:where(.home) button { font: inherit; color: inherit; cursor: pointer; } /* weak, so .btn keeps its own look */
 .home p, .home h1, .home ul { margin: 0; padding: 0; list-style: none; }
 .home :focus-visible { box-shadow: none; outline: 3px solid var(--h-ink); outline-offset: 3px; border-radius: 10px; }
 .home input:focus-visible { outline: 0; }
@@ -206,6 +206,8 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-pin .join { transition: opacity 0.18s, visibility 0.18s; }
 .h-pin.tuck { transform: translateY(66px); }
 .h-pin.tuck .join { opacity: 0; }
+
+.bill-page ~ .toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 
 /* The trip's name glides to the top of the trip when it opens */
 .trip-name { view-transition-name: trip-name; }

@@ -38,6 +38,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
     let phone = true;
     let lastY = window.scrollY;
     let run = 0;
+    const began = performance.now();
 
     const draw = () => {
       const y = window.scrollY;
@@ -54,6 +55,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
       const y = window.scrollY;
       const by = y - lastY;
       lastY = y;
+      if (performance.now() - began < 300) return; // the page going back to where it was, not a finger
       run = Math.sign(by) === Math.sign(run) ? run + by : by;
       const end = document.documentElement.scrollHeight - window.innerHeight;
       if (y < 24 || y > end - 74 || run < -14) pin.classList.remove('tuck');
@@ -111,6 +113,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
   };
 
   return (
+    <>
     <div className="home pile-page" ref={root}>
       <div className="h-cover" />
       <header className="h-bar">
@@ -149,7 +152,8 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
           <JoinField />
         </div>
       </div>
-      <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
     </div>
+    <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
+    </>
   );
 }

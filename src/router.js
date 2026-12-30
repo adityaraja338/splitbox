@@ -10,6 +10,9 @@ export function navigate(path, { replace = false } = {}) {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
+/** Next time, this page starts at the top. */
+export const forgetScroll = (path) => { delete scrolls[path]; };
+
 export function usePath() {
   const [path, setPath] = useState(location.pathname);
   const shown = useRef(path);

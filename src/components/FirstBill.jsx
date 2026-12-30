@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, X } from 'lucide-react';
 import { createTrip } from '../api.js';
-import { navigate } from '../router.js';
+import { forgetScroll, navigate } from '../router.js';
 import { getMet, rememberTrip, setMet, setSeen } from '../storage.js';
 import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
 import { CURRENCIES, colorAt } from './ui.jsx';
@@ -22,7 +22,10 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
   const [opening] = useState(() => !back && !getMet());
   const halves = useHalves(root, opening);
   useStatusBar();
-  useEffect(() => { setMet(); }, []);
+  useEffect(() => {
+    setMet();
+    return () => forgetScroll('/'); // the pile comes next: at its top, where the new trip is
+  }, []);
 
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('₹');
@@ -152,6 +155,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
   }
 
   return (
+    <>
     <div className={`home bill-page ${many ? 'many' : ''}`} ref={root}>
       <div className="h-cover" />
       <div className="h-bar" ref={bar}>
@@ -248,8 +252,9 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
           </div>
         </div>
       </div>
-      {importing && <ImportSheet onClose={() => setImporting(false)} />}
-      <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
     </div>
+    {importing && <ImportSheet onClose={() => setImporting(false)} />}
+    <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
+    </>
   );
 }

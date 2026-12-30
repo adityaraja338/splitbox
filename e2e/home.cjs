@@ -73,6 +73,19 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await wait(p);
     ok('two of the same name: says which', /Two people are called Zoya/.test(await p.innerText('.bill-error')));
 
+    const f = await open({ height: 664 });
+    await f.fill('.name', 'First');
+    await f.click('.pn >> nth=0');
+    await add(f, PEOPLE.slice(0, 6));
+    await wait(f, 500);
+    await f.click('.h-start');
+    await f.click('.pick:has-text("Asha")');
+    await f.waitForSelector('.modal', { state: 'detached' });
+    await f.click('.appbar .back');
+    await f.waitForSelector('.pile');
+    await wait(f, 600);
+    ok('after the first trip, the list starts at its top', (await at(f)) === 0, await at(f));
+
     const q = await open();
     await q.click('.pn >> nth=0');
     await add(q, ['Asha', 'Ravi', 'Meera']);
@@ -83,6 +96,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
 
   const pile = async () => {
     const p = await open({ trips: TRIPS });
+    await wait(p); // right after loading, scrolling counts as the page going back to where it was
     ok('every trip, with who is in it', (await p.$$('.stub')).length === 8 && /Asha, Ravi and 2 more/.test(await p.innerText('.pile')));
     const pin = () => p.evaluate(() => { const f = document.querySelector('.h-pin .join-row').getBoundingClientRect(), b = document.querySelector('.h-pin .h-go').getBoundingClientRect(); return { code: f.top < innerHeight && !document.querySelector('.tuck'), start: b.bottom <= innerHeight }; });
     ok('code field and Start in view', same(await pin(), { code: true, start: true }), await pin());
