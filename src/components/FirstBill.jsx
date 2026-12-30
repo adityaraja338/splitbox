@@ -12,6 +12,8 @@ import { RemovedToast } from './TripPile.jsx';
 import ImportSheet from './ImportSheet.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
+import About from './About.jsx';
+import { HEADLINE, SUB } from '../about.js';
 
 const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
 const LINE = 46; // height of one name on the bill
@@ -168,8 +170,8 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
 
       <div className="h-wide">
         <div className="h-left">
-          <h1>Put it all on one bill.</h1>
-          <p className="h-sub">Write down who paid. We’ll work out who owes whom. No money moves here.</p>
+          <h1>{HEADLINE}</h1>
+          <p className="h-sub">{SUB}</p>
           <Halves />
         </div>
 
@@ -245,7 +247,10 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
           </form>
 
           <div className="h-foot">
-            <p>Free. No sign-up. Works without signal.</p>
+            <p>
+              Free. No sign-up. Works without signal.{' '}
+              {!back && <button type="button" className="h-link how-link" onClick={() => document.getElementById('how').scrollIntoView({ behavior: calm() })}>How it works</button>}
+            </p>
             <JoinField />
             <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Coming from Splitwise? Bring your group.</button>
             {/* Last: the browser offers installing a moment after load, which would push things down */}
@@ -253,6 +258,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
           </div>
         </div>
       </div>
+      {!back && <About onStart={() => { $('.name').focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: calm() }); }} />}
     </div>
     {importing && <ImportSheet onClose={() => setImporting(false)} />}
     <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { aboutData, aboutHtml } from './src/about.js';
 
 // Unique id per build. The app compares it with /version.json to spot a newer deploy while open.
 const BUILD_ID = Date.now().toString(36);
@@ -13,10 +14,18 @@ const versionFile = () => ({
   },
 });
 
+// What search engines read without running the app (src/about.js)
+const words = () => ({
+  name: 'splitbox-words',
+  transformIndexHtml: (html) => html
+    .replace('<div id="root">', () => `<div id="root">${aboutHtml()}`)
+    .replace('</head>', () => `  <script type="application/ld+json">${aboutData(html.match(/name="description" content="([^"]+)"/)[1])}</script>\n  </head>`),
+});
+
 // The test site: easy to tell from the real one, and not in search engines
 const testSite = () => ({
   name: 'splitbox-test-site',
-  transformIndexHtml: (html) => html.replace('<html', '<html data-staging').replace('<title>Splitbox', '<title>Splitbox Test')
+  transformIndexHtml: (html) => html.replace('<html', '<html data-staging').replace('<title>', '<title>TEST: ')
     .replace('</head>', '<meta name="robots" content="noindex, nofollow" />\n  </head>'),
 });
 
@@ -26,6 +35,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     versionFile(),
+    words(),
     mode === 'staging' && testSite(),
     VitePWA({
       strategies: 'injectManifest',

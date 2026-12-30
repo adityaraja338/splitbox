@@ -167,6 +167,29 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-foot > p { color: var(--h-soft); }
 .home .install-card { color: var(--text); margin: 0; font-size: 15px; }
 
+/* ---------- How it works, under the bill on a first visit ---------- */
+.h-foot .how-link { min-height: 0; padding: 4px 0; margin: -4px 0; white-space: nowrap; color: var(--h-ink); }
+.about { padding: 34px 0 calc(56px + env(safe-area-inset-bottom, 0px)); scroll-margin-top: var(--bar-h); }
+.about h2 { margin: 0 0 12px; font-size: clamp(32px, 9.4vw, 44px); line-height: 1.02; letter-spacing: -0.04em; font-weight: 800; }
+.about ol { list-style: none; margin: 26px 0 0; padding: 0; counter-reset: step; display: grid; gap: 22px; }
+.about li { counter-increment: step; position: relative; padding-left: 46px; }
+.about li::before {
+  content: counter(step); position: absolute; left: 0; top: -3px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--h-ink) 45%, transparent); font-size: 14px; font-weight: 800;
+}
+.about h3, .about dt { margin: 0 0 3px; font-size: 18px; line-height: 1.3; letter-spacing: -0.02em; font-weight: 750; }
+.about li p, .about dd { margin: 0; font-size: 16px; line-height: 1.5; color: var(--h-soft); max-width: 34em; }
+.about figure { margin: 34px 0 52px; }
+.about figcaption { margin-top: 12px; font-size: 15px; color: var(--h-soft); }
+.sample { background: var(--stub-2); color: var(--stub-2-ink); border-radius: 18px 18px 0 0; padding: 20px 20px 30px; -webkit-mask: var(--torn); mask: var(--torn); --bill-rule: rgba(6, 51, 44, 0.24); }
+.sample-name { display: block; font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 12px; }
+.sample p { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sample small { display: block; font-size: 14px; font-weight: 500; opacity: 0.75; }
+.sample-owes { margin-top: 14px; padding: 2px 16px; border-radius: 14px; background: #0b6153; color: #fff; }
+.about dl { margin: 22px 0 0; }
+.about dl > div { padding: 18px 0; border-top: 1px solid color-mix(in srgb, var(--h-ink) 18%, transparent); }
+.about .h-go { margin-top: 26px; max-width: 420px; }
+
 /* ---------- The pile of trips ---------- */
 .pile-page .h-bar h1 { position: absolute; left: 0; top: calc(80px + env(safe-area-inset-top, 0px)); font-size: 56px; line-height: 1; white-space: nowrap; transform-origin: 0 0; }
 .pile-page .h-bar .h-sub { position: absolute; left: 0; top: calc(141px + env(safe-area-inset-top, 0px)); }
@@ -258,10 +281,18 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .home { --pad: 64px; --bar-h: 64px; max-width: 1200px; }
   .home h1 { font-size: clamp(64px, 7.6vw, 92px); }
   .h-sub { font-size: 20px; }
-  .h-cover, .h-cap { display: none; }
+  .h-cap, .pile-page .h-cover { display: none; }
   .h-brand { top: 28px; }
   .h-title { display: none; }
   .h-wide { display: grid; grid-template-columns: 1.1fr 1fr; gap: 70px; margin-top: 22px; }
+  .bill-page .h-wide { overflow-y: clip; } /* the halves peek out of the bottom of the first screen */
+  .about { padding: 80px 0 110px; }
+  .about h2 { font-size: 56px; margin-bottom: 18px; }
+  .about-how { display: grid; grid-template-columns: 1.1fr 1fr; gap: 70px; align-items: center; margin-bottom: 96px; }
+  .about figure { margin: 0; }
+  .sample { padding: 28px 32px 38px; }
+  .about dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 70px; margin-top: 30px; }
+  .about dl > div { padding: 22px 0 26px; }
   .h-left { position: sticky; top: 86px; align-self: start; height: calc(100svh - 86px); min-height: 560px; padding: 0; }
   .h-left h1 { margin: 40px 0 12px; }
   .halves { --w: 172px; }

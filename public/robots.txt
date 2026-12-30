@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Trip pages (/t/, /v/) stay out of search with a noindex header (firebase.json). They must not be
+# disallowed here: then search engines could not see that header.
+Sitemap: https://splitbox.web.app/sitemap.xml

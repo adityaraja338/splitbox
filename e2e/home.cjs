@@ -198,6 +198,19 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     const still = await open({ reducedMotion: 'reduce' });
     await wait(still, 2600);
     ok('reduced motion: nothing moves on its own', await still.evaluate(() => document.getAnimations().length === 0));
+    // How it works: on a first visit only
+    const text = await s.evaluate(() => fetch('/').then((r) => r.text()));
+    ok('the words are in the page itself, for search engines', ['<h2>How it works</h2>', 'application/ld+json', 'rel="canonical"'].every((x) => text.includes(x)));
+    ok('and never seen twice', (await s.$$('.before-app')).length === 0);
+    await s.click('.how-link');
+    await wait(s, 1200);
+    const y = await s.evaluate(() => Math.round(document.querySelector('.about h2').getBoundingClientRect().top));
+    ok('How it works scrolls there', y > 60 && y < 200, y);
+    await s.click('.about .h-go');
+    const top = await s.waitForFunction(() => scrollY < 4 && document.activeElement.matches('.name'), null, { timeout: 6000 }).then(() => true, () => false);
+    ok('Start a trip goes back up to the bill', top, await at(s));
+    const again = await open({ trips: TRIPS, path: '/new' });
+    ok('with trips on the phone, not under the bill or the pile', !(await again.$('.about')) && !(await d.$('.about')));
     // The opening plays once per device, and they come to rest
     const first = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     first.on('pageerror', (e) => errs.push(e.message));

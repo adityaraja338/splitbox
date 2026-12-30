@@ -187,6 +187,15 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   450ms to open and 350ms back, starting gently: as in Material's container transform and on iPhones. 280ms felt rushed.
 - Copy: plain words. "Split the trip, not the friendship" was dropped because half a dozen similar apps use it.
 
+## Being found on Google
+
+- `src/about.js` holds the words (how it works, questions). `About.jsx` shows them under the bill **on a first visit only**;
+  `vite.config.js` also writes them into `index.html` (invisible until the app replaces them, visible without JavaScript) for
+  crawlers that don't run the app, plus structured data. **Every claim there must stay true.**
+- Title and description are in `index.html`; `robots.txt` and `sitemap.xml` in `public/`. Never disallow `/t/` or `/v/` in
+  robots.txt: search engines must be able to fetch those to see their `noindex` header.
+- `verify-dist.mjs` checks the words are in the build, and that only the test site is hidden from search engines.
+
 ## Shared balances
 
 A couple or family that owes and gets paid back as one. It's an overlay: entries, splits (each person

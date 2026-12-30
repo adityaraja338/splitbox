@@ -42,6 +42,7 @@ function useScrolledMark() {
   return ref;
 }
 
+const SITE_TITLE = document.title; // index.html
 const isoToday = () => new Date().toLocaleDateString('en-CA');
 
 /** Same layout and sizes as the loaded page, so nothing moves when the data arrives. */
@@ -156,7 +157,7 @@ export default function Trip({ code, readOnly = false }) {
       rememberTrip(code, trip.name, { view: readOnly, budget: Boolean(trip.budget), people: names ? names.split('\n') : [] });
       document.title = `${trip.name} · Splitbox`;
     }
-    return () => { document.title = 'Splitbox'; };
+    return () => { document.title = SITE_TITLE; };
   }, [trip?.name, trip?.budget, names, code, readOnly]);
 
   const { live: entries, deleted } = useMemo(() => splitDeleted(allEntries), [allEntries]);

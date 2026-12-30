@@ -13,4 +13,9 @@ if (/VITE_USE_EMULATOR:[`"]true/.test(code)) {
 // src/firebase.js: the project from the environment, or else the live one
 const found = code.match(/VITE_FIREBASE_PROJECT_ID:[`"']([\w-]+)[`"']/)?.[1] || 'splitter-61a04';
 if (found !== wanted) fail(`This build uses the Firebase project "${found}", but it's being deployed to "${wanted}".`, 'Check .env.staging, or any VITE_FIREBASE_* you have set.');
+// The words search engines read (src/about.js), and the files they ask for
+const page = readFileSync('dist/index.html', 'utf8');
+if (!page.includes('<h2>How it works</h2>') || !page.includes('application/ld+json')) fail('dist/index.html is missing the text for search engines (vite.config.js).');
+if ((wanted === 'splitter-61a04') === page.includes('noindex')) fail('Only the test site may be hidden from search engines (vite.config.js).');
+for (const f of ['robots.txt', 'sitemap.xml']) readFileSync(join('dist', f));
 console.log(`✔ dist uses the Firebase project ${wanted}`);
