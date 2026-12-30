@@ -313,34 +313,6 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
   .t-payment { background: var(--brand-soft); color: var(--brand); }
 }
 
-/* ---------- Home ---------- */
-.home-hero { text-align: center; padding: 34px 8px 22px; }
-.brand-lockup { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; }
-.brand-lockup img { width: 34px; height: 34px; border-radius: 10px; }
-.home-hero h1 { font-size: clamp(1.9rem, 7vw, 2.5rem); margin: 22px 0 10px; letter-spacing: -0.035em; line-height: 1.08; }
-.home-hero h1 em { font-style: normal; color: var(--brand); }
-.home-hero p { color: var(--text-2); max-width: 340px; margin: 0 auto; }
-.feature-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.feature-pill {
-  display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 650; color: var(--text-2);
-  background: var(--card); border: 1px solid var(--hairline); padding: 6px 11px; border-radius: 999px; box-shadow: var(--shadow-sm);
-}
-.feature-pill svg { color: var(--brand); }
-.join-row { display: flex; gap: 8px; }
-.join-row input { text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--mono); }
-.join-row input::placeholder { text-transform: none; letter-spacing: 0; font-family: var(--font); }
-.trip-tile {
-  width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex: none;
-  color: #fff; font-weight: 800; font-size: 1rem;
-}
-.people-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.people-rows li { display: flex; align-items: center; gap: 6px; }
-.people-rows .row-num {
-  width: 30px; height: 30px; border-radius: 50%; background: var(--chip); color: var(--muted);
-  display: grid; place-items: center; font-size: 0.78rem; font-weight: 700; flex: none;
-}
-.add-row { align-self: flex-start; margin-top: 6px; }
-
 /* ---------- Trip: app bar ---------- */
 .appbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 6px;
@@ -1332,7 +1304,6 @@ li:last-child > .cat-row { border-bottom: 0; }
 .repeat-icon { margin-left: 5px; vertical-align: -2px; color: var(--brand); }
 
 /* Import from Splitwise (components/ImportSheet.jsx) */
-.import-link { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin-top: 8px; padding: 10px; }
 .import-steps { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 14px; }
 .import-steps li { counter-increment: step; position: relative; padding-left: 40px; min-height: 28px; font-size: 0.92rem; line-height: 1.5; color: var(--text-2); }
 .import-steps li::before {

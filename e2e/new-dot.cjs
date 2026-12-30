@@ -40,10 +40,10 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
   const a = await mk();
   await a.goto(BASE);
-  await a.fill('input[placeholder="Goa 2026"]', 'Dot trip');
+  await a.fill('input[aria-label="Trip name"]', 'Dot trip');
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
-  await a.click('text=Create trip');
+  await a.click('text=Start the trip');
   await a.click('.pick:has-text("Asha")');
   await add(a, 'Hotel', '900');
   await add(a, 'Cab', '300');

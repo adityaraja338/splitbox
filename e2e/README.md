@@ -34,6 +34,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 
 | Script | What it checks |
 | --- | --- |
+| `home.cjs` | Home page: names on the bill (next line, ✕, doubles), the bill lifts and comes back, the pile grows on scroll, the code field hides, taking a trip off the list + Undo, back button, sideways, computer, reduced motion |
 | `core-flows.cjs` | Create and join a trip (link and code), equal/exact/shares splits, validation, live sync between two users, Mark paid, edit sync, add/remove people, trip not found |
 | `new-trip-people.cjs` | People rows on the start page (Enter adds a row, remove), quick-add strip, duplicate names |
 | `balances.cjs` | Your-balance card, direct vs simplified debts, the toggle syncing to others, "I paid" |

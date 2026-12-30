@@ -103,8 +103,8 @@ export default function ImportSheet({ onClose }) {
         {plan && (
           <div>
             <label className="field">
-              <span>Trip or group name</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Goa 2026" maxLength={80} />
+              <span>Trip name</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Goa trip" maxLength={80} />
             </label>
             {file.read.currencies.length > 1 && (
               <div className="field">

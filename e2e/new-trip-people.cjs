@@ -9,16 +9,16 @@ const S = SHOTS;
   const p = await (await br.newContext({ viewport: { width: 400, height: 860 } })).newPage();
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type()==='error' && errs.push(m.text()));
   await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
-  await p.fill('input[placeholder="Goa 2026"]', 'Manali');
+  await p.fill('input[aria-label="Trip name"]', 'Manali');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.press('input[aria-label="Your name"]', 'Enter');      // jumps to next row
   await p.keyboard.type('Ravi'); await p.keyboard.press('Enter'); // adds new row
   await p.keyboard.type('Meera');
-  await p.click('text=Add person'); await p.keyboard.type('Temp');
-  await p.click('button[aria-label="Remove person 4"]');
+  await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('Temp');
+  await p.click('button[aria-label="Remove Temp"]');
   console.log('rows:', await p.$$eval('.people-rows input', els => els.map(e => e.value)));
   await p.screenshot({ path: S + 'h1-home.png', fullPage: true });
-  await p.click('text=Create trip');
+  await p.click('text=Start the trip');
   await p.waitForSelector('text=Who are you?');
   await p.click('.pick:has-text("Asha")');
   await p.click('.strip-add');
@@ -30,8 +30,9 @@ const S = SHOTS;
   console.log('strip:', await p.$$eval('.strip-name', els => els.map(e => e.textContent)));
   // zero-people trip
   await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
-  await p.fill('input[placeholder="Goa 2026"]', 'Empty');
-  await p.click('text=Create trip');
+  await p.click('text=Start a new trip');
+  await p.fill('input[aria-label="Trip name"]', 'Empty');
+  await p.click('text=Start the trip');
   await p.waitForSelector('.people-strip input');
   console.log('empty trip shows add form');
   console.log('ERRORS', errs); await br.close();

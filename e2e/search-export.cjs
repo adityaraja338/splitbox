@@ -21,11 +21,11 @@ const EXTRA = Number(process.env.EXTRA || 0); // more expenses, to look at a lon
   const rows = () => p.$$eval('.expense-list .title-line', (r) => r.map((x) => x.textContent).sort().join('|'));
 
   await p.goto(BASE);
-  await p.fill('input[placeholder="Goa 2026"]', 'गोवा Trip 🌴 12/26');
+  await p.fill('input[aria-label="Trip name"]', 'गोवा Trip 🌴 12/26');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
-  await p.click('text=Add person'); await p.keyboard.type('मीरा');
-  await p.click('text=Create trip');
+  await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('मीरा');
+  await p.click('text=Start the trip');
   await p.click('.pick:has-text("Asha")');
   const add = async (title, amt, payer, without = []) => {
     await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');

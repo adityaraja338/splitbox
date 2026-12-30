@@ -28,12 +28,22 @@ export const setSorted = () => safe(() => localStorage.setItem('sorted', '1'));
 export function getRecent() {
   return safe(() => JSON.parse(localStorage.getItem('recentTrips') || '[]'), []);
 }
-/** `view` = opened with a view-only link (then `code` is the link's id). `budget` = has one, for the loading screen. */
-export function rememberTrip(code, name, view = false, budget = false) {
+/**
+ * `view` = opened with a view-only link (then `code` is the link's id). `budget` = has one, for the
+ * loading screen. `people` = the names of who's in it, shown on the home page.
+ */
+export function rememberTrip(code, name, { view = false, budget = false, people = [] } = {}) {
   const list = getRecent().filter((t) => t.code !== code);
-  list.unshift({ code, name, at: Date.now(), ...(view && { view }), ...(budget && { budget }) });
-  safe(() => localStorage.setItem('recentTrips', JSON.stringify(list.slice(0, 20))));
+  list.unshift({ code, name, at: Date.now(), people, ...(view && { view }), ...(budget && { budget }) });
+  setRecent(list.slice(0, 20));
+}
+export function setRecent(list) {
+  safe(() => localStorage.setItem('recentTrips', JSON.stringify(list)));
 }
 export function forgetTrip(code) {
-  safe(() => localStorage.setItem('recentTrips', JSON.stringify(getRecent().filter((t) => t.code !== code))));
+  setRecent(getRecent().filter((t) => t.code !== code));
 }
+
+/** The home page's opening (one bill tears into two) plays once per device. */
+export const getMet = () => safe(() => localStorage.getItem('met') === '1', true);
+export const setMet = () => safe(() => localStorage.setItem('met', '1'));

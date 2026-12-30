@@ -46,10 +46,10 @@ const DAY = 86400000;
   // Three weeks ago: rent, every 2 weeks, so one is due by now
   const past = await open(-20);
   await past.goto(BASE);
-  await past.fill('input[placeholder="Goa 2026"]', 'Flat 4B');
+  await past.fill('input[aria-label="Trip name"]', 'Flat 4B');
   await past.fill('input[aria-label="Your name"]', 'Asha');
   await past.fill('input[aria-label="Person 2"]', 'Ravi');
-  await past.click('text=Create trip');
+  await past.click('text=Start the trip');
   await past.click('.pick:has-text("Asha")');
   const code = past.url().split('/t/')[1];
   await past.click('button:has-text("Add the first expense")');

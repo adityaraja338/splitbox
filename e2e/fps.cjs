@@ -21,10 +21,10 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   const say = (good, text) => { console.log(good ? 'ok  ' : 'FAIL', text); if (!good) process.exitCode = 1; };
 
   await p.goto(BASE);
-  await p.fill('input[placeholder="Goa 2026"]', 'Smooth');
+  await p.fill('input[aria-label="Trip name"]', 'Smooth');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
-  await p.click('text=Create trip');
+  await p.click('text=Start the trip');
   await p.click('.pick:has-text("Asha")');
   const add = async (title, amount) => {
     await p.click('.fab, button:has-text("Add the first expense")');
@@ -190,12 +190,33 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('QR code opens', () => p.click('.share-row:has-text("QR code")'));
   await during('QR code: view only', () => p.click('.qr-panel >> text=View only'));
   await during('QR code closes', () => p.click('.qr-back'));
-  await p.goto(BASE);
+  await p.goto(`${BASE}/new`);
   await p.waitForTimeout(500);
   await during('import sheet opens', () => p.click('.import-link'));
   const csv = `Date,Description,Category,Cost,Currency,${Array.from({ length: 12 }, (_, i) => `P${i}`).join(',')}\n2026-12-01,Tea,General,120,INR,110${',-10'.repeat(11)}\n`;
   await during('import preview opens', () => p.setInputFiles('.import-sheet input[type=file]', { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }));
   await during('import sheet closes', () => p.click('.modal-foot >> text=Cancel'));
+  // Home: the bill lifts as names are added
+  await p.fill('.name', 'Smooth');
+  await p.click('.pn');
+  await during('a name typed', () => p.keyboard.type('Asha'));
+  await during('a line added', async () => { await p.keyboard.press('Enter'); await p.keyboard.type('Ravi'); });
+  await during('the bill lifts', async () => { for (const n of ['Meera', 'Dev', 'Zoya']) { await p.keyboard.press('Enter'); await p.keyboard.type(n, { delay: 20 }); } });
+  await during('a name removed', () => p.click('.has .pn-x >> nth=1'));
+  await p.waitForTimeout(400);
+  await during('pulled down again', async () => { for (let i = 0; i < 20; i++) { await scroll(-20); await p.waitForTimeout(16); } });
+  // Home: the pile
+  await p.evaluate(() => { localStorage.recentTrips = JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ code: `ABCDEFGH${22 + i}`, name: `Trip number ${i}`, people: ['Asha', 'Ravi'] }))); localStorage.removeItem('met'); });
+  await p.goto(BASE);
+  await p.waitForSelector('[data-ready]');
+  await p.waitForTimeout(500);
+  await during('the pile grows', async () => { for (let i = 0; i < 28; i++) { await scroll(12); await p.waitForTimeout(16); } });
+  await during('code field back', () => scroll(-20));
+  await scroll(5000);
+  await p.waitForTimeout(400);
+  await during('edit the list', () => p.click('text=Edit this list'));
+  await during('a trip taken off the list', () => p.click('.pile > li:nth-child(10) .stub-x'));
+  await during('to the bill', () => p.click('text=Start a new trip'));
   await p.route(/google\.firestore/, () => {}); // a server that never answers
   await p.goto(`${BASE}/t/ZZZZZZZZZZ`, { waitUntil: 'commit' });
   await p.waitForSelector('.skel-hero', { timeout: 4000 }).then(() => during('loading screen', async () => {}), () => say(false, 'loading screen not seen'));

@@ -1,0 +1,155 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronRight, Eye, X } from 'lucide-react';
+import { navigate } from '../router.js';
+import { setRecent as saveRecent } from '../storage.js';
+import { whoLine } from '../names.js';
+import { Toast } from './ui.jsx';
+import { Halves, useHalves } from './Halves.jsx';
+import { Brand, calm, useStatusBar } from './HomeParts.jsx';
+import JoinField from './JoinField.jsx';
+import { InstallCard } from './Pwa.jsx';
+
+let listAt = 0; // on a computer the list scrolls on its own: where it was, for coming back
+
+/** Undo for taking a trip off the list: without its code or link there's no other way back in. */
+export function RemovedToast({ undo, setUndo, setRecent }) {
+  useEffect(() => {
+    if (!undo) return undefined;
+    const t = setTimeout(() => setUndo(null), 7000);
+    return () => clearTimeout(t);
+  }, [undo, setUndo]);
+  const back = () => { saveRecent(undo.list); setRecent(undo.list); setUndo(null); };
+  return <Toast toast={undo && { id: undo.code, message: 'Removed from this list', undo: back }} />;
+}
+
+/** The trips on this device as a pile of torn bills. Scrolling lets the pile grow and the headline shrink into the bar. */
+export default function TripPile({ recent, setRecent, undo, setUndo }) {
+  const root = useRef(null);
+  useHalves(root);
+  useStatusBar();
+  const [editing, setEditing] = useState(false);
+  const [leaving, setLeaving] = useState(null);
+
+  useLayoutEffect(() => {
+    const $ = (s) => root.current.querySelector(s);
+    const [bar, h1, sub, brand, pair, list, pin, hero] = ['.h-bar', '.h-bar h1', '.h-bar .h-sub', '.h-brand span', '.h-cap .halves', '.pile', '.h-pin', '.h-hero'].map($);
+    list.scrollTop = listAt;
+    let D = 0; // how far the headline shrinks; 0 = no room for it (phone held sideways)
+    let phone = true;
+    let lastY = window.scrollY;
+    let run = 0;
+
+    const draw = () => {
+      const y = window.scrollY;
+      const k = !D ? 1 : Math.min(1, Math.max(0, y / D));
+      const e = k * k * (3 - 2 * k);
+      const set = (el, transform, opacity) => { el.style.transform = phone ? transform : ''; el.style.opacity = phone ? opacity : ''; };
+      set(h1, `translate(${46 * e}px, ${-58 * e}px) scale(${1 - 0.625 * e})`, 1);
+      set(sub, `translateY(${-26 * k}px)`, Math.max(0, 1 - k * 2.6));
+      set(brand, '', Math.max(0, 1 - k * 2.2));
+      set(pair, `scale(${1 - 0.46 * e})`, 1);
+    };
+    // Scrolling down puts the code field away, up brings it back; it's there at both ends of the list
+    const tuck = () => {
+      const y = window.scrollY;
+      const by = y - lastY;
+      lastY = y;
+      run = Math.sign(by) === Math.sign(run) ? run + by : by;
+      const end = document.documentElement.scrollHeight - window.innerHeight;
+      if (y < 24 || y > end - 74 || run < -14) pin.classList.remove('tuck');
+      else if (run > 14 && phone && D && !pin.contains(document.activeElement)) pin.classList.add('tuck');
+    };
+    const measure = () => {
+      phone = pair.offsetWidth > 0;
+      D = hero.offsetHeight;
+      // A list only a little too long gets some room, so the headline can always shrink all the way
+      list.style.paddingBottom = '';
+      const over = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      if (phone && over > 0 && over < D) list.style.paddingBottom = `${parseFloat(getComputedStyle(list).paddingBottom) + D - over}px`;
+      draw();
+    };
+    const onScroll = () => { draw(); tuck(); };
+    // Let go halfway: finish the move one way or the other
+    const onEnd = () => {
+      const y = window.scrollY;
+      if (phone && y > 2 && y < D - 2) window.scrollTo({ top: y > D / 2 ? D : 0, behavior: calm() });
+    };
+    const untuck = () => pin.classList.remove('tuck');
+    const onList = () => { listAt = list.scrollTop; };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(bar);
+    for (const li of list.children) sizes.observe(li);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scrollend', onEnd);
+    window.addEventListener('resize', measure);
+    list.addEventListener('scroll', onList, { passive: true });
+    pin.addEventListener('focusin', untuck);
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scrollend', onEnd);
+      window.removeEventListener('resize', measure);
+      list.removeEventListener('scroll', onList);
+      pin.removeEventListener('focusin', untuck);
+    };
+  }, [recent]);
+
+  const open = (e, t) => {
+    e.currentTarget.querySelector('.stub-name').classList.add('trip-name'); // glides to the top of the trip
+    navigate(`/${t.view ? 'v' : 't'}/${t.code}`);
+  };
+  const remove = (t) => {
+    setLeaving(t.code);
+    setTimeout(() => {
+      const next = recent.filter((x) => x.code !== t.code);
+      saveRecent(next);
+      setUndo({ list: recent, code: t.code });
+      setRecent(next);
+      setLeaving(null);
+    }, 240);
+  };
+
+  return (
+    <div className="home pile-page" ref={root}>
+      <div className="h-cover" />
+      <header className="h-bar">
+        <div className="h-brand"><Brand /></div>
+        <h1>Your trips</h1>
+        <p className="h-sub">Pick one to open it.</p>
+        <Halves />
+      </header>
+      <div className="h-hero" />
+      <div className="h-sheet">
+        <div className="h-cap"><Halves /></div>
+        <ul className={`pile ${editing ? 'editing' : ''}`}>
+          {recent.map((t, i) => (
+            <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving === t.code ? 'closing' : ''}`} inert={leaving === t.code}>
+              <div className="collapse-in">
+                <div className="stub">
+                  <button className="stub-open" onClick={(e) => open(e, t)}>
+                    <span className="stub-name">{t.name || 'Trip'}</span>
+                    {t.view
+                      ? <small className="view-tag"><Eye size={14} aria-hidden="true" /> View only</small>
+                      : <small className={t.people?.length ? '' : 'mono'}>{t.people?.length ? whoLine(t.people) : t.code}</small>}
+                  </button>
+                  <ChevronRight className="stub-go" size={24} strokeWidth={2.6} aria-hidden="true" />
+                  <button className="stub-x" tabIndex={editing ? 0 : -1} aria-hidden={!editing} aria-label={`Remove ${t.name} from this list`} onClick={() => remove(t)}><X size={22} /></button>
+                </div>
+              </div>
+            </li>
+          ))}
+          <li className="pile-end">
+            <button className="h-link" onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit this list'}</button>
+            <InstallCard />
+          </li>
+        </ul>
+        <div className="h-pin">
+          <button className="h-go" onClick={() => navigate('/new')}>Start a new trip</button>
+          <JoinField />
+        </div>
+      </div>
+      <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
+    </div>
+  );
+}

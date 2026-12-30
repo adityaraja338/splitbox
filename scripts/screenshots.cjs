@@ -21,12 +21,12 @@ const MASK_CSS = `
   const mask = () => p.addStyleTag({ content: MASK_CSS });
 
   await p.goto(BASE);
-  await p.fill('input[placeholder="Goa 2026"]', 'Zero Point, Sikkim 🏔️');
+  await p.fill('input[aria-label="Trip name"]', 'Zero Point, Sikkim 🏔️');
   const people = ['Aarav', 'Meera', 'Kabir', 'Isha', 'Rohan', 'Tanya'];
   await p.fill('input[aria-label="Your name"]', people[0]);
   await p.fill('input[aria-label="Person 2"]', people[1]);
-  for (const n of people.slice(2)) { await p.click('text=Add person'); await p.keyboard.type(n); }
-  await p.click('text=Create trip');
+  for (const n of people.slice(2)) { await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type(n); }
+  await p.click('text=Start the trip');
   await p.waitForSelector('text=Who are you?');
   await p.click('.pick:has-text("Aarav")');
 

@@ -165,6 +165,9 @@ export function setTripPeople(people) {
   tripOrder = Object.fromEntries(people.map((p, i) => [p.id, i]));
 }
 
+/** The colour the person at this place in a trip gets. */
+export const colorAt = (i) => COLORS[i % COLORS.length];
+
 export function colorFor(id = '') {
   if (id in tripOrder) return COLORS[tripOrder[id] % COLORS.length];
   let h = 0;

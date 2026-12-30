@@ -45,14 +45,16 @@ function useScrolledMark() {
 const isoToday = () => new Date().toLocaleDateString('en-CA');
 
 /** Same layout and sizes as the loaded page, so nothing moves when the data arrives. */
-function TripSkeleton({ budget }) {
+function TripSkeleton({ budget, name }) {
   const wide = useMedia('(min-width: 840px)');
   return (
     <div className="page trip-page" aria-label="Loading" role="status">
       <aside className="sidebar">
         <div className="side-top">
           <button className="link-btn side-back" onClick={() => navigate('/')}><ChevronLeft size={17} /> All trips</button>
-          <div className="skeleton skel-side-title" />
+          {name
+            ? <><div className="side-title trip-name" role="heading" aria-level={1}>{name}</div><p className="sub-line">&nbsp;</p></>
+            : <div className="skeleton skel-side-title" />}
           <div className="skeleton skel-side-me" />
         </div>
         {wide ? <TabBar tab="expenses" /> : <BottomBar tab="expenses" loading />}
@@ -61,7 +63,9 @@ function TripSkeleton({ budget }) {
       <div className="trip-main">
         <header className="appbar">
           <button className="icon-btn back" onClick={() => navigate('/')} aria-label="All trips"><ChevronLeft size={24} /></button>
-          <div className="skeleton skel-title" />
+          {name
+            ? <div className="appbar-title"><h1 className="trip-name">{name}</h1><p className="sub-line">&nbsp;</p></div>
+            : <div className="skeleton skel-title" />}
         </header>
         <div className={`skeleton skel-hero ${budget ? 'budget' : ''}`} />
         <div className="exp-layout">
@@ -141,13 +145,14 @@ export default function Trip({ code, readOnly = false }) {
   const viewId = trip?.viewId;
   useEffect(() => (viewId && !readOnly ? keepViewFresh(code, viewId) : undefined), [code, viewId, readOnly]);
 
+  const names = trip ? tripPeople(trip).filter((p) => !p.removed).map((p) => p.name).join('\n') : '';
   useEffect(() => {
     if (trip) {
-      rememberTrip(code, trip.name, readOnly, Boolean(trip.budget));
+      rememberTrip(code, trip.name, { view: readOnly, budget: Boolean(trip.budget), people: names ? names.split('\n') : [] });
       document.title = `${trip.name} · Splitbox`;
     }
     return () => { document.title = 'Splitbox'; };
-  }, [trip?.name, trip?.budget, code, readOnly]);
+  }, [trip?.name, trip?.budget, names, code, readOnly]);
 
   const { live: entries, deleted } = useMemo(() => splitDeleted(allEntries), [allEntries]);
   const news = useNew({ code, entries, loaded: entriesLoaded, viewing: tab === 'expenses' });
@@ -329,7 +334,7 @@ export default function Trip({ code, readOnly = false }) {
   if (trip === undefined || (trip && !entriesReady)) {
     if (!(trip === undefined && (slow || offline))) {
       const known = trip || getRecent().find((t) => t.code === code); // from the last visit, until it loads
-      return <TripSkeleton budget={Boolean(known?.budget)} />;
+      return <TripSkeleton budget={Boolean(known?.budget)} name={known?.name} />;
     }
     return (
       <div className="page narrow">
@@ -399,7 +404,7 @@ export default function Trip({ code, readOnly = false }) {
       <aside className="sidebar">
         <div className="side-top">
           <button className="link-btn side-back" onClick={() => navigate('/')}><ChevronLeft size={17} /> All trips</button>
-          <div className="side-title" role="heading" aria-level={1}>{trip.name}</div>
+          <div className="side-title trip-name" role="heading" aria-level={1}>{trip.name}</div>
           {offline ? offlineNote : <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'} · {formatMoney(total, cur)} spent</p>}
           <button className="side-me" onClick={() => setPicking(true)} title="Change who you are">
             {meValid && <Avatar person={byId[meValid]} size={30} />}
@@ -439,7 +444,7 @@ export default function Trip({ code, readOnly = false }) {
             <ChevronLeft size={24} />
           </button>
           <div className="appbar-title">
-            <h1>{trip.name}</h1>
+            <h1 className="trip-name">{trip.name}</h1>
             {offline ? offlineNote : <p className="sub-line">{people.length} {people.length === 1 ? 'person' : 'people'}</p>}
           </div>
           {readOnly ? (

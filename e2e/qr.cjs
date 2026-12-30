@@ -40,10 +40,10 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
   const a = await phone({ deviceScaleFactor: 2 });
   await a.goto(BASE);
-  await a.fill('input[placeholder="Goa 2026"]', 'Goa 2026');
+  await a.fill('input[aria-label="Trip name"]', 'Goa 2026');
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
-  await a.click('text=Create trip');
+  await a.click('text=Start the trip');
   await a.click('.pick:has-text("Asha")');
   await a.waitForSelector('.modal', { state: 'detached' });
   const url = a.url();

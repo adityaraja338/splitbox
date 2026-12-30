@@ -58,7 +58,9 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/router.js` | Tiny history router: `/`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
+| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `Halves.jsx` (the two characters), `JoinField.jsx`, `HomeParts.jsx`; styles in `src/home.css`. |
+| `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
+| `src/router.js` | Tiny history router: `/`, `/new`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
 | `src/components/motion.jsx` | `<Collapse>` and `usePresence()`: smooth opening and closing. **Mandatory** for new UI, see "UI". |
 | `src/useNew.js` | The "new" dots: what other devices added or edited since this one last looked. |
@@ -160,6 +162,25 @@ trips/{CODE}/entries/{id}/history/{id}
   writes will be rejected, then deployed with `npx firebase deploy --only firestore:rules`. New rules
   take about a minute to propagate.
 - A person can't be removed while any live entry references them (`isPersonUsed`).
+
+## Home page
+
+First visit: a bill to fill in, which starts the trip. With trips on this device: "Your trips", a pile of torn
+bills; the same bill is then behind "Start a new trip" (`/new`, so the back button works).
+
+- **Bill:** typing in the last line opens the next one. From `keep()` on, once the names don't fit, the bill lifts to
+  the top bar and stays there with the empty line above Start (or above the keyboard); pulling down brings the headline
+  back. The ✕ takes the place of the 0. The first line is always you, so its ✕ only clears the name.
+- **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
+  returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
+  "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in).
+- Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
+- **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at
+  the field in use, blink, and rest after 5s without a touch (WCAG 2.2.2). The opening (one bill tears in two) plays once
+  per device: the one exception to "nothing animates on first load". Text and buttons never wait for it.
+- Scroll effects write styles directly. Don't put state they set in a class React also writes (hence `data-ready`,
+  `data-past`). The trip's name glides into the trip with the `trip-name` view transition; the loading screen shows it too.
+- Copy: plain words. "Split the trip, not the friendship" was dropped because half a dozen similar apps use it.
 
 ## Shared balances
 

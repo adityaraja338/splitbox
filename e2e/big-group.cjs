@@ -10,12 +10,12 @@ const S = SHOTS;
   const p = await (await br.newContext({ viewport: { width: 412, height: 915 }, colorScheme: 'dark' })).newPage();
   p.on('dialog', d => d.accept()); await autoConfirm(p); p.on('pageerror', e => errs.push(e.message));
   await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
-  await p.fill('input[placeholder="Goa 2026"]', 'Sikkim');
+  await p.fill('input[aria-label="Trip name"]', 'Sikkim');
   const names = ['Adarsh','Chhoti','Shanu','Soni','Sweety','Raja','Rajan','Prabhat','Shivam','Monu','Mahima','Tushar'];
   await p.fill('input[aria-label="Your name"]', names[0]);
   await p.fill('input[aria-label="Person 2"]', names[1]);
-  for (const n of names.slice(2)) { await p.click('text=Add person'); await p.keyboard.type(n); }
-  await p.click('text=Create trip');
+  for (const n of names.slice(2)) { await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type(n); }
+  await p.click('text=Start the trip');
   await p.waitForSelector('text=Who are you?'); await p.click('.pick:has-text("Adarsh")');
   const add = async (t, a, payer) => {
     await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');

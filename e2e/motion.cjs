@@ -42,10 +42,10 @@ const CHECKS = [
     p.on('pageerror', (e) => errs.push(e.message));
     if (!url) {
       await p.goto(BASE);
-      await p.fill('input[placeholder="Goa 2026"]', 'Motion');
+      await p.fill('input[aria-label="Trip name"]', 'Motion');
       await p.fill('input[aria-label="Your name"]', 'Asha');
       await p.fill('input[aria-label="Person 2"]', 'Ravi');
-      await p.click('text=Create trip');
+      await p.click('text=Start the trip');
       await p.click('.pick:has-text("Asha")');
       for (let i = 1; i <= 6; i++) {
         await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
@@ -161,6 +161,30 @@ const CHECKS = [
       console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}floating Add button ${shows ? 'appears' : 'leaves'}: ${seen.join(', ') || 'no animation'}`);
       if (!good) process.exitCode = 1;
     }
+    // Home page: names on the bill, messages, and trips taken off the list
+    await p.setViewportSize({ width: 400, height: 860 });
+    await p.goto(`${BASE}/new`);
+    await p.waitForSelector('[data-ready]');
+    await p.fill('.name', 'Doubles');
+    await p.fill('.pn', 'Asha');
+    const home = async (label, sel, tap, opens) => {
+      const h = await watch(sel, tap);
+      const top = Math.max(...h);
+      const steps = new Set(h.filter((x) => x > 2 && x < top - 2)).size;
+      const good = top > 10 && h.at(-1) === (opens ? top : 0) && (reducedMotion === 'reduce' || steps >= 2);
+      console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}${label}: ${steps} steps, ends at ${h.at(-1)}`);
+      if (!good) process.exitCode = 1;
+    };
+    await home('next name line', '.people-rows > li:nth-child(3)', async () => p.fill('[aria-label="Person 2"]', 'asha'), true);
+    await home('same name twice', '.bill-error', '.h-start', true);
+    await p.evaluate(() => { document.querySelector('.people-rows > li:nth-child(2)').id = 'gone'; });
+    await home('name line removed', '#gone', '#gone .pn-x', false);
+    await p.goto(BASE);
+    await p.waitForSelector('.pile');
+    await home('code too short', '.join-error', async () => { await p.fill('.join-row input', 'AB'); await p.click('.join-row button'); }, true);
+    await p.click('text=Edit this list');
+    await p.evaluate(() => { document.querySelector('.pile > li').id = 'going'; });
+    await home('trip taken off the list', '#going', '.stub-x', false);
     await ctx.close();
   };
   await run('no-preference');

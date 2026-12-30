@@ -26,11 +26,11 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const open = async () => { await p.click('.list-item:has-text("Hotel")'); await p.waitForSelector('.split-list'); };
 
   await p.goto(BASE);
-  await p.fill('input[placeholder="Goa 2026"]', 'Split test');
+  await p.fill('input[aria-label="Trip name"]', 'Split test');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
-  await p.click('text=Add person'); await p.keyboard.type('Meera');
-  await p.click('text=Create trip');
+  await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('Meera');
+  await p.click('text=Start the trip');
   await p.click('.pick:has-text("Asha")');
   await p.click('text=Add the first expense');
   await p.fill('.modal input[aria-label="Amount"]', '900');

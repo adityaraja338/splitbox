@@ -25,12 +25,12 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
   const a = await mk();
   await a.goto(BASE);
-  await a.fill('input[placeholder="Goa 2026"]', 'Trash test');
-  await a.fill('input[placeholder="Your name"]', 'Alice');
-  await a.fill('input[placeholder="Friend 1"]', 'Bob');
-  await a.click('text=Add person');
-  await a.fill('input[placeholder="Friend 2"]', 'Carol');
-  await a.click('text=Create trip');
+  await a.fill('input[aria-label="Trip name"]', 'Trash test');
+  await a.fill('input[aria-label="Your name"]', 'Alice');
+  await a.fill('input[aria-label="Person 2"]', 'Bob');
+  await a.click('.people-rows li:not(.closing):last-child .pn');
+  await a.fill('input[aria-label="Person 3"]', 'Carol');
+  await a.click('text=Start the trip');
   await a.waitForURL(/\/t\/[A-Z0-9]+$/);
   const url = a.url();
   await a.click('.pick:has-text("Alice")');

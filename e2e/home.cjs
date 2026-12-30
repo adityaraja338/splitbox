@@ -1,0 +1,169 @@
+// E2E check (Playwright). See e2e/README.md for how to run it.
+// The home page: the bill that starts a trip (first visit, /new) and the pile of trips.
+const { chromium } = require('playwright');
+const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
+const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pondicherry', 'Football Sundays', 'Diwali party', 'Hampi']
+  .map((name, i) => ({ code: `ABCDEFGH2${i + 2}`, name, people: ['Asha', 'Ravi', 'Meera', 'Dev'].slice(0, (i % 4) + 1) }));
+
+(async () => {
+  const br = await chromium.launch();
+  const errs = [];
+  const ok = (label, good, got) => { console.log(good ? 'ok  ' : 'FAIL', label, good ? '' : JSON.stringify(got)); if (!good) process.exitCode = 1; };
+  const open = async ({ trips, path = '/', width = 390, height = 844, ...more } = {}) => {
+    const phone = width < 840;
+    const p = await (await br.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, ...more })).newPage();
+    p.setDefaultTimeout(10000);
+    p.on('pageerror', (e) => errs.push(e.message));
+    if (trips) await p.addInitScript((t) => { if (!localStorage.recentTrips) localStorage.recentTrips = t; }, JSON.stringify(trips));
+    await p.goto(BASE + path);
+    await p.waitForSelector('.home[data-ready]');
+    return p;
+  };
+  const wait = (p, ms = 450) => p.waitForTimeout(ms);
+  const names = (p) => p.$$eval('.people-rows li:not(.closing) .pn', (e) => e.map((x) => x.value));
+  const add = async (p, list) => { for (const n of list) { await p.keyboard.type(n); await p.keyboard.press('Enter'); await wait(p, 120); } };
+  const scroll = (p, y) => p.evaluate((t) => window.scrollTo(0, t), y);
+  const at = (p) => p.evaluate(() => Math.round(scrollY));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const PEOPLE = 'Asha Ravi Meera Kabir Zoya Dev Neha Arjun Sam Tara Vikram Isha'.split(' ');
+
+  const bill = async () => {
+    const p = await open();
+    await p.click('text=Start the trip');
+    ok('no name: asks where, in the field', await p.evaluate(() => document.activeElement.matches('.name') && getComputedStyle(document.querySelector('.ask')).display !== 'none' && !!document.querySelector('.missing')));
+    await p.keyboard.type('Manali');
+    await wait(p, 250);
+    ok('typing a name takes the question away', !(await p.$('.missing')));
+    await p.keyboard.press('Enter');
+    await add(p, PEOPLE.slice(0, 2));
+    ok('each name opens the next line', same(await names(p), ['Asha', 'Ravi', '']), await names(p));
+    ok('a few names: the headline stays', (await at(p)) === 0);
+    let hidden = 0;
+    for (const n of PEOPLE.slice(2)) {
+      await p.keyboard.type(n);
+      await p.keyboard.press('Enter');
+      await wait(p);
+      const [row, end] = await p.evaluate(() => [[...document.querySelectorAll('.people-rows li:not(.closing)')].at(-1).getBoundingClientRect().bottom, document.querySelector('.h-end').getBoundingClientRect().top]);
+      if (row > end + 1) hidden++;
+    }
+    await wait(p, 500);
+    ok('many names: the empty line is always in view', hidden === 0, hidden);
+    const bar = await p.evaluate(() => ({ title: getComputedStyle(document.querySelector('.h-title')).opacity, text: document.querySelector('.h-title').textContent, start: document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight }));
+    ok('lifted: the trip name is in the bar, Start in view', bar.title === '1' && bar.text === 'Manali' && bar.start, bar);
+    await scroll(p, 0);
+    await wait(p, 250);
+    ok('pulled down: the headline is back', await p.$eval('.h-left h1', (e) => getComputedStyle(e).opacity) === '1');
+
+    const line = (i) => p.locator('.people-rows li:not(.closing)').nth(i);
+    await line(1).locator('.pn-x').click();
+    await line(1).locator('.pn-x').click();
+    await wait(p);
+    ok('✕ twice in a row takes away two', same((await names(p)).slice(0, 3), ['Asha', 'Kabir', 'Zoya']), await names(p));
+    await line(1).locator('.pn').fill('');
+    await wait(p);
+    ok('a name being retyped keeps its line', (await names(p))[1] === '');
+    await p.click('.name');
+    await wait(p, 550);
+    ok('left empty, the line goes', (await names(p))[1] === 'Zoya', await names(p));
+    await line(0).locator('.pn-x').click();
+    await wait(p);
+    ok('✕ on yourself only clears the name', (await names(p))[0] === '' && (await names(p))[1] === 'Zoya', await names(p));
+    await line(0).locator('.pn').fill('zoya');
+    await p.click('.h-start');
+    await wait(p);
+    ok('two of the same name: says which', /Two people are called Zoya/.test(await p.innerText('.bill-error')));
+
+    const q = await open();
+    await q.click('.pn >> nth=0');
+    await add(q, ['Asha', 'Ravi', 'Meera']);
+    await q.locator('.pn').nth(2).fill('');
+    await wait(q);
+    ok('emptying the last name leaves one empty line', same(await names(q), ['Asha', 'Ravi', '']), await names(q));
+  };
+
+  const pile = async () => {
+    const p = await open({ trips: TRIPS });
+    ok('every trip, with who is in it', (await p.$$('.stub')).length === 8 && /Asha, Ravi and 2 more/.test(await p.innerText('.pile')));
+    const pin = () => p.evaluate(() => { const f = document.querySelector('.h-pin .join-row').getBoundingClientRect(), b = document.querySelector('.h-pin .h-go').getBoundingClientRect(); return { code: f.top < innerHeight && !document.querySelector('.tuck'), start: b.bottom <= innerHeight }; });
+    ok('code field and Start in view', same(await pin(), { code: true, start: true }), await pin());
+    await scroll(p, 260);
+    await wait(p);
+    ok('scrolling down hides the code field, not Start', same(await pin(), { code: false, start: true }), await pin());
+    const sizes = await p.evaluate(() => ({ h1: document.querySelector('.h-bar h1').getBoundingClientRect().height, brand: getComputedStyle(document.querySelector('.h-brand span')).opacity }));
+    ok('the headline is in the bar', sizes.h1 < 24 && sizes.brand === '0', sizes);
+    await scroll(p, 230);
+    await wait(p);
+    ok('scrolling up a little brings it back', (await pin()).code);
+    await scroll(p, 1e5);
+    await wait(p);
+    ok('it is there at the end of the list', (await pin()).code);
+    await scroll(p, 130);
+    await wait(p, 900);
+    ok('let go halfway: finishes the move', [0, 200].includes(await at(p)), await at(p));
+
+    await scroll(p, 1e5);
+    await p.click('text=Edit this list');
+    await wait(p, 250);
+    await p.click('[aria-label="Remove Hampi from this list"]');
+    await p.waitForSelector('.toast');
+    ok('a trip can be taken off the list', (await p.$$('.stub')).length === 7);
+    await p.click('.toast >> text=Undo');
+    await wait(p);
+    ok('Undo puts it back in its place', /Hampi/.test(await p.innerText('.pile > li:nth-child(8)')));
+    await p.click('text=Done');
+
+    await p.click('text=Start a new trip');
+    await p.waitForSelector('.bill-form');
+    await p.click('[aria-label="Back to your trips"]');
+    await p.waitForSelector('.pile');
+    ok('Start a new trip, and back', new URL(p.url()).pathname === '/');
+    await p.click('text=Start a new trip');
+    await p.fill('.name', 'Sikkim');
+    await p.fill('[aria-label="Your name"]', 'Asha');
+    await wait(p, 300);
+    await p.click('text=Start the trip');
+    await p.waitForSelector('text=Who are you?');
+    await p.click('.pick:has-text("Asha")');
+    await p.waitForSelector('.modal', { state: 'detached' });
+    await wait(p, 600);
+    await p.goBack();
+    await p.waitForSelector('.pile');
+    ok('back from the new trip skips the bill; the trip is on top', /Sikkim\s+Asha/.test(await p.innerText('.pile > li:first-child')), await p.innerText('.pile > li:first-child'));
+
+    const few = await open({ trips: TRIPS.slice(0, 2) });
+    ok('everything fits: nothing scrolls', await few.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+    await few.click('text=Edit this list');
+    for (const n of ['Goa trip', 'Flat 302']) { await few.click(`[aria-label="Remove ${n} from this list"]`); await wait(few, 500); }
+    ok('the last one gone: the first-visit bill, with Undo', !!(await few.$('.bill-form')) && await few.isVisible('.toast-undo'));
+    await few.click('.toast-undo');
+    ok('Undo brings the list back', await few.waitForSelector('.pile').then(() => true));
+  };
+
+  const others = async () => {
+    const d = await open({ trips: TRIPS, width: 1280, height: 800 });
+    ok('computer: only the list scrolls', await d.evaluate(() => { const l = document.querySelector('.pile'); return document.documentElement.scrollHeight <= innerHeight && l.scrollHeight > l.clientHeight; }));
+    const l = await open({ trips: TRIPS, width: 844, height: 390 });
+    ok('phone held sideways: a trip and both actions in view', await l.evaluate(() => document.querySelector('.stub').getBoundingClientRect().bottom < document.querySelector('.h-pin').getBoundingClientRect().top && document.querySelector('.h-pin').getBoundingClientRect().bottom <= innerHeight));
+    const s = await open({ width: 390, height: 664 });
+    ok('short phone: the bill with its button fits', await s.evaluate(() => document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight));
+    const still = await open({ reducedMotion: 'reduce' });
+    await wait(still, 2600);
+    ok('reduced motion: nothing moves on its own', await still.evaluate(() => document.getAnimations().length === 0));
+    // The opening plays once per device, and they come to rest
+    const first = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    first.on('pageerror', (e) => errs.push(e.message));
+    const running = () => first.evaluate(() => document.getAnimations().filter((a) => a.effect.target?.closest?.('.half')).length);
+    await first.goto(BASE); await first.waitForSelector('[data-ready]');
+    ok('first visit: the bill tears in two', (await running()) > 0);
+    await first.reload(); await first.waitForSelector('[data-ready]');
+    ok('second time it does not', (await running()) === 0);
+    await wait(first, 9000);
+    let moves = 0;
+    for (let i = 0; i < 25; i++) { moves += await running(); await wait(first, 100); }
+    ok('left alone, they rest', moves === 0, moves);
+  };
+
+  await Promise.all([bill(), pile(), others()]);
+  console.log('ERRORS', errs);
+  await br.close();
+})().catch((e) => { console.error('FAIL', e); process.exit(1); });

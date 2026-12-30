@@ -20,10 +20,10 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const text = (sel) => p.innerText(sel).then((t) => t.replace(/\s+/g, ' '));
 
   await p.goto(BASE);
-  await p.fill('input[placeholder="Goa 2026"]', 'Sums');
+  await p.fill('input[aria-label="Trip name"]', 'Sums');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
-  await p.click('text=Create trip');
+  await p.click('text=Start the trip');
   await p.click('.pick:has-text("Asha")');
   await p.click('button:has-text("Add the first expense")');
   await p.waitForTimeout(300);

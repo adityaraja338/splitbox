@@ -1,0 +1,255 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronLeft, X } from 'lucide-react';
+import { createTrip } from '../api.js';
+import { navigate } from '../router.js';
+import { getMet, rememberTrip, setMet, setSeen } from '../storage.js';
+import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
+import { CURRENCIES, colorAt } from './ui.jsx';
+import { Collapse } from './motion.jsx';
+import { Halves, useHalves } from './Halves.jsx';
+import { Brand, calm, useStatusBar } from './HomeParts.jsx';
+import { RemovedToast } from './TripPile.jsx';
+import ImportSheet from './ImportSheet.jsx';
+import JoinField from './JoinField.jsx';
+import { InstallCard } from './Pwa.jsx';
+
+const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
+const LINE = 46; // height of one name on the bill
+
+/** The bill that starts a trip. As names are added it lifts up to the top bar, and pulling down brings the headline back. */
+export default function FirstBill({ back, setRecent, undo, setUndo }) {
+  const root = useRef(null);
+  const [opening] = useState(() => !back && !getMet());
+  const halves = useHalves(root, opening);
+  useStatusBar();
+  useEffect(() => { setMet(); }, []);
+
+  const [name, setName] = useState('');
+  const [currency, setCurrency] = useState('₹');
+  const [rows, setRows] = useState(startRows);
+  const [missing, setMissing] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [many, setMany] = useState(false); // more names than fit: the bill can lift, Start stays in view
+  const live = rows.filter((r) => !r.gone);
+
+  // Rows that were closed go for good once they have folded up
+  useEffect(() => {
+    const gone = rows.filter((r) => r.gone).map((r) => r.id);
+    if (!gone.length) return undefined;
+    const t = setTimeout(() => setRows((now) => now.filter((r) => !gone.includes(r.id))), 240);
+    return () => clearTimeout(t);
+  }, [rows]);
+
+  const $ = (s) => root.current.querySelector(s);
+  const inputs = () => [...root.current.querySelectorAll('.people-rows li:not(.closing) .pn')];
+  const focused = () => document.activeElement?.closest?.('.people-rows li')?.dataset.id;
+
+  // Scrolling: the headline fades while the pair rides up on the bill. Only transforms and opacity
+  const bar = useRef(null);
+  useLayoutEffect(() => {
+    const go = () => {
+      const L = Math.max(1, $('.h-right').offsetTop - bar.current.offsetHeight);
+      const k = Math.min(1, Math.max(0, window.scrollY / L));
+      const e = k * k * (3 - 2 * k);
+      const [h1, sub, pair] = [$('.h-left h1'), $('.h-left .h-sub'), $('.h-cap .halves')];
+      const lifts = pair.offsetWidth > 0; // on a computer nothing lifts
+      h1.style.opacity = lifts ? Math.max(0, 1 - k * 1.7) : '';
+      h1.style.transform = lifts ? `scale(${1 - 0.25 * e})` : '';
+      sub.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
+      pair.style.transform = lifts ? `scale(${1 - 0.46 * e})` : '';
+      root.current.toggleAttribute('data-past', lifts && window.scrollY > L + 66 && !!$('.name').value.trim());
+    };
+    go();
+    window.addEventListener('scroll', go, { passive: true });
+    window.addEventListener('resize', go);
+    return () => { window.removeEventListener('scroll', go); window.removeEventListener('resize', go); };
+  }, []);
+
+  // A new line: once the bill no longer fits, lift it, then keep the empty line above Start or the keyboard
+  const count = live.length;
+  const keep = useRef(null);
+  keep.current = () => {
+    if (count < 3) return;
+    const seen = Math.min(window.innerHeight - $('.h-end').offsetHeight, (window.visualViewport?.height || 1e4) - 8);
+    const bottom = $('.people-rows').getBoundingClientRect().top + window.scrollY + 12 + LINE * count;
+    if (bottom + 6 <= seen) return;
+    root.current.classList.add('many'); // now, so there's room to scroll to
+    setMany(true);
+    const lift = $('.h-cap .halves').offsetWidth ? $('.h-right').offsetTop - bar.current.offsetHeight : 0;
+    const top = Math.max(lift, bottom + 8 - seen);
+    if (top > window.scrollY + 1) window.scrollTo({ top, behavior: calm() });
+  };
+  const before = useRef(count);
+  useLayoutEffect(() => {
+    if (count > before.current) keep.current();
+    before.current = count;
+  }, [count]);
+
+  const type = (id, value) => {
+    setError('');
+    setRows((now) => tidyRows(now.map((r) => (r.id === id ? { ...r, name: value } : r)), id));
+  };
+  const leave = () => setTimeout(() => setRows((now) => tidyRows(now, focused())), 120);
+
+  function remove(e, row, i) {
+    const list = inputs();
+    const next = list[i + 1] || list[i - 1];
+    const was = document.activeElement;
+    setError('');
+    if (i === 0) {
+      if (was === e.currentTarget) list[0].focus({ preventScroll: true });
+    } else if (was === list[i]) next.focus({ preventScroll: true }); // typing goes on, the keyboard stays open
+    else if (was === e.currentTarget) {
+      const x = (el) => el?.closest('li').querySelector('.pn-x:not([tabindex="-1"])');
+      (x(list[i + 1]) || x(list[i - 1]) || next).focus({ preventScroll: true });
+    }
+    setRows((now) => tidyRows(removeRow(now, row.id), focused()));
+  }
+
+  function enter(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); // goes to the next line instead of starting the trip
+    const all = [$('.name'), ...inputs()];
+    const next = all[all.indexOf(e.target) + 1];
+    if (!next) return $('.h-start').focus({ preventScroll: true });
+    const last = next === all.at(-1);
+    next.focus({ preventScroll: last });
+    if (last) keep.current();
+    return undefined;
+  }
+
+  async function start(e) {
+    e.preventDefault();
+    setError('');
+    const title = $('.name');
+    if (!name.trim()) {
+      setMissing(true);
+      const lift = $('.h-right').offsetTop - bar.current.offsetHeight;
+      title.focus({ preventScroll: true });
+      if (window.scrollY > lift) window.scrollTo({ top: lift, behavior: calm() });
+      return;
+    }
+    const people = namesOf(rows);
+    const same = twice(people);
+    if (same) return setError(`Two people are called ${same}. Add an initial to tell them apart.`);
+    setBusy(true);
+    halves.hop();
+    try {
+      const code = await createTrip({ name, currency, people });
+      setSeen(code, 0); // a trip made here: whatever others add is new
+      rememberTrip(code, name.trim(), { people }); // its name shows while it loads
+      title.classList.add('trip-name'); // glides to the top of the trip
+      navigate(`/t/${code}`, { replace: back }); // going back then skips the empty bill
+    } catch (err) {
+      setError(/offline|unavailable|network/i.test(err.message || '')
+        ? "Can't reach the server. Check your internet connection and try again."
+        : err.message || 'Something went wrong');
+      setBusy(false);
+    }
+    return undefined;
+  }
+
+  return (
+    <div className={`home bill-page ${many ? 'many' : ''}`} ref={root}>
+      <div className="h-cover" />
+      <div className="h-bar" ref={bar}>
+        {back
+          ? <button className="h-brand h-back" onClick={() => navigate('/')} aria-label="Back to your trips"><ChevronLeft size={24} aria-hidden="true" /><Brand /></button>
+          : <div className="h-brand"><Brand /></div>}
+        <b className="h-title" aria-hidden="true">{name}</b>
+      </div>
+
+      <div className="h-wide">
+        <div className="h-left">
+          <h1>Put it all on one bill.</h1>
+          <p className="h-sub">Write down who paid. We’ll work out who owes whom. No money moves here.</p>
+          <Halves />
+        </div>
+
+        <div className="h-right">
+          <div className="h-cap"><Halves /></div>
+          <form className="bill-form" onSubmit={start} noValidate>
+            <label className={`bill-name ${missing ? 'missing' : ''}`}>
+              <span className="ask" aria-hidden={!missing}>Where are you off to?</span>
+              <span aria-hidden={missing}>Trip name</span>
+              <input
+                className="name"
+                value={name}
+                onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) setMissing(false); }}
+                onKeyDown={enter}
+                placeholder="e.g. Goa trip"
+                aria-label="Trip name"
+                aria-invalid={missing}
+                autoComplete="off"
+                maxLength={80}
+              />
+            </label>
+            <hr className="cut" />
+            <ul className="people-rows" aria-label="Who’s in?">
+              {rows.map((r) => {
+                const i = live.indexOf(r);
+                const typed = r.name.trim();
+                return (
+                  <li key={r.id} data-id={r.id} className={`collapse ${r.added ? 'animate' : ''} ${r.gone ? 'closing' : ''} ${typed ? 'has' : ''}`} inert={r.gone}>
+                    <div className="collapse-in bill-row">
+                      <span className="dot" aria-hidden="true"><b style={{ backgroundColor: colorAt(Math.max(i, 0)) }}>{[...typed][0]?.toUpperCase()}</b></span>
+                      <input
+                        className="pn"
+                        value={r.name}
+                        onChange={(e) => type(r.id, e.target.value)}
+                        onKeyDown={enter}
+                        onBlur={leave}
+                        placeholder={HINTS[Math.min(Math.max(i, 0), 2)]}
+                        aria-label={i > 0 ? `Person ${i + 1}` : 'Your name'}
+                        autoComplete="off"
+                        maxLength={40}
+                      />
+                      <span className="pn-end">
+                        <i aria-hidden="true">0</i>
+                        <button
+                          type="button"
+                          className="pn-x"
+                          tabIndex={typed ? 0 : -1}
+                          aria-label={`${i > 0 ? 'Remove' : 'Clear'} ${typed}`}
+                          // Don't take the focus from the field being typed in: the keyboard would close
+                          onMouseDown={(e) => document.activeElement?.matches('.pn') && e.preventDefault()}
+                          onClick={(e) => remove(e, r, i)}
+                        >
+                          <X size={20} />
+                        </button>
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="h-end">
+              <hr className="cut" />
+              <div className="bill-total">
+                <span>Total so far</span>
+                <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency">
+                  {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
+                </select>
+                <span>0</span>
+              </div>
+              <Collapse>{error && <p className="bill-error" role="alert">{error}</p>}</Collapse>
+              <button className="h-go h-start" disabled={busy}>{busy ? 'Starting…' : 'Start the trip'}</button>
+            </div>
+          </form>
+
+          <div className="h-foot">
+            <p>Free. No sign-up. Works without signal.</p>
+            <JoinField />
+            <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Coming from Splitwise? Bring your group.</button>
+            {/* Last: the browser offers installing a moment after load, which would push things down */}
+            <InstallCard />
+          </div>
+        </div>
+      </div>
+      {importing && <ImportSheet onClose={() => setImporting(false)} />}
+      <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
+    </div>
+  );
+}

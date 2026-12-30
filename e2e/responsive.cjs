@@ -19,14 +19,14 @@ const only = process.argv[2]; // optional: screenshot only this width
 
   // Seed a stress trip
   await p.goto(BASE);
-  await p.fill('input[placeholder="Goa 2026"]', 'Himachal Backpacking Adventure with the College Gang 2026');
+  await p.fill('input[aria-label="Trip name"]', 'Himachal Backpacking Adventure with the College Gang 2026');
   const names = ['Aditya Rajagopalan', 'Bob', 'Christopher Montgomery', 'Dee', 'Eshwar', 'Farhan Akhtar Khan', 'Gita', 'Hrithik'];
   await p.fill('input[aria-label="Your name"]', names[0]);
   for (let i = 1; i < names.length; i++) {
-    if (i >= 2) await p.click('text=Add person');
+    if (i >= 2) await p.click('.people-rows li:not(.closing):last-child .pn');
     await p.fill(`.people-rows li:nth-child(${i + 1}) input`, names[i]);
   }
-  await p.click('text=Create trip');
+  await p.click('text=Start the trip');
   await p.waitForSelector('text=Who are you?');
   await p.click(`.pick:has-text("${names[0]}")`);
   const add = async (title, amt, payer) => {
@@ -67,6 +67,9 @@ const only = process.argv[2]; // optional: screenshot only this width
     await p.goto(BASE);
     await p.waitForSelector('text=Start a new trip');
     await shot('home');
+    await p.click('text=Start a new trip');
+    await p.waitForSelector('text=Start the trip');
+    await shot('new-trip');
     await p.goto(url);
     await p.waitForSelector('.expense-list');
     await shot('expenses');

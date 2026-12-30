@@ -19,12 +19,12 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const strip = async () => (await p.$$eval('.strip-bal', (x) => x.map((e) => e.textContent))).join(' ');
 
   await p.goto(BASE);
-  await p.fill('input[placeholder="Goa 2026"]', 'Payers');
+  await p.fill('input[aria-label="Trip name"]', 'Payers');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
-  await p.click('text=Add person');
+  await p.click('.people-rows li:not(.closing):last-child .pn');
   await p.fill('input[aria-label="Person 3"]', 'Meera');
-  await p.click('text=Create trip');
+  await p.click('text=Start the trip');
   await p.click('.pick:has-text("Asha")');
   await p.click('text=Add the first expense');
   await p.fill('input[aria-label="Amount"]', '900');

@@ -13,11 +13,11 @@ const LIMIT = 0.01; // Google calls a page "good" below 0.1
   // Seed one trip with enough entries to scroll
   const s = await br.newPage();
   await s.goto(BASE);
-  await s.fill('input[placeholder="Goa 2026"]', 'Shift test');
+  await s.fill('input[aria-label="Trip name"]', 'Shift test');
   await s.fill('input[aria-label="Your name"]', 'Asha');
   await s.fill('input[aria-label="Person 2"]', 'Ravi');
-  await s.click('text=Add person'); await s.keyboard.type('Meera');
-  await s.click('text=Create trip');
+  await s.click('.people-rows li:not(.closing):last-child .pn'); await s.keyboard.type('Meera');
+  await s.click('text=Start the trip');
   await s.click('.pick:has-text("Asha")');
   for (const [t, a, who] of [['Hotel', '9000', 'Asha'], ['Cab', '2400', 'Ravi'], ['Lunch', '900', 'Asha'], ['Momos', '300', 'Meera'], ['Permits', '1200', 'Asha'], ['Fuel', '1500', 'Ravi'], ['Chai', '90', 'Asha'], ['Dinner', '1800', 'Meera']]) {
     await s.click((await s.$('.fab')) ? '.fab' : 'text=Add the first expense');
@@ -60,8 +60,8 @@ const LIMIT = 0.01; // Google calls a page "good" below 0.1
       console.log(`${bad ? 'FAIL' : 'ok  '} ${name} ${label.padEnd(26)} ${sum.toFixed(4)}${sum > 0.0005 ? '  ' + got.sort((a, b) => b.v - a.v)[0].src.join(' | ') : ''}`);
     };
     const tab = (t) => p.click(`.tabs >> text=${t}`);
-    await step('start page', async () => { await p.goto(BASE); await p.waitForSelector('text=Your recent trips'); });
-    await step('home → trip', async () => { await p.click(`.list-item:has-text("${code}")`); await p.waitForSelector('.expense-row'); });
+    await step('start page', async () => { await p.goto(BASE); await p.waitForSelector('text=Your trips'); });
+    await step('home → trip', async () => { await p.click(`.stub-open`); await p.waitForSelector('.expense-row'); });
     await step('trip opened from a link', async () => { await p.goto(url); await p.waitForSelector('.expense-row'); });
     await step('Balances', async () => { await tab('Balances'); await p.waitForSelector('.my-summary'); });
     await step('People', async () => { await tab('People'); await p.waitForSelector('.cost-row'); });
@@ -70,7 +70,7 @@ const LIMIT = 0.01; // Google calls a page "good" below 0.1
     await step('split tab: Exact', async () => { await p.click('.segmented >> text=Exact'); });
     await step('split tab: Shares', async () => { await p.click('.segmented >> text=Shares'); });
     await step('close it', async () => { await p.click('.modal-foot >> text=Cancel'); });
-    await step('trip → home', async () => { await p.click('[aria-label="All trips"]:visible, .side-back:visible'); await p.waitForSelector('text=Your recent trips'); });
+    await step('trip → home', async () => { await p.click('[aria-label="All trips"]:visible, .side-back:visible'); await p.waitForSelector('text=Your trips'); });
     await ctx.close();
   };
   await Promise.all([check('phone  ', { width: 400, height: 860 }, true), check('desktop', { width: 1280, height: 800 }, false)]);

@@ -40,10 +40,10 @@ const setVisibility = (p, state) => p.evaluate((st) => {
   console.log('1) after deploy, refresh runs latest with NO button:', (await running(p)) === v2 && !(await p.$('.update-banner')));
 
   // Make a trip so later steps have something to open
-  await p.fill('input[placeholder="Goa 2026"]', 'Update test');
+  await p.fill('input[aria-label="Trip name"]', 'Update test');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
-  await p.click('text=Create trip');
+  await p.click('text=Start the trip');
   await p.waitForSelector('text=Who are you?');
   await p.click('.pick:has-text("Asha")');
   const tripUrl = p.url();
