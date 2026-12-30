@@ -184,6 +184,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   (`data-opens` in `transition.js`, end of `home.css`). **The browser drops a view transition the moment one of its elements
   is replaced**, so: `prepareTrip()` reads the trip from the phone's cache first (no server reads, 250ms at most) and it
   opens complete; if it isn't there, the loading shapes stay until the movement is over (`afterTransition`).
+  450ms to open and 350ms back, starting gently: as in Material's container transform and on iPhones. 280ms felt rushed.
 - Copy: plain words. "Split the trip, not the friendship" was dropped because half a dozen similar apps use it.
 
 ## Shared balances
@@ -433,7 +434,7 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
       (`BottomBar`) or set an attribute directly (`useScrolledMark`). No layout reads in a loop.
     - Judge real frame times on an optimised build; the dev server is several times slower (e2e/README.md).
 
-  Rules: 120–280ms (the tab squash settles by 420ms), exits quicker than entrances, easing `var(--ease)`; nothing animates on first load; reduced motion must still
+  Rules: 120–280ms (the tab squash settles by 420ms; opening a trip is a whole-page movement and takes 450ms), exits quicker than entrances, easing `var(--ease)`; nothing animates on first load; reduced motion must still
   work (the global CSS block handles CSS; JS timers must not depend on `transitionend`); never
   block taps while animating. Data arriving from other phones doesn't need an animation.
   Before finishing UI work, add the new element to `e2e/motion.cjs`, which checks that things

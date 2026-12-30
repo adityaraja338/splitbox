@@ -161,7 +161,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
       };
     });
     const moved = async (tap, there) => { await tap(); await p.waitForSelector(there); return p.evaluate(() => window.__vt); };
-    const whole = (r) => r.card && r.ms >= 230;
+    const whole = (r, ms = 400) => r.card && r.ms >= ms;
     const sikkim = '.stub-open:has-text("Sikkim")';
     const home = () => moved(() => p.click('.appbar .back'), '.pile');
     let r = await moved(() => p.click(sikkim), '.trip-page'); // nothing in it, so it waits for the server
@@ -173,7 +173,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await p.click('.modal-foot >> text=Add');
     await p.waitForSelector('.modal', { state: 'detached' });
     r = await home();
-    ok('going back: the whole movement', whole(r), r);
+    ok('going back: the whole movement', whole(r, 300), r);
     await wait(p, 300);
     r = await moved(() => p.click(sikkim), '.trip-page');
     ok('opening a trip this phone has: complete from the first frame', whole(r) && !r.loading, r);
