@@ -375,8 +375,9 @@ deleted entries. `<Trip readOnly>` renders it: any new control that writes must 
   still pick up manifest changes late (a day or more), outside our control.
 - **No `theme_color` in the manifest:** installed Android apps paint the phone's navigation bar with it
   (one colour for light and dark). The status bar uses the two `<meta name="theme-color">` tags.
-- `sw.js`, `index.html`, `version.json` and `manifest.webmanifest` are served with
-  `Cache-Control: no-cache` (firebase.json headers). Keep it that way.
+- Every page address (`/`, `/new`, `/t/…`, …), `sw.js`, `version.json` and `manifest.webmanifest` are served with
+  `Cache-Control: no-cache` (firebase.json headers). The rules go by address, not by file: one for `/index.html` doesn't cover `/`,
+  and Firebase then lets browsers keep the page for an hour. **Add new page addresses there.**
 
 ## Behaviour worth knowing
 

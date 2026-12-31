@@ -33,7 +33,15 @@
           "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
         },
         {
-          "source": "/@(how-it-works|sw.js|workbox-*.js|registerSW.js|index.html|manifest.webmanifest|version.json)",
+          "source": "/@(how-it-works|new|privacy|signed-in|sw.js|workbox-*.js|registerSW.js|index.html|manifest.webmanifest|version.json)",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
+          "source": "/",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
+          "source": "/@(t|v)/**",
           "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
         }
       ]
