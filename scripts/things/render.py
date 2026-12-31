@@ -2,7 +2,7 @@
 
   python3 -m venv /tmp/logo && /tmp/logo/bin/pip install bpy pillow
   /tmp/logo/bin/python scripts/things/render.py src/images/things [taxi coffee ...]
-One file each, about 10 seconds: taxi, suitcase, coffee, coin, pizza, plane.
+One file each, about 10 seconds: taxi, suitcase, coffee, coin, pizza, plane, hub (of the taxi's wheels).
 """
 import bpy, math, os, sys, tempfile
 from mathutils import Vector
@@ -124,14 +124,22 @@ def taxi():
         box((.32, .04, .22), g, (.14, s * .335, .27), .05, (s * -6, 0, 0), .8)
         for x in (-.5, .5):
             cyl(.2, .16, d, (x, s * .36, -.25), .05, (90, 0, 0))
-            cyl(.09, .17, mat(CREAM), (x, s * .365, -.25), .02, (90, 0, 0))
         ball(.075, mat(WHITE, .2), (.82, s * .24, -.02), (.5, 1, 1))
         ball(.06, mat(CORAL, .3), (-.82, s * .26, -.02), (.5, 1, 1))
     box((.04, .56, .24), g, (.385, 0, .27), .04, (0, -14, 0), .85)
     box((.07, .34, .07), d, (.82, 0, -.14), .03)
     box((.3, .17, .13), mat(MINT), (-.06, 0, .55), .05)
-    return 24, -34
+    return 13, -20
 
+
+def hub():
+    """The turning middle of the taxi's wheels, seen straight on; home.css puts it on them."""
+    cyl(.8, .2, mat(CREAM), (0, 0, 0), .06, (90, 0, 0))
+    for i in range(5):
+        a = math.radians(72 * i)
+        cyl(.17, .06, mat('#1d4a42', .6), (.46 * math.sin(a), -.09, .46 * math.cos(a)), .02, (90, 0, 0))
+    cyl(.15, .08, mat(YELLOW), (0, -.1, 0), .03, (90, 0, 0))
+    return 0, 0
 
 def suitcase():
     c, k, d = mat(CORAL), mat('#e8624a'), mat(DARK, .5)
@@ -216,19 +224,31 @@ def draw(name, out, res=480):
     else:
         a.rotation_euler = (0, 0, math.radians(turn))
         b.rotation_euler = (math.radians(tilt - 90), 0, 0)
+    if name == 'taxi':  # where the wheels' middles are, for home.css
+        bpy.context.view_layer.update()
+        spots = [b.matrix_world @ a.matrix_basis @ Vector((x, -.44, -.25)) for x in (-.5, .5)]
     png = os.path.join(tempfile.mkdtemp(), name + '.png')
     bpy.context.scene.render.filepath = png
     bpy.ops.render.render(write_still=True)
     im = Image.open(png)
-    im = im.crop(im.getbbox())
-    # One square size, with the thing in the middle
-    side = max(im.size)
-    sq = Image.new('RGBA', (side, side))
-    sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
-    sq.resize((320, 320), Image.LANCZOS).save(os.path.join(out, 'thing-' + name + '.webp'), quality=84, method=6)
+    whole, crop = im.width, im.getbbox()
+    im = im.crop(crop)
+    if name == 'taxi':
+        for v in spots:
+            print('wheel at', [round(100 * ((q * whole) - c) / n, 1) for q, c, n in ((.5 + v.x / 2.3, crop[0], im.width), (.5 - v.y / 2.3, crop[1], im.height))])
+    if name not in ('taxi', 'suitcase'):  # those two stand on the ground, so theirs ends where they do
+        side = max(im.size)
+        sq = Image.new('RGBA', (side, side))
+        sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+        im = sq
+    size = 72 if name == 'hub' else 340
+    k = size / max(im.size)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    im.save(os.path.join(out, 'thing-' + name + '.webp'), quality=84, method=6)
+    print(name, im.size)
 
 
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True)
-    for n in sys.argv[2:] or ('taxi', 'suitcase', 'coffee', 'coin', 'pizza', 'plane'):
+    for n in sys.argv[2:] or ('taxi', 'suitcase', 'coffee', 'coin', 'pizza', 'plane', 'hub'):
         draw(n, os.path.abspath(sys.argv[1]))

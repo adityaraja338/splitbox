@@ -390,19 +390,36 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 /* Things.jsx moves them. Their places keep clear of the words: sizes and distances go by --u, 1px on a 1440×900 screen */
 .things { --u: clamp(0.62px, min(0.0694vw, 0.111svh), 1.4px); --half: min(50vw, 860px); --words: calc(102px + var(--bill-at)); position: absolute; inset: 0; height: 100svh; overflow: hidden; pointer-events: none; opacity: 0; }
 .things[data-ready] { opacity: 1; }
-.thing { position: absolute; width: calc(var(--size) * var(--u)); margin-left: calc(var(--size) * var(--u) / -2); aspect-ratio: 1; will-change: transform; }
-.thing img { display: block; width: 100%; height: auto; will-change: transform; }
+.thing { position: absolute; width: calc(var(--size) * var(--u)); margin-left: calc(var(--size) * var(--u) / -2); will-change: transform; }
+.pose { position: relative; will-change: transform; }
+.pose > img { display: block; width: 100%; height: auto; }
+.is-suitcase .pose { transform-origin: 50% 96%; }
+.is-taxi .fly { rotate: -4deg; } /* the picture stands a little downhill */
+/* The shadow of what stands on the ground */
+.shade { position: absolute; left: 2%; right: 2%; bottom: -5%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 40, 32, 0.3), rgba(0, 40, 32, 0)); }
+.is-taxi .shade { rotate: 4deg; bottom: -6%; height: 24%; }
+.is-suitcase .shade { bottom: -4%; height: 11%; left: -8%; right: -8%; }
+/* The turning middles of the taxi's wheels (render.py says where they are), seen from the same side as the taxi */
+.hub { position: absolute; width: 11.5%; aspect-ratio: 1; transform: translate(-50%, -50%) matrix(0.94, 0.077, 0, 0.974, 0, 0); }
+.hub img { display: block; width: 100%; height: auto; will-change: transform; }
+.hub-1 { left: 15.6%; top: 77.5%; }
+.hub-2 { left: 67.7%; top: 84%; }
+/* What they leave behind */
+.puffs i { position: absolute; left: 0; top: 0; opacity: 0; }
+.puffs .plane { width: 15px; height: 4px; margin: -2px 0 0 -7px; border-radius: 2px; background: color-mix(in srgb, var(--h-ink) 42%, transparent); }
+.puffs .taxi { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: color-mix(in srgb, var(--h-ink) 26%, transparent); }
+.puffs .coffee { width: 15px; height: 24px; margin: -12px 0 0 -7px; border-radius: 50%; background: color-mix(in srgb, #fff 75%, transparent); }
 .at-a, .at-b { top: calc(var(--words) - (var(--size) + var(--over)) * var(--u) - 16px); } /* above the headline */
 .at-a { --size: 180; --over: 14; left: calc(50% - var(--half) * 0.17); }
 .at-b { --size: 112; --over: 36; left: calc(50% - var(--half) * 0.88); }
-.at-c { --size: 210; left: calc(50% - var(--half) * 0.26); bottom: 8svh; }
-.at-d { --size: 176; left: calc(50% - var(--half) * 0.76); bottom: 9svh; }
+.at-c { --size: 190; left: calc(50% - var(--half) * 0.32); bottom: 2.6svh; }
+.at-d { --size: 106; left: calc(50% - var(--half) * 0.8); bottom: 8svh; }
 .at-e { --size: 130; left: calc(50% + var(--half) * 0.92); top: calc(var(--words) + 80 * var(--u)); }
 .at-f { --size: 84; left: calc(50% - var(--half) * 0.02); top: calc(var(--words) + 230 * var(--u)); }
 .at-g { --size: 54; left: calc(50% + var(--half) * 0.86); top: calc(var(--words) - 160 * var(--u)); }
-@media (max-height: 700px) { .at-c, .at-d { display: none; } } /* no room under the headline */
-.at-p { --size: 150; left: calc(50% - var(--half) * 0.09); top: 9.5svh; }
-.at-q { --size: 128; left: calc(50% + var(--half) * 0.88); top: 62svh; }
+@media (max-height: 640px) { .at-c, .at-d { display: none; } } /* no room under the headline */
+.at-p { --size: 136; left: calc(50% - var(--half) * 0.13); top: 9.5svh; }
+.at-q { --size: 62; left: calc(50% + var(--half) * 0.1); top: calc(212px + clamp(0px, (100svh - 860px) * 0.35, 150px) - var(--size) * var(--u) * 1.58); } /* on the edge of the trip's bill */
 .at-r { --size: 96; left: calc(50% - var(--half) * 0.89); top: 48svh; }
 .at-s { --size: 60; left: calc(50% + var(--half) * 0.86); top: 17svh; }
 

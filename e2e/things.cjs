@@ -1,5 +1,5 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
-// The loose things around the home page on a computer: clear of the words, away from the mouse, still while typing, behind the bill at the start.
+// The loose things around the home page on a computer: clear of the words, away from the mouse, each moving its own way, still while typing, behind the bill at the start.
 const { chromium } = require('playwright');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCDEFGH2${i + 2}`, name, people: ['Asha', 'Ravi'] }));
@@ -23,7 +23,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
   const over = async (p, ms) => { const a = await places(p); await p.waitForTimeout(ms); return moved(a, await places(p)); };
 
   const sizes = async () => {
-    for (const [width, height] of [[1024, 768], [1280, 620], [1366, 768], [1440, 900], [1920, 1080], [2560, 1300]]) {
+    for (const [width, height] of [[1024, 768], [1280, 620], [1366, 650], [1440, 900], [1920, 1080], [2560, 1300]]) {
       await Promise.all([undefined, TRIPS].map(async (trips) => {
         const p = await open({ trips, width, height, reducedMotion: 'reduce' });
         const hits = await p.evaluate(() => {
@@ -40,36 +40,59 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
 
   const motion = async () => {
     const p = await open();
-    ok('they drift', (await over(p, 900)) > 0.5);
-    const box = await p.locator('.at-c').boundingBox();
+    // Every frame for a while: where each one is, how it's turned, and the taxi's wheels
+    const watch = (ms) => p.evaluate((time) => new Promise((res) => {
+      const out = {};
+      const end = performance.now() + time;
+      const m = (e) => new DOMMatrix(e.style.transform);
+      const f = () => {
+        for (const n of ['plane', 'taxi', 'suitcase']) {
+          const t = document.querySelector(`.is-${n}`);
+          const pose = m(t.querySelector('.pose'));
+          (out[n] ||= []).push({ x: m(t).e, seen: t.getBoundingClientRect().left < innerWidth && t.getBoundingClientRect().right > 0, turned: (Math.atan2(pose.b, pose.a) * 180) / Math.PI, wheel: n === 'taxi' ? t.querySelector('.hub img').style.transform : '' });
+        }
+        out.trail = Math.max(out.trail || 0, [...document.querySelectorAll('.puffs .plane')].filter((e) => +getComputedStyle(e).opacity > 0.2).length);
+        if (performance.now() < end) requestAnimationFrame(f); else res(out);
+      };
+      f();
+    }), ms);
+    const seen = await watch(9500);
+    const span = (n) => Math.max(...seen[n].map((s) => s.x)) - Math.min(...seen[n].map((s) => s.x));
+    ok('the plane flies out on one side and in on the other', span('plane') > 1300 && seen.plane.some((s) => !s.seen), span('plane'));
+    ok('with a dotted line behind it', seen.trail >= 5, seen.trail);
+    ok('the taxi drives across', span('taxi') > 1300, span('taxi'));
+    ok('with turning wheels', new Set(seen.taxi.map((s) => s.wheel)).size > 60);
+    ok('the suitcase leans and rolls', span('suitcase') > 60 && Math.max(...seen.suitcase.map((s) => s.turned)) > 6, span('suitcase'));
+    ok('and stands up again', Math.abs(seen.suitcase.at(-1).turned) < 1, seen.suitcase.at(-1));
+    const box = await p.locator('.at-f').boundingBox();
     const before = await places(p);
-    await p.mouse.move(box.x + box.width / 2 - 40, box.y + box.height / 2, { steps: 5 });
-    await p.waitForTimeout(700);
+    const coin = await p.evaluate(() => [...document.querySelectorAll('.thing')].findIndex((t) => t.matches('.at-f')));
+    await p.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 5 });
+    await p.waitForTimeout(600);
     const after = await places(p);
-    ok('one makes way for the mouse', after[2][0] - before[2][0] > 25, [before[2], after[2]]);
+    ok('one makes way for the mouse', after[coin][0] - before[coin][0] < -12, [before[coin], after[coin]]);
     await p.click('.name');
-    await p.waitForTimeout(3500);
     await p.keyboard.type('Goa');
+    await p.waitForTimeout(8000); // what was on its way gets home
     const typing = await over(p, 800);
     ok('still while someone types', typing < 0.5, typing);
     await p.evaluate(() => document.activeElement.blur());
-    await p.waitForTimeout(400);
-    ok('and drift again after', (await over(p, 900)) > 0.5);
-    await p.waitForTimeout(9000);
+    ok('and they go on after', (await over(p, 1500)) > 0.5);
+    await p.waitForTimeout(27000);
     const rest = await over(p, 800);
     ok('come to rest by themselves', rest < 0.1, rest);
 
     await p.route(/google\.firestore|:8080/, (r) => setTimeout(() => r.continue().catch(() => {}), 1500)); // long enough to see it
     await p.click('.h-start');
     await p.waitForTimeout(800);
-    const out = await p.evaluate(() => { const b = document.querySelector('.bill-form').getBoundingClientRect(); return [...document.querySelectorAll('.thing img')].filter((i) => { const r = i.getBoundingClientRect(); return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom; }).length; });
+    const out = await p.evaluate(() => { const b = document.querySelector('.bill-form').getBoundingClientRect(); return [...document.querySelectorAll('.thing img')]/* the ones in view */.filter((i) => i.offsetWidth).filter((i) => { const r = i.getBoundingClientRect(); return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom; }).length; });
     ok('starting the trip: they are all behind the bill', out === 0, out);
     ok('the trip opens', await p.waitForSelector('.trip-page').then(() => true, () => false));
   };
 
   const first = async () => {
     const p = await open({ met: false });
-    const far = () => p.$$eval('.thing img', (l) => Math.max(...l.map((i) => { const m = new DOMMatrix(getComputedStyle(i).transform); return Math.hypot(m.e, m.f); })));
+    const far = () => p.$$eval('.fly', (l) => Math.max(...l.map((i) => { const m = new DOMMatrix(getComputedStyle(i).transform); return Math.hypot(m.e, m.f); })));
     ok('the very first visit: they come out from behind the bill', (await far()) > 200);
     await p.waitForTimeout(2200);
     ok('to their places', (await far()) === 0, await far());

@@ -250,6 +250,8 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await p.waitForSelector('.things[data-ready]');
   await p.waitForTimeout(600);
   await during('loose things, the bill', wave);
+  // Work is counted for as long as the act takes, frames for 550ms: so in short pieces
+  for (const n of [1, 2, 3, 4]) { await during(`plane, taxi and suitcase on their way ${n}`, () => p.waitForTimeout(400)); await p.waitForTimeout(700); }
   await p.fill('.name', 'Gathered');
   await during('things slide behind the bill', () => p.click('.h-start'));
   await p.waitForSelector('.trip-page');

@@ -193,9 +193,11 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **On a computer** the pile is on the left and `TripGlance` on the right shows the trip that's pointed at (or focused): your balance, who with, the
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
-- **Loose things (`Things.jsx`, computers only):** a taxi, suitcase, coffee… around the words, since wide screens looked empty. They drift, make way for the
-  mouse, keep still while someone types, and rest after 5s like the halves. Very first visit: they come out from behind the bill; Start the trip: they slide behind
-  it ("Put it all on one bill"). "Your trips" is seen often, so it has only four, at the edges. They must stay clear of the words at every size
+- **Loose things (`Things.jsx`, computers only):** a taxi, suitcase, coffee… around the words, since wide screens looked empty. Each moves its own way
+  (`src/moves.js`, pure and unit-tested): the plane flies off one side and back in on the other with a dotted line behind it, the taxi drives with turning wheels, the
+  suitcase leans and rolls, coins and pizza are tossed, the coffee steams; only bobbing in place was called boring. Pointing at one sets it off. No new move starts while
+  someone types or after 20s without the mouse. Very first visit: they come out from behind the bill; Start the trip: they slide behind it ("Put it all on one
+  bill"). "Your trips" is seen often, so it has only four, with longer pauses. At rest they must stay clear of the words at every size
   (`e2e/things.cjs`). Pictures: `scripts/things/render.py` (Blender); phones never load them and the service worker doesn't save them.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
 - On a first visit on a computer, and on a phone held sideways, the headline is on the left and the bill with the halves and the code field on the right.
