@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { HOW_TITLE, INTRO, QUESTIONS, STEPS } from '../about.js';
+import { HOW_PATH, HOW_TITLE, INTRO, QUESTIONS, STEPS } from '../about.js';
 import { back, navigate } from '../router.js';
 import { getRecent } from '../storage.js';
 import { afterTransition } from '../transition.js';
@@ -117,8 +117,5 @@ export default function HowItWorks() {
 const go = (path) => (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navigate(path); };
 export const PrivacyLink = ({ children }) => <a className="h-link privacy-link" href="/privacy" onClick={go('/privacy')}>{children}</a>;
 
-/**
- * Always in the same place, on a first visit and when coming back: on a computer in the top bar (`bar`), on a phone
- * beside the halves, right under the headline. The other one isn't shown (home.css).
- */
-export const HowLink = ({ bar }) => <a className={`h-link how-link ${bar ? 'in-bar' : ''}`} href="/how-it-works" onClick={go('/how-it-works')}>How it works</a>;
+/** In the top bar, before Sign in: the same place on every page that has it. */
+export const HowLink = () => <a className="h-link how-link" href={HOW_PATH} onClick={go(HOW_PATH)}>How it works</a>;

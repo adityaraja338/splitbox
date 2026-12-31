@@ -25,7 +25,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
   const scroll = (p, y) => p.evaluate((t) => window.scrollTo(0, t), y);
   const at = (p) => p.evaluate(() => Math.round(scrollY));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const PEOPLE = 'Asha Ravi Meera Kabir Zoya Dev Neha Arjun Sam Tara Vikram Isha'.split(' ');
+  const PEOPLE = 'Asha Ravi Meera Kabir Zoya Dev Neha Arjun Sam Tara Vikram Isha Omar Priya'.split(' ');
 
   const bill = async () => {
     const p = await open();
@@ -195,11 +195,11 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('phone held sideways: a trip and both actions in view', await l.evaluate(() => document.querySelector('.stub').getBoundingClientRect().bottom < document.querySelector('.h-pin').getBoundingClientRect().top && document.querySelector('.h-pin').getBoundingClientRect().bottom <= innerHeight));
     const s = await open({ width: 390, height: 664 });
     ok('short phone: the bill with its button fits', await s.evaluate(() => document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight));
-    await s.click('.code-link');
-    ok('Got a code? opens the field, ready to type', await s.evaluate(() => document.activeElement.matches('.join input')));
-    ok('all of it in view', await s.waitForFunction(() => document.querySelector('.join-row').getBoundingClientRect().bottom <= innerHeight - 10).then(() => true, () => false));
-    await s.click('.code-link');
-    ok('and puts it away again', await s.waitForSelector('.join', { state: 'detached' }).then(() => true, () => false));
+    for (const [w, h] of [[390, 664], [360, 640], [1280, 800]]) {
+      const v = await open({ width: w, height: h });
+      ok(`${w}×${h}: a new trip and the field for a code, both in view`, await v.evaluate(() => ['.h-start', '.join-row'].every((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })));
+      await v.context().close();
+    }
     const still = await open({ reducedMotion: 'reduce' });
     await wait(still, 2600);
     ok('reduced motion: nothing moves on its own', await still.evaluate(() => document.getAnimations().length === 0));

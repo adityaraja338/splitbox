@@ -221,7 +221,7 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('to the bill', () => p.click('text=Start a new trip'));
   // How it works: the bill comes along and fills in
   await p.waitForTimeout(400);
-  await during('to How it works', () => p.click('.h-left .how-link'));
+  await during('to How it works', () => p.click('.how-link'));
   await p.waitForTimeout(400);
   for (const n of [2, 3]) await during(`step ${n} on the bill`, () => p.evaluate((i) => scrollBy(0, document.querySelectorAll('.how-steps h3')[i].getBoundingClientRect().top - innerHeight * 0.6), n - 1));
   await p.evaluate(() => scrollTo(0, 0));

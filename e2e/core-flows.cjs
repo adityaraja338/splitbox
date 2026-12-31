@@ -115,7 +115,6 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   // Join by code from home on a fresh device
   const c = await mk();
   await c.goto(BASE);
-  await c.click('text=Got a code?');
   await c.fill('input[aria-label="Trip code or link"]', url.split('/t/')[1].toLowerCase());
   await c.click('button:text-is("Open")');
 

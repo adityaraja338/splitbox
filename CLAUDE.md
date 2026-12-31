@@ -178,9 +178,11 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 
 - **Bill:** typing in the last line opens the next one. From `keep()` on, once the names don't fit, the bill lifts to
   the top bar and stays there with the empty line above Start (or above the keyboard); pulling down brings the headline
-  back. The ✕ takes the place of the 0. The first line is always you, so its ✕ only clears the name.
-- **Only what starting a trip needs:** one short line under the headline, no labels on the bill, and one row of quiet links under it. The
-  field for a code opens from "Got a code?" (most friends come by link). With more on it, the first screen felt cluttered.
+  back. The first line is always you, so its ✕ only clears the name.
+- **One bill, two halves:** the green one is a new trip, the white one behind its torn edge is for a trip that's already there (a code or link, or
+  Splitwise). Both are in view on a 360×640 phone (`e2e/home.cjs`), so check that before adding a line. Each has a small heading; only "Start the
+  trip" is a filled button, and "Open" becomes one once there's a code. Tried and rejected: everything loose under the bill (cluttered), and the code behind a link (hidden).
+  On a computer the white half is under the headline on the left.
 - **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
   returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
   "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in).
@@ -188,7 +190,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
-- On a first visit on a computer the headline is on the left, beside the middle of the bill, with the halves on top of the bill as everywhere else.
+- On a first visit on a computer the headline is on the left, and the halves are on top of the bill as everywhere else.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at
   the field in use, blink, and rest after 5s without a touch (WCAG 2.2.2). The opening (one bill tears in two) plays once
   per device: the one exception to "nothing animates on first load". Text and buttons never wait for it.
@@ -205,9 +207,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 
 Its own page (`/how-it-works`), so the first screen has one job.
 
-- **The link is in the same place on both home pages** (WCAG 3.2.6, Consistent Help): in the top bar before Sign in on a computer, and
-  on phones under the headline, beside the halves, where the question comes up. Always plain and underlined: "Start" is the only
-  button that stands out. One link per screen.
+- **The link is in the same place on both home pages** (WCAG 3.2.6, Consistent Help): in the top bar, before Sign in, on phones and computers.
+  Always plain and underlined: "Start" is the only button that stands out. One link per screen. At 350px and below the logo loses its word to make room.
 - **The bill comes along** (`data-home` in `transition.js`, end of `home.css`): between the pages under `/` the bill, the halves and the
   logo stay or glide, and the rest fades. The paper itself never fades: its old lines go, then the new ones come (`data-arrived`).
   Same timing as opening a trip. "Your trips" has no such bill, so there only the halves and the logo move.

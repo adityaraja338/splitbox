@@ -177,8 +177,6 @@ const CHECKS = [
     };
     await home('next name line', '.people-rows > li:nth-child(3)', async () => p.fill('[aria-label="Person 2"]', 'asha'), true);
     await home('same name twice', '.bill-error', '.h-start', true);
-    await home('field for a code', '.join', '.code-link', true);
-    await home('field for a code put away', '.join', '.code-link', false);
     await p.evaluate(() => { document.querySelector('.people-rows > li:nth-child(2)').id = 'gone'; });
     await home('name line removed', '#gone', '#gone .pn-x', false);
     await p.goto(BASE);

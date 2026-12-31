@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { createTrip, prepareTrip } from '../api.js';
 import { forgetScroll, navigate } from '../router.js';
 import { getMet, rememberTrip, setMet, setSeen } from '../storage.js';
@@ -47,7 +46,6 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [joining, setJoining] = useState(false); // the field for a code is open
   const [many, setMany] = useState(false); // more names than fit: the bill can lift, Start stays in view
   const live = rows.filter((r) => !r.gone);
 
@@ -72,16 +70,14 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
       const e = k * k * (3 - 2 * k);
       const [h1, sub, pair] = [$('.h-left h1'), $('.h-left .h-sub'), $('.h-cap .halves')];
       const lifts = !window.matchMedia(WIDE).matches; // on a computer nothing lifts
-      const how = $('.h-left .how-link');
       h1.style.opacity = lifts ? Math.max(0, 1 - k * 1.7) : '';
       h1.style.transform = lifts ? `scale(${1 - 0.25 * e})` : '';
       sub.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
-      how.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
-      how.style.visibility = lifts && k > 0.38 ? 'hidden' : '';
-      pair.style.transform = lifts ? `scale(${1 - 0.46 * e})` : '';
-      const account = $('.h-account'); // the pair comes to sit there
-      if (account) { account.style.opacity = lifts ? Math.max(0, 1 - k * 2.2) : ''; account.style.visibility = lifts && k > 0.46 ? 'hidden' : ''; }
-      root.current.toggleAttribute('data-past', lifts && window.scrollY > L + 66 && !!$('.name').value.trim());
+      pair.style.transform = lifts ? `scale(${1 - 0.15 * e})` : '';
+      const tools = $('.h-tools'); // the pair comes to sit there
+      tools.style.opacity = lifts ? Math.max(0, 1 - k * 2.2) : '';
+      tools.style.visibility = lifts && k > 0.46 ? 'hidden' : '';
+      root.current.toggleAttribute('data-past', lifts && window.scrollY > L + 76 && !!$('.name').value.trim());
     };
     go();
     window.addEventListener('scroll', go, { passive: true });
@@ -142,14 +138,6 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     return undefined;
   }
 
-  function askCode() {
-    flushSync(() => setJoining(!joining));
-    if (joining) return;
-    $('.join input').focus({ preventScroll: true }); // right away, or iPhones don't open the keyboard
-    // Once it has unfolded: all of it in view
-    setTimeout(() => root.current?.querySelector('.join')?.scrollIntoView({ block: 'nearest', behavior: calm() }), 260);
-  }
-
   async function start(e) {
     e.preventDefault();
     setError('');
@@ -192,19 +180,24 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
           ? <button className="h-brand h-back" onClick={() => navigate('/')} aria-label="Back to your trips"><ChevronLeft size={24} aria-hidden="true" /><Brand /></button>
           : <div className="h-brand"><Brand /></div>}
         <b className="h-title" aria-hidden="true">{name}</b>
-        <div className="h-tools"><HowLink bar /><AccountButton onClick={onAccount} /></div>
+        <div className="h-tools"><HowLink /><AccountButton onClick={onAccount} /></div>
       </div>
 
       <div className="h-wide">
         <div className="h-left">
           <h1>{HEADLINE}</h1>
           <p className="h-sub">{SUB}</p>
-          <HowLink />
         </div>
 
         <div className="h-right">
           <div className="h-cap"><Halves /></div>
           <form className="bill-form" onSubmit={start} noValidate>
+            <div className="bill-head">
+              <h2>New trip</h2>
+              <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency">
+                {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
+              </select>
+            </div>
             <input
               className="name"
               value={name}
@@ -237,7 +230,6 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
                         maxLength={40}
                       />
                       <span className="pn-end">
-                        <i aria-hidden="true">0</i>
                         <button
                           type="button"
                           className="pn-x"
@@ -257,29 +249,26 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
             </ul>
             <div className="h-end">
               <hr className="cut" />
-              <div className="bill-total">
-                <span>Total so far</span>
-                <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency">
-                  {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
-                </select>
-                <span>0</span>
-              </div>
               <Collapse>{error && <p className="bill-error" role="alert">{error}</p>}</Collapse>
               <button className="h-go h-start" disabled={busy}>{busy ? 'Starting…' : 'Start the trip'}</button>
             </div>
           </form>
 
+        </div>
+
+        {/* The other half of the bill: for a trip that's already there */}
+        <div className="h-more">
+          <section className="have" aria-labelledby="have">
+            <h2 id="have">Already have a trip?</h2>
+            <JoinField hint="Code or link" />
+            <button type="button" className="import-link" onClick={() => setImporting(true)}><span>Bring one from Splitwise</span><ChevronRight size={20} aria-hidden="true" /></button>
+          </section>
           <div className="h-foot">
             <p>Free. No sign-up needed.</p>
-            <div className="h-links">
-              <button type="button" className="h-link code-link" aria-expanded={joining} onClick={askCode}>Got a code?</button>
-              <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Import from Splitwise</button>
-              <PrivacyLink>Privacy</PrivacyLink>
-            </div>
-            <Collapse>{joining && <JoinField />}</Collapse>
-            {/* Last: the browser offers installing a moment after load, which would push things down */}
-            <InstallCard />
+            <PrivacyLink>Privacy</PrivacyLink>
           </div>
+          {/* Last: the browser offers installing a moment after load, which would push things down */}
+          <InstallCard />
         </div>
       </div>
     </div>

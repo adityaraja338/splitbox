@@ -47,7 +47,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
 
   useLayoutEffect(() => {
     const $ = (s) => root.current.querySelector(s);
-    const [how, bar, h1, sub, brand, pair, list, pin, hero] = ['.h-bar > .how-link', '.h-bar', '.h-bar h1', '.h-bar .h-sub', '.h-brand span', '.h-cap .halves', '.pile', '.h-pin', '.h-hero'].map($);
+    const [tools, bar, h1, sub, brand, pair, list, pin, hero] = ['.h-tools', '.h-bar', '.h-bar h1', '.h-bar .h-sub', '.h-brand span', '.h-cap .halves', '.pile', '.h-pin', '.h-hero'].map($);
     list.scrollTop = listAt;
     let D = 0; // how far the headline shrinks; 0 = no room for it (phone held sideways)
     let phone = true;
@@ -62,11 +62,9 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
       const set = (el, transform, opacity) => { el.style.transform = phone ? transform : ''; el.style.opacity = phone ? opacity : ''; };
       set(h1, `translate(${46 * e}px, ${-58 * e}px) scale(${1 - 0.625 * e})`, 1);
       set(sub, `translateY(${-26 * k}px)`, Math.max(0, 1 - k * 2.6));
-      set(how, '', Math.max(0, 1 - k * 2.6));
-      how.style.visibility = phone && k > 0.38 ? 'hidden' : '';
       set(brand, '', Math.max(0, 1 - k * 2.2));
-      const account = $('.h-account'); // the pair comes to sit there
-      if (account) { set(account, '', Math.max(0, 1 - k * 2.2)); account.style.visibility = phone && k > 0.46 ? 'hidden' : ''; }
+      set(tools, '', Math.max(0, 1 - k * 2.2)); // the pair comes to sit there
+      tools.style.visibility = phone && k > 0.46 ? 'hidden' : '';
       set(pair, `scale(${1 - 0.46 * e})`, 1);
     };
     // Scrolling down puts the code field away, up brings it back; it's there at both ends of the list
@@ -141,10 +139,9 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
       <div className="h-cover" />
       <header className="h-bar">
         <div className="h-brand"><Brand /></div>
-        <div className="h-tools"><HowLink bar /><AccountButton onClick={onAccount} /></div>
+        <div className="h-tools"><HowLink /><AccountButton onClick={onAccount} /></div>
         <h1>Your trips</h1>
         <p className="h-sub">Pick one to open it.</p>
-        <HowLink />
         <Halves />
       </header>
       <div className="h-hero" />

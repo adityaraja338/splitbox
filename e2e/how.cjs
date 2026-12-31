@@ -28,7 +28,7 @@ const TRIPS = JSON.stringify(['Goa', 'Flat', 'Manali'].map((name, i) => ({ code:
     await p.fill('.name', 'Goa trip');
     await p.fill('.people-rows li:nth-child(1) input', 'Asha');
     await p.fill('.people-rows li:nth-child(2) input', 'Ravi');
-    await p.selectOption('.bill-total select', '€');
+    await p.selectOption('.bill-head select', '€');
     await p.evaluate(() => {
       window.__bill = [];
       const f = () => { if (document.getAnimations().some((a) => a.effect.pseudoElement === '::view-transition-group(the-bill)')) window.__bill.push(1); requestAnimationFrame(f); };
@@ -55,7 +55,7 @@ const TRIPS = JSON.stringify(['Goa', 'Flat', 'Manali'].map((name, i) => ({ code:
     await p.evaluate(() => scrollTo(0, 0));
     await p.click('.h-back');
     await p.waitForSelector('.bill-form');
-    ok(`${label}: back, with what was typed`, p.url() === `${BASE}/` && await p.inputValue('.name') === 'Goa trip' && await p.inputValue('.people-rows li:nth-child(2) input') === 'Ravi' && await p.inputValue('.bill-total select') === '€');
+    ok(`${label}: back, with what was typed`, p.url() === `${BASE}/` && await p.inputValue('.name') === 'Goa trip' && await p.inputValue('.people-rows li:nth-child(2) input') === 'Ravi' && await p.inputValue('.bill-head select') === '€');
     ok(`${label}: the title is back too`, /^Split expenses/.test(await p.title()), await p.title());
   };
 
