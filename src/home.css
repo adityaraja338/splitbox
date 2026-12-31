@@ -161,7 +161,7 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .bill-form .h-go { background: #ffffff; color: #0b6153 !important; }
 .h-foot { padding: 22px 0 calc(30px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; font-size: 15px; }
 .h-foot > p { color: var(--h-soft); }
-.h-foot .join { padding-top: 6px; }
+.h-foot .join { padding-top: 6px; scroll-margin-bottom: 20px; }
 .home .install-card { color: var(--text); margin: 8px 0 0; font-size: 15px; }
 
 /* ---------- How it works ---------- */

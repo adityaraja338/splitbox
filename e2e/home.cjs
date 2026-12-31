@@ -197,6 +197,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('short phone: the bill with its button fits', await s.evaluate(() => document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight));
     await s.click('.code-link');
     ok('Got a code? opens the field, ready to type', await s.evaluate(() => document.activeElement.matches('.join input')));
+    ok('all of it in view', await s.waitForFunction(() => document.querySelector('.join-row').getBoundingClientRect().bottom <= innerHeight - 10).then(() => true, () => false));
     await s.click('.code-link');
     ok('and puts it away again', await s.waitForSelector('.join', { state: 'detached' }).then(() => true, () => false));
     const still = await open({ reducedMotion: 'reduce' });

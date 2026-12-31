@@ -144,7 +144,10 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
 
   function askCode() {
     flushSync(() => setJoining(!joining));
-    if (!joining) $('.join input').focus(); // right away, or iPhones don't open the keyboard
+    if (joining) return;
+    $('.join input').focus({ preventScroll: true }); // right away, or iPhones don't open the keyboard
+    // Once it has unfolded: all of it in view
+    setTimeout(() => root.current?.querySelector('.join')?.scrollIntoView({ block: 'nearest', behavior: calm() }), 260);
   }
 
   async function start(e) {
