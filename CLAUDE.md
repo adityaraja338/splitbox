@@ -59,7 +59,7 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `TripGlance.jsx` (the trip beside the list on a computer; its sums are the pure, unit-tested `src/standing.js`), `Halves.jsx` (the two characters), `JoinField.jsx`, `HomeParts.jsx`; styles in `src/home.css`. |
+| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `TripGlance.jsx` (the trip beside the list on a computer; its sums are the pure, unit-tested `src/standing.js`), `Halves.jsx` (the two characters), `JoinField.jsx`, `Things.jsx` (the loose things around the page on a computer), `HomeParts.jsx`; styles in `src/home.css`. |
 | `src/components/HowItWorks.jsx` | `/how-it-works` (see "How it works") and the links to it; words in `src/about.js`. |
 | `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
 | `src/router.js` | Tiny history router: `/`, `/new`, `/how-it-works`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
@@ -193,6 +193,10 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **On a computer** the pile is on the left and `TripGlance` on the right shows the trip that's pointed at (or focused): your balance, who with, the
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
+- **Loose things (`Things.jsx`, computers only):** a taxi, suitcase, coffee… around the words, since wide screens looked empty. They drift, make way for the
+  mouse, keep still while someone types, and rest after 5s like the halves. Very first visit: they come out from behind the bill; Start the trip: they slide behind
+  it ("Put it all on one bill"). "Your trips" is seen often, so it has only four, at the edges. They must stay clear of the words at every size
+  (`e2e/things.cjs`). Pictures: `scripts/things/render.py` (Blender); phones never load them and the service worker doesn't save them.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
 - On a first visit on a computer, and on a phone held sideways, the headline is on the left and the bill with the halves and the code field on the right.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at

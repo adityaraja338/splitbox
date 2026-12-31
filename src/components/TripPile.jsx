@@ -13,6 +13,7 @@ import { HowLink } from './HowItWorks.jsx';
 import { Brand, calm, useStatusBar } from './HomeParts.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
+import Things from './Things.jsx';
 import TripGlance from './TripGlance.jsx';
 
 let listAt = 0; // on a computer the list scrolls on its own: where it was, for coming back
@@ -135,6 +136,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
 
   return (
     <>
+    <Things back />
     <div className="home pile-page" ref={root}>
       <div className="h-cover" />
       <header className="h-bar">

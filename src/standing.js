@@ -1,3 +1,4 @@
+import { byCategory } from './category.js';
 import { computeBalances, isSettled, pairwiseDebts, splitDeleted, suggestSettlements, tripPeople } from './logic.js';
 import { compareEntries } from './order.js';
 import { POT, POT_ID } from './pot.js';
@@ -17,7 +18,7 @@ export function standing(trip, all, meId) {
   const { units, unitOf } = balanceUnits(people);
   const unitById = { ...byId, ...Object.fromEntries(units.map((u) => [u.id, u])) };
   const { balances } = mergeStats(computeBalances(people, entries), unitOf);
-  const base = { everyone, byId, total: spent.reduce((a, e) => a + e.amount, 0), count: spent.length, latest: entries.slice(0, 12), mine: null };
+  const base = { everyone, byId, total: spent.reduce((a, e) => a + e.amount, 0), count: spent.length, latest: entries.slice(0, 12), where: byCategory(spent), mine: null };
   if (!people.some((p) => p.id === meId)) return base;
 
   const me = unitOf(meId);

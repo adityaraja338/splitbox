@@ -7,6 +7,7 @@ import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
 import { CURRENCIES, colorAt } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import { Halves, useHalves } from './Halves.jsx';
+import Things from './Things.jsx';
 import { Brand, useStatusBar } from './HomeParts.jsx';
 import { RemovedToast } from './TripPile.jsx';
 import ImportSheet from './ImportSheet.jsx';
@@ -149,6 +150,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
 
   return (
     <>
+    <Things opening={opening} gather={busy} />
     <div className="home bill-page" ref={root}>
       <div className="h-cover" />
       <div className="h-bar" ref={bar}>

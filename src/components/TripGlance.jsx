@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { tripOnDevice, watchEntries, watchTrip, watchView } from '../api.js';
+import { percentOf } from '../category.js';
 import { formatMoney, payerLabel } from '../logic.js';
 import { whoLine } from '../names.js';
 import { POT_ID } from '../pot.js';
@@ -69,7 +70,7 @@ export default function TripGlance({ trip, onOpen }) {
 }
 
 function Sums({ trip, entries, me }) {
-  const { byId, total, count, latest, mine } = standing(trip, entries, me);
+  const { byId, total, count, latest, where, mine } = standing(trip, entries, me);
   const cur = trip.currency ?? '';
   const name = (id) => (id === me ? 'You' : byId[id]?.name || 'Someone');
   const spent = `${formatMoney(total, cur)} spent`;
@@ -104,7 +105,23 @@ function Sums({ trip, entries, me }) {
           </li>
         ))}
       </ul>
+      {where.length > 1 && <Where where={where} total={total} room={latest.length < 3} />}
     </>
+  );
+}
+
+/** What it went on: the biggest three, and the rest together. `room`: few expenses, so it also fits on a lower screen. */
+function Where({ where, total, room }) {
+  const top = where.length > 4 ? where.slice(0, 3) : where;
+  const rest = total - top.reduce((a, c) => a + c.amount, 0);
+  const parts = rest > 0 ? [...top, { id: 'rest', label: 'The rest', amount: rest }] : top;
+  return (
+    <div className={`glance-where ${room ? 'room' : ''}`}>
+      <div className="where-bar" aria-hidden="true"><div>{parts.map((c, i) => <i key={c.id} className={`w-${i}`} style={{ flexGrow: c.amount }} />)}</div></div>
+      <ul aria-label="Where it went">
+        {parts.map((c, i) => <li key={c.id}><i className={`w-${i}`} />{c.label} <b>{percentOf(c.amount, total)}</b></li>)}
+      </ul>
+    </div>
   );
 }
 

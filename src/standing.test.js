@@ -8,6 +8,7 @@ const LIST = [exp('villa', 'a', 90000, '2026-12-01', 'a', 'r', 'd'), exp('lunch'
 describe('a trip at a glance', () => {
   it('what is spent, and the latest first, without deleted ones', () => {
     const s = standing(trip(), LIST, 'a');
+    expect(s.where.reduce((a, c) => a + c.amount, 0)).toBe(s.total);
     expect([s.total, s.count, s.latest.map((e) => e.id)]).toEqual([120000, 2, ['lunch', 'villa']]);
   });
   it('where you stand, and with whom', () => {

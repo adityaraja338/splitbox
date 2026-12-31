@@ -243,6 +243,16 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await p.waitForSelector('.glance');
   await p.waitForTimeout(600);
   await during('another trip shown', () => p.focus('.pile > li:nth-child(2) .stub-open'));
+  // The loose things make way for the mouse, and slide behind the bill when the trip starts
+  const wave = async () => { for (let i = 0; i < 30; i++) { await p.mouse.move(100 + i * 36, 640 - (i % 15) * 34); await p.waitForTimeout(16); } };
+  await during('loose things, your trips', wave);
+  await p.goto(`${BASE}/new`);
+  await p.waitForSelector('.things[data-ready]');
+  await p.waitForTimeout(600);
+  await during('loose things, the bill', wave);
+  await p.fill('.name', 'Gathered');
+  await during('things slide behind the bill', () => p.click('.h-start'));
+  await p.waitForSelector('.trip-page');
   await p.route(/google\.firestore/, () => {}); // a server that never answers
   await p.goto(`${BASE}/t/ZZZZZZZZZZ`, { waitUntil: 'commit' });
   await p.waitForSelector('.skel-hero', { timeout: 4000 }).then(() => during('loading screen', async () => {}), () => say(false, 'loading screen not seen'));
