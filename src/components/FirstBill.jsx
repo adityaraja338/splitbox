@@ -302,8 +302,8 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
                 )}
               </Collapse>
               <Collapse>{error && <p className="bill-error" role="alert">{error}</p>}</Collapse>
-              {/* "Add people" keeps the keyboard open, and a quick double tap on it must not start the trip too */}
-              <button className="h-go h-start" disabled={busy} onMouseDown={(e) => { if (!open || e.detail > 1) e.preventDefault(); }} onClick={(e) => { if (open && e.detail > 1) e.preventDefault(); }}>
+              {/* A quick double tap on "Add people" must not start the trip too. No preventDefault on mousedown: on phones it leaves the button looking pressed */}
+              <button className="h-go h-start" disabled={busy} onClick={(e) => { if (open && e.detail > 1) { e.preventDefault(); next(); } }}>
                 <span key={open} className={open ? 'h-next' : undefined}>{busy ? 'Starting…' : open ? 'Start the trip' : 'Add people'}</span>
               </button>
             </div>

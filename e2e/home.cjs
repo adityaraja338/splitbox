@@ -94,6 +94,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
       await k.tap('.h-start');
       await wait(k, 700);
       const then = await at(k);
+      ok(`${w}×${h}: the button isn’t left looking pressed, and the cursor is in the first name`, await k.evaluate(() => !document.querySelector('.h-start').matches(':active') && document.activeElement.matches('[aria-label="Your name"]')));
       await add(k, ['Asha', 'Ravi']);
       await wait(k);
       ok(`${w}×${h}, keyboard: nor do the first names`, (await at(k)) === then && await above('.people-rows li:not(.closing)'), [then, await at(k)]);
