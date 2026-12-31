@@ -121,7 +121,7 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('add person opens', () => p.click('.strip-add'));
   await during('a name typed there', () => p.keyboard.type('Omar'));
   await during('person added', async () => { await p.click('.strip-form .add-go'); await p.waitForSelector('.strip-person:has-text("Omar")'); });
-  await during('add person closes', () => p.click('.strip-add'));
+  await during('add person closes', () => p.keyboard.press('Enter'));
 
   // Bottom bar
   say(await folded() === false, 'the bar starts open');

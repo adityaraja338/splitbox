@@ -7,12 +7,14 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
 const tab = (t) => `.tabs button:has-text("${t}")`;
 const budget = (v) => async (p) => { await p.fill('.budget-form input', v); await p.click('.budget-form button'); };
-// [label, element, tap to open, tap to close, taps to get there first]; a tap can also be a function
+// [label, element, tap to open, tap to close, taps to get there first]; a tap can also be a function.
+// 'fades': in a row, where its height never changes, so its opacity (in %) is measured instead
 const CHECKS = [
   ['filter panel', '.filter-panel', '.filter-btn', '.filter-btn', [tab('Expenses')]],
   ['filter: involved/paid', '.filter-panel .collapse .segmented', '.filter-panel .person-chip:has-text("Ravi")', '.filter-panel .person-chip:has-text("Ravi")', ['.filter-btn']],
   ['filter: result line', '.filter-result', '.filter-panel button:has-text("Payments")', '.filter-panel button:has-text("All")', []],
-  ['quick add person', '.strip-form', '.strip-add', '.strip-add', []],
+  ['quick add person', '.strip-form', '.strip-add', async (p) => p.evaluate(() => document.activeElement.blur()), []],
+  ['quick add circle', '.strip-add', async (p) => p.keyboard.press('Enter'), '.strip-add', ['.strip-add'], 'fades'],
   ['why simplify', '.why-text', '.why-btn', '.why-btn', [tab('Balances')]],
   ['person details', '.person-detail', '.person-row:has-text("Ravi") .person-head', '.person-row:has-text("Ravi") .person-head', []],
   ['pot sum', '.pot-sum', async (p) => p.fill('input[aria-label="Amount each"]', '500'), async (p) => p.fill('input[aria-label="Amount each"]', ''), ['.pot-start']],
@@ -69,30 +71,31 @@ const CHECKS = [
     }
 
     // Heights of the element's Collapse on every frame for 1000ms after the tap (some taps take two steps)
-    const watch = async (sel, tap) => {
-      await p.evaluate((s) => {
+    const watch = async (sel, tap, fades) => {
+      await p.evaluate(([s, opacity]) => {
         window.__h = [];
         const end = performance.now() + 1000;
         const f = () => {
-          window.__h.push(Math.round(document.querySelector(s)?.closest('.collapse')?.getBoundingClientRect().height ?? 0));
+          const el = document.querySelector(s)?.closest('.collapse');
+          window.__h.push(Math.round(!el ? 0 : opacity ? getComputedStyle(el).opacity * 100 : el.getBoundingClientRect().height));
           if (performance.now() < end) requestAnimationFrame(f); else window.__done = true;
         };
         window.__done = false;
         requestAnimationFrame(f);
-      }, sel);
+      }, [sel, Boolean(fades)]);
       if (typeof tap === 'function') await tap(p); else await p.click(tap);
       await p.waitForFunction(() => window.__done);
       return p.evaluate(() => window.__h);
     };
-    for (const [label, sel, open, close, before] of CHECKS) {
+    for (const [label, sel, open, close, before, fades] of CHECKS) {
       for (const b of before) {
         const name = b.match(/^\.tabs .*"(\w+)"/)?.[1];
         if (name) await openTab(p, name); else await p.click(b);
         await p.waitForTimeout(450);
       }
-      const o = await watch(sel, open);
+      const o = await watch(sel, open, fades);
       const full = o.at(-1);
-      const c = await watch(sel, close);
+      const c = await watch(sel, close, fades);
       const between = (h) => new Set(h.filter((x) => x > 2 && x < full - 2)).size;
       const good = full > 10 && c.at(-1) === 0 && !(await p.$(sel))
         && (reducedMotion === 'reduce' || (between(o) >= 2 && between(c) >= 2));

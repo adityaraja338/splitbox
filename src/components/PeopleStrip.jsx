@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { addPerson } from '../api.js';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { formatMoney, isSettled } from '../logic.js';
 import { Avatar } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import AddName from './AddName.jsx';
 
-/** Horizontal list of trip members. Its last circle opens the field for adding someone, and closes it again. */
+/** Horizontal list of trip members. Its last circle makes way for the field for adding someone, until that's left empty. */
 export default function PeopleStrip({ people, count, units, me, self, balances, code, currency, readOnly }) {
   const [adding, setAdding] = useState(people.length === 0 && !readOnly);
   const strip = useRef(null);
@@ -16,6 +16,12 @@ export default function PeopleStrip({ people, count, units, me, self, balances, 
   useEffect(() => {
     if (adding) strip.current.scrollTo({ left: strip.current.scrollWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [adding, units.length]);
+
+  function close(entered) {
+    if (!people.length) return;
+    setAdding(false);
+    if (entered && window.matchMedia('(pointer: fine)').matches) setTimeout(() => strip.current?.querySelector('.strip-add')?.focus()); // for whoever uses the keyboard
+  }
 
   return (
     <section className="people-strip card">
@@ -36,17 +42,19 @@ export default function PeopleStrip({ people, count, units, me, self, balances, 
             </div>
           );
         })}
-        {!readOnly && people.length > 0 && (
-          <button className="strip-person strip-add" onClick={() => setAdding(!adding)} aria-expanded={adding} aria-label={adding ? 'Done adding people' : 'Add person'}>
-            <span className="add-circle"><Plus size={20} /><Check size={20} /></span>
-            <span className="strip-name">{adding ? 'Done' : 'Add'}</span>
-          </button>
-        )}
+        <Collapse>
+          {!readOnly && people.length > 0 && !adding && (
+            <button className="strip-person strip-add" onClick={() => setAdding(true)} aria-label="Add person">
+              <span className="add-circle"><Plus size={20} /></span>
+              <span className="strip-name">Add</span>
+            </button>
+          )}
+        </Collapse>
       </div>
       <Collapse>
         {adding && (
           <div className="strip-form">
-            <AddName add={(name) => addPerson(code, name)} people={people} count={count} placeholder="Name" autoFocus onEmpty={() => people.length && setAdding(false)} />
+            <AddName add={(name) => addPerson(code, name)} people={people} count={count} placeholder="Name" autoFocus onEmpty={close} />
           </div>
         )}
       </Collapse>

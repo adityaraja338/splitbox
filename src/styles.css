@@ -408,9 +408,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
   border: 2px dashed var(--border); color: var(--brand); transition: border-color 0.15s, background-color 0.15s;
 }
 @media (hover: hover) { .strip-add:hover .add-circle { border-color: var(--brand); background-color: var(--brand-soft); } }
-.add-circle svg { grid-area: 1 / 1; transition: transform 0.24s var(--ease), opacity 0.16s; } /* the plus turns into a check */
-.strip-add[aria-expanded='false'] svg:last-child { opacity: 0; transform: rotate(-90deg) scale(0.6); }
-.strip-add[aria-expanded='true'] svg:first-child { opacity: 0; transform: rotate(90deg) scale(0.6); }
+.strip > .collapse { flex: none; }
 .strip-person.joined .avatar { animation: pop-in 0.24s var(--ease); }
 .strip-form { padding: 2px 16px 4px; }
 .strip { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }

@@ -29,7 +29,7 @@ const S = SHOTS;
   await p.waitForSelector('.people-strip .error'); console.log('dup:', await p.textContent('.people-strip .error'));
   await p.screenshot({ path: S + 'h2-strip.png' });
   console.log('strip:', await p.$$eval('.strip-name', els => els.map(e => e.textContent)));
-  // Several in a row, by the button, with the cursor staying in the field; the same circle closes it
+  // Several in a row, by the button, with the cursor staying in the field; left empty, it closes
   const ok = (what, good, more) => { console.log(good ? 'ok  ' : 'FAIL', what, good ? '' : JSON.stringify(more)); if (!good) process.exitCode = 1; };
   const go = '.strip-form [aria-label="Add"]';
   ok('a name that is there already stays in the field', await p.inputValue('.strip-form input') === 'ravi');
@@ -40,10 +40,23 @@ const S = SHOTS;
   await p.waitForSelector('.strip-person:has-text("Omar")');
   await p.waitForTimeout(700);
   ok('three in a row, cursor still in the field', await p.evaluate(() => document.activeElement.matches('.strip-form input') && !document.activeElement.value));
-  ok('in the order they were added', (await p.$$eval('.strip-name', (x) => x.map((e) => e.textContent))).join().endsWith('Kabir,Dev,Zoya,Omar,Done'), await p.$$eval('.strip-name', (x) => x.map((e) => e.textContent)));
-  ok('the newest and Done are in view', await p.evaluate(() => { const r = document.querySelector('.strip-add').getBoundingClientRect(); return r.right <= innerWidth && r.left > 0; }));
+  ok('in the order they were added', (await p.$$eval('.strip-name', (x) => x.map((e) => e.textContent))).join().endsWith('Kabir,Dev,Zoya,Omar'), await p.$$eval('.strip-name', (x) => x.map((e) => e.textContent)));
+  ok('the newest is in view, and nothing else asks to be tapped', await p.evaluate(() => { const r = [...document.querySelectorAll('.strip-person')].at(-1).getBoundingClientRect(); return r.right <= innerWidth && r.left > 0 && !document.querySelector('.strip-add') && document.querySelectorAll('.people-strip button').length === 1; }));
+  await p.keyboard.type('Tar');
+  await p.click('.eyebrow >> nth=0');
+  await p.waitForTimeout(600);
+  ok('left with half a name: it stays', await p.inputValue('.strip-form input') === 'Tar');
+  await p.fill('.strip-form input', '');
+  await p.click('.eyebrow >> nth=0');
+  ok('left empty: it closes and the Add circle is back', await p.waitForSelector('.strip-form', { state: 'detached' }).then(() => p.isVisible('.strip-add')));
   await p.click('.strip-add');
-  ok('Done closes it', await p.waitForSelector('.strip-form', { state: 'detached' }).then(() => true));
+  await p.keyboard.press('Enter');
+  ok('Enter without a name closes it too', await p.waitForSelector('.strip-form', { state: 'detached' }).then(() => p.isVisible('.strip-add')));
+  await p.click('.strip-add');
+  await p.keyboard.type('Tara');
+  await p.click(go);
+  await p.evaluate(() => document.activeElement.blur());
+  ok('left right after adding: added, then closed', await p.waitForSelector('.strip-person:has-text("Tara")').then(() => p.waitForSelector('.strip-form', { state: 'detached' })).then(() => true));
   // zero-people trip
   await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await p.click('text=Start a new trip');
