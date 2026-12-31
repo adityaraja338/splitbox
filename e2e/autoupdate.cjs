@@ -41,6 +41,7 @@ const setVisibility = (p, state) => p.evaluate((st) => {
 
   // Make a trip so later steps have something to open
   await p.fill('input[aria-label="Trip name"]', 'Update test');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('text=Start the trip');

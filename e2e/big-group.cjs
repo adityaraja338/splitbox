@@ -11,6 +11,7 @@ const S = SHOTS;
   p.on('dialog', d => d.accept()); await autoConfirm(p); p.on('pageerror', e => errs.push(e.message));
   await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await p.fill('input[aria-label="Trip name"]', 'Sikkim');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   const names = ['Adarsh','Chhoti','Shanu','Soni','Sweety','Raja','Rajan','Prabhat','Shivam','Monu','Mahima','Tushar'];
   await p.fill('input[aria-label="Your name"]', names[0]);
   await p.fill('input[aria-label="Person 2"]', names[1]);

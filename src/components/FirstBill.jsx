@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import { createTrip, prepareTrip } from '../api.js';
 import { forgetScroll, navigate } from '../router.js';
@@ -22,7 +23,7 @@ let draft = null;
 const LINE = 46; // height of one name on the bill
 const WIDE = '(min-width: 840px) and (min-height: 560px), (min-width: 600px) and (max-height: 559px)'; // headline beside the bill: nothing lifts
 
-/** The bill that starts a trip. As names are added it lifts up to the top bar, and pulling down brings the headline back. */
+/** The bill that starts a trip. First its name, then who's in; it then lifts up to the top bar, and pulling down brings the headline back. */
 export default function FirstBill({ back, setRecent, undo, setUndo, onAccount }) {
   const root = useRef(null);
   const [opening] = useState(() => !back && !getMet());
@@ -36,14 +37,14 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
   const [name, setName] = useState(draft?.name ?? '');
   const [currency, setCurrency] = useState(draft?.currency ?? '₹');
   const [rows, setRows] = useState(() => draft?.rows ?? startRows());
+  // Two steps: the trip's name, then who's in and the currency. Only the button (or Enter) goes on, never typing
+  const [open, setOpen] = useState(() => !!draft?.open);
   const typed = useRef(null);
-  typed.current = { name, currency, rows: rows.filter((r) => !r.gone).map((r) => ({ ...r, added: false })) };
+  typed.current = { name, currency, open, rows: rows.filter((r) => !r.gone).map((r) => ({ ...r, added: false })) };
   useEffect(() => {
     draft = null;
     return () => { if ([HOW_PATH, '/privacy'].includes(location.pathname)) draft = typed.current; };
   }, []);
-  // Only the trip's name at first; who's in and the currency open once there is one, and stay open
-  const [open, setOpen] = useState(() => !!name || rows.some((r) => r.name));
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,11 +96,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     const seen = Math.min(window.innerHeight - $('.h-end').offsetHeight, (window.visualViewport?.height || 1e4) - 8);
     const bottom = $('.people-rows').getBoundingClientRect().top + window.scrollY + 12 + LINE * count;
     if (bottom + 6 <= seen) return;
-    const lift = !window.matchMedia(WIDE).matches ? $('.h-right').offsetTop - bar.current.offsetHeight : 0;
-    root.current.style.setProperty('--lift', `${lift}px`);
-    root.current.classList.add('many'); // now, so there's room to scroll to
-    setMany(true);
-    const top = Math.max(lift, bottom + 8 - seen);
+    const top = Math.max(room(), bottom + 8 - seen);
     if (top > window.scrollY + 1) window.scrollTo({ top, behavior: calm() });
   };
   const before = useRef(count);
@@ -108,11 +105,43 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     before.current = count;
   }, [count]);
 
-  const opened = useRef(open);
-  useLayoutEffect(() => {
-    if (open && !opened.current) keep.current(); // the keyboard may be over the names
-    opened.current = open;
-  }, [open]);
+  // Room for the bill to lift all the way; returns how far that is (0 beside the headline, where nothing lifts)
+  const room = () => {
+    if (window.matchMedia(WIDE).matches) return 0;
+    const lift = $('.h-right').offsetTop - bar.current.offsetHeight;
+    root.current.style.setProperty('--lift', `${lift}px`);
+    root.current.classList.add('many');
+    setMany(true);
+    return lift;
+  };
+
+  // The keyboard opens for the trip's name: move once, then, so the button is above it and nothing moves while typing
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    let t;
+    let tall = vv.height;
+    const show = () => {
+      const opens = vv.height < tall - 120;
+      tall = vv.height;
+      if (!opens || !document.activeElement?.matches('.bill-form .name')) return;
+      const over = $('.h-start').getBoundingClientRect().bottom + 12 - vv.offsetTop - vv.height;
+      if (over > 0) window.scrollTo({ top: Math.min(room(), window.scrollY + over), behavior: calm() });
+    };
+    const go = () => { clearTimeout(t); t = setTimeout(show, 80); };
+    vv.addEventListener('resize', go);
+    return () => { clearTimeout(t); vv.removeEventListener('resize', go); };
+  }, []);
+
+  // On to who's in. On phones the bill lifts right away, so it stays put while the names are typed
+  function next() {
+    flushSync(() => setOpen(true));
+    const list = inputs();
+    (list.find((el) => !el.value) || list.at(-1)).focus({ preventScroll: true });
+    const lift = window.matchMedia('(pointer: coarse)').matches ? room() : 0;
+    if (lift > window.scrollY) window.scrollTo({ top: lift, behavior: calm() });
+    else keep.current();
+  }
 
   const type = (id, value) => {
     setError('');
@@ -138,11 +167,12 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
   function enter(e) {
     if (e.key !== 'Enter') return;
     e.preventDefault(); // goes to the next line instead of starting the trip
+    if (!open) return $('.bill-form').requestSubmit();
     const all = [$('.name'), ...inputs()];
-    const next = all[all.indexOf(e.target) + 1];
-    if (!next) return $('.h-start').focus({ preventScroll: true });
-    const last = next === all.at(-1);
-    next.focus({ preventScroll: last });
+    const after = all[all.indexOf(e.target) + 1];
+    if (!after) return $('.h-start').focus({ preventScroll: true });
+    const last = after === all.at(-1);
+    after.focus({ preventScroll: last });
     if (last) keep.current();
     return undefined;
   }
@@ -159,6 +189,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
       if (window.scrollY > lift) window.scrollTo({ top: lift, behavior: calm() });
       return;
     }
+    if (!open) return next();
     const people = namesOf(rows);
     const same = twice(people);
     if (same) return setError(`Two people are called ${same}. Add an initial to tell them apart.`);
@@ -204,12 +235,13 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
             <input
               className="name"
               value={name}
-              onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) setOpen(true); if (missing && e.target.value.trim()) { setMissing(false); setError(''); } }}
+              onChange={(e) => { setName(e.target.value); if (missing && e.target.value.trim()) { setMissing(false); setError(''); } }}
               onKeyDown={enter}
               placeholder="Name your trip"
               aria-label="Trip name"
               aria-invalid={missing}
               autoComplete="off"
+              enterKeyHint="next"
               maxLength={80}
             />
             <hr className="cut" />
@@ -232,6 +264,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
                               placeholder={HINTS[Math.min(Math.max(i, 0), 2)]}
                               aria-label={i > 0 ? `Person ${i + 1}` : 'Your name'}
                               autoComplete="off"
+                              enterKeyHint="next"
                               maxLength={40}
                             />
                             <span className="pn-end">
@@ -269,7 +302,10 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
                 )}
               </Collapse>
               <Collapse>{error && <p className="bill-error" role="alert">{error}</p>}</Collapse>
-              <button className="h-go h-start" disabled={busy}>{busy ? 'Starting…' : 'Start the trip'}</button>
+              {/* "Add people" keeps the keyboard open, and a quick double tap on it must not start the trip too */}
+              <button className="h-go h-start" disabled={busy} onMouseDown={(e) => { if (!open || e.detail > 1) e.preventDefault(); }} onClick={(e) => { if (open && e.detail > 1) e.preventDefault(); }}>
+                <span key={open} className={open ? 'h-next' : undefined}>{busy ? 'Starting…' : open ? 'Start the trip' : 'Add people'}</span>
+              </button>
             </div>
           </form>
 

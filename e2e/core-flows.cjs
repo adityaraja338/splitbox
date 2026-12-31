@@ -21,6 +21,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   await a.goto(BASE);
   await a.screenshot({ path: S + '1-home.png', fullPage: true });
   await a.fill('input[aria-label="Trip name"]', 'Goa Trip');
+  await a.press('input[aria-label="Trip name"]', 'Enter');
   await a.fill('input[aria-label="Your name"]', 'Alice');
   await a.fill('input[aria-label="Person 2"]', 'Bob');
   await a.click('.people-rows li:not(.closing):last-child .pn');

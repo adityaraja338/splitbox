@@ -26,6 +26,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const a = await mk();
   await a.goto(BASE);
   await a.fill('input[aria-label="Trip name"]', 'Trash test');
+  await a.press('input[aria-label="Trip name"]', 'Enter');
   await a.fill('input[aria-label="Your name"]', 'Alice');
   await a.fill('input[aria-label="Person 2"]', 'Bob');
   await a.click('.people-rows li:not(.closing):last-child .pn');

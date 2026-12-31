@@ -20,6 +20,7 @@ const only = process.argv[2]; // optional: screenshot only this width
   // Seed a stress trip
   await p.goto(BASE);
   await p.fill('input[aria-label="Trip name"]', 'Himachal Backpacking Adventure with the College Gang 2026');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   const names = ['Aditya Rajagopalan', 'Bob', 'Christopher Montgomery', 'Dee', 'Eshwar', 'Farhan Akhtar Khan', 'Gita', 'Hrithik'];
   await p.fill('input[aria-label="Your name"]', names[0]);
   for (let i = 1; i < names.length; i++) {
@@ -68,7 +69,7 @@ const only = process.argv[2]; // optional: screenshot only this width
     await p.waitForSelector('text=Start a new trip');
     await shot('home');
     await p.click('text=Start a new trip');
-    await p.waitForSelector('text=Start the trip');
+    await p.waitForSelector('text=Add people');
     await shot('new-trip');
     await p.goto(url);
     await p.waitForSelector('.expense-list');

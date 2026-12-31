@@ -43,6 +43,7 @@ const CHECKS = [
     if (!url) {
       await p.goto(BASE);
       await p.fill('input[aria-label="Trip name"]', 'Motion');
+      await p.press('input[aria-label="Trip name"]', 'Enter');
       await p.fill('input[aria-label="Your name"]', 'Asha');
       await p.fill('input[aria-label="Person 2"]', 'Ravi');
       await p.click('text=Start the trip');
@@ -173,7 +174,8 @@ const CHECKS = [
       console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}${label}: ${steps} steps, ends at ${h.at(-1)}`);
       if (!good) process.exitCode = 1;
     };
-    await home('who’s in opens with the name', '.people-rows', async () => p.fill('.name', 'Doubles'), true);
+    await p.fill('.name', 'Doubles');
+    await home('Add people', '.people-rows', '.h-start', true);
     await p.fill('.pn', 'Asha');
     await home('next name line', '.people-rows > li:nth-child(3)', async () => p.fill('[aria-label="Person 2"]', 'asha'), true);
     await home('same name twice', '.bill-error', '.h-start', true);

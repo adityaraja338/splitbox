@@ -47,6 +47,7 @@ const DAY = 86400000;
   const past = await open(-20);
   await past.goto(BASE);
   await past.fill('input[aria-label="Trip name"]', 'Flat 4B');
+  await past.press('input[aria-label="Trip name"]', 'Enter');
   await past.fill('input[aria-label="Your name"]', 'Asha');
   await past.fill('input[aria-label="Person 2"]', 'Ravi');
   await past.click('text=Start the trip');

@@ -27,6 +27,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 
   await p.goto(BASE);
   await p.fill('input[aria-label="Trip name"]', 'Split test');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('Meera');

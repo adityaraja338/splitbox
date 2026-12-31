@@ -26,6 +26,7 @@ const TRIPS = JSON.stringify(['Goa', 'Flat', 'Manali'].map((name, i) => ({ code:
     const p = await open(size);
     ok(`${label}: one link to it`, await p.locator('.how-link:visible').count() === 1);
     await p.fill('.name', 'Goa trip');
+    await p.click('text=Add people');
     await p.fill('.people-rows li:nth-child(1) input', 'Asha');
     await p.fill('.people-rows li:nth-child(2) input', 'Ravi');
     await p.selectOption('.bill-currency select', '€');
@@ -34,6 +35,8 @@ const TRIPS = JSON.stringify(['Goa', 'Flat', 'Manali'].map((name, i) => ({ code:
       const f = () => { if (document.getAnimations().some((a) => a.effect.pseudoElement === '::view-transition-group(the-bill)')) window.__bill.push(1); requestAnimationFrame(f); };
       f();
     });
+    await p.evaluate(() => scrollTo(0, 0)); // lifted, the pair sits where the link is
+    await p.waitForTimeout(300);
     await p.click('.how-link:visible');
     await p.waitForSelector('.how-page');
     ok(`${label}: its own address and title`, p.url() === `${BASE}/how-it-works` && /^How it works/.test(await p.title()), [p.url(), await p.title()]);

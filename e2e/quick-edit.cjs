@@ -21,6 +21,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const { ctx: ctxA, p: a } = await mk();
   await a.goto(BASE);
   await a.fill('input[aria-label="Trip name"]', 'Quick edit');
+  await a.press('input[aria-label="Trip name"]', 'Enter');
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('text=Start the trip');

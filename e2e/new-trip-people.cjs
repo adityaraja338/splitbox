@@ -10,6 +10,7 @@ const S = SHOTS;
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type()==='error' && errs.push(m.text()));
   await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await p.fill('input[aria-label="Trip name"]', 'Manali');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.press('input[aria-label="Your name"]', 'Enter');      // jumps to next row
   await p.keyboard.type('Ravi'); await p.keyboard.press('Enter'); // adds new row
@@ -32,6 +33,7 @@ const S = SHOTS;
   await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await p.click('text=Start a new trip');
   await p.fill('input[aria-label="Trip name"]', 'Empty');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   await p.click('text=Start the trip');
   await p.waitForSelector('.people-strip input');
   console.log('empty trip shows add form');

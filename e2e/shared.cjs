@@ -46,6 +46,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const a = await open();
   await a.goto(BASE);
   await a.fill('input[aria-label="Trip name"]', 'Couples');
+  await a.press('input[aria-label="Trip name"]', 'Enter');
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   for (const [i, n] of [[3, 'Meera'], [4, 'Kabir']]) { await a.click('.people-rows li:not(.closing):last-child .pn'); await a.fill(`input[aria-label="Person ${i}"]`, n); }

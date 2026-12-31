@@ -29,6 +29,7 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:s
   const a = await open();
   await a.goto(BASE);
   await a.fill('input[aria-label="Trip name"]', 'History trip');
+  await a.press('input[aria-label="Trip name"]', 'Enter');
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('text=Start the trip');

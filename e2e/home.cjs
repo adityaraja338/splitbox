@@ -29,17 +29,21 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
 
   const bill = async () => {
     const p = await open();
-    await p.click('text=Start the trip');
+    await p.click('text=Add people');
     ok('no name: says so, with the cursor in the field', await p.evaluate(() => document.activeElement.matches('.name[aria-invalid="true"]') && /a name first/.test(document.querySelector('.bill-error')?.textContent)));
     ok('only the name is asked at first', !(await p.$('.pn')) && !(await p.$('.bill-currency')));
     await p.keyboard.type('Manali');
-    await wait(p, 250);
-    ok('with a name: who’s in and the currency', !!(await p.$('.pn')) && !!(await p.$('.bill-currency select')));
     ok('typing a name takes that away', await p.waitForSelector('.bill-error', { state: 'detached' }).then(() => true, () => false) && !(await p.$('.name[aria-invalid="true"]')));
-    await p.keyboard.press('Enter');
+    await wait(p, 250);
+    ok('typing the name opens nothing', !(await p.$('.pn')) && await p.innerText('.h-start') === 'Add people' && (await at(p)) === 0);
+    await p.dblclick('.h-start');
+    await wait(p, 300);
+    ok('Add people: who’s in and the currency, with the cursor there; a double tap doesn’t start the trip', !!(await p.$('.bill-currency select')) && await p.innerText('.h-start') === 'Start the trip' && await p.evaluate(() => document.activeElement.matches('[aria-label="Your name"]')));
+    await wait(p, 300);
+    const lifted = await at(p);
     await add(p, PEOPLE.slice(0, 2));
     ok('each name opens the next line', same(await names(p), ['Asha', 'Ravi', '']), await names(p));
-    ok('a few names: the headline stays', (await at(p)) === 0);
+    ok('the bill lifted with the button, and stays put while names are typed', lifted > 100 && (await at(p)) === lifted, [lifted, await at(p)]);
     let hidden = 0;
     for (const n of PEOPLE.slice(2)) {
       await p.keyboard.type(n);
@@ -75,8 +79,30 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await wait(p);
     ok('two of the same name: says which', /Two people are called Zoya/.test(await p.innerText('.bill-error')));
 
+    // With the keyboard open (Playwright has none, so its height is made up): it only moves when that opens and with the button
+    for (const [w, h, seen] of [[390, 780, 440], [360, 640, 340]]) {
+      const k = await open({ width: w, height: h });
+      await k.tap('.name');
+      await k.evaluate((n) => { Object.defineProperty(visualViewport, 'height', { get: () => n }); visualViewport.dispatchEvent(new Event('resize')); }, seen);
+      await wait(k, 700);
+      const from = await at(k);
+      const above = (s) => k.evaluate(([q, n]) => { const r = [...document.querySelectorAll(q)].at(-1).getBoundingClientRect(); return r.top >= 0 && r.bottom <= n; }, [s, seen]);
+      ok(`${w}×${h}, keyboard: the name and its button are above it`, await above('.name') && await above('.h-start'), from);
+      await k.keyboard.type('Manali 2027');
+      await wait(k);
+      ok(`${w}×${h}, keyboard: typing the name moves nothing`, (await at(k)) === from, [from, await at(k)]);
+      await k.tap('.h-start');
+      await wait(k, 700);
+      const then = await at(k);
+      await add(k, ['Asha', 'Ravi']);
+      await wait(k);
+      ok(`${w}×${h}, keyboard: nor do the first names`, (await at(k)) === then && await above('.people-rows li:not(.closing)'), [then, await at(k)]);
+      await k.context().close();
+    }
+
     const f = await open({ height: 664 });
     await f.fill('.name', 'First');
+    await f.click('text=Add people');
     await f.click('.pn >> nth=0');
     await add(f, PEOPLE.slice(0, 6));
     await wait(f, 500);
@@ -90,6 +116,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
 
     const q = await open();
     await q.fill('.name', 'Second');
+    await q.click('text=Add people');
     await q.click('.pn >> nth=0');
     await add(q, ['Asha', 'Ravi', 'Meera']);
     await q.locator('.pn').nth(2).fill('');
@@ -136,6 +163,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('Start a new trip, and back', new URL(p.url()).pathname === '/');
     await p.click('text=Start a new trip');
     await p.fill('.name', 'Sikkim');
+    await p.click('text=Add people');
     await p.fill('[aria-label="Your name"]', 'Asha');
     await wait(p, 300);
     await p.click('text=Start the trip');

@@ -22,6 +22,7 @@ const MASK_CSS = `
 
   await p.goto(BASE);
   await p.fill('input[aria-label="Trip name"]', 'Zero Point, Sikkim 🏔️');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   const people = ['Aarav', 'Meera', 'Kabir', 'Isha', 'Rohan', 'Tanya'];
   await p.fill('input[aria-label="Your name"]', people[0]);
   await p.fill('input[aria-label="Person 2"]', people[1]);

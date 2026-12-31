@@ -14,6 +14,7 @@ const LIMIT = 0.01; // Google calls a page "good" below 0.1
   const s = await br.newPage();
   await s.goto(BASE);
   await s.fill('input[aria-label="Trip name"]', 'Shift test');
+  await s.press('input[aria-label="Trip name"]', 'Enter');
   await s.fill('input[aria-label="Your name"]', 'Asha');
   await s.fill('input[aria-label="Person 2"]', 'Ravi');
   await s.click('.people-rows li:not(.closing):last-child .pn'); await s.keyboard.type('Meera');

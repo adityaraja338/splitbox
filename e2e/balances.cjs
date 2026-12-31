@@ -13,6 +13,7 @@ const txt = (p, sel) => p.$$eval(sel, els => els.map(e => e.innerText.replace(/\
   const a = await mk();
   await a.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await a.fill('input[aria-label="Trip name"]', 'Test');
+  await a.press('input[aria-label="Trip name"]', 'Enter');
   await a.fill('input[aria-label="Your name"]', 'Alice');
   await a.fill('input[aria-label="Person 2"]', 'Bob');
   await a.click('.people-rows li:not(.closing):last-child .pn'); await a.keyboard.type('Carol');

@@ -13,6 +13,7 @@ const S = SHOTS;
     p.on('dialog', (d) => d.accept()); await autoConfirm(p); p.on('pageerror', (e) => errs.push(e.message));
     await p.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
     await p.fill('input[aria-label="Trip name"]', 'People tab test');
+    await p.press('input[aria-label="Trip name"]', 'Enter');
     await p.fill('input[aria-label="Your name"]', 'Aarav');
     await p.fill('input[aria-label="Person 2"]', 'Meera');
     await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('Kabir');

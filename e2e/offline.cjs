@@ -12,6 +12,7 @@ const S = SHOTS;
   const a = await ctxA.newPage(); a.on('dialog', d => d.accept()); await autoConfirm(a);
   await a.goto((process.env.E2E_BASE || 'http://127.0.0.1:5173'));
   await a.fill('input[aria-label="Trip name"]', 'Offline test');
+  await a.press('input[aria-label="Trip name"]', 'Enter');
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('text=Start the trip');

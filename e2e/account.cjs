@@ -35,6 +35,7 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
   const trip = async (p, name, people) => {
     if (await p.$('.pile')) { await p.click('text=Start a new trip'); await p.waitForSelector('.bill-form'); await p.waitForTimeout(400); }
     await p.fill('.name', name);
+    await p.click('.h-start');
     await p.click('.pn');
     for (const n of people) { await p.keyboard.type(n); await p.keyboard.press('Enter'); await p.waitForTimeout(80); }
     await p.click('.h-start');

@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
   const fail = (m) => { throw new Error(m); };
   await p.goto(process.env.E2E_BASE || 'http://127.0.0.1:5173');
   await p.fill('input[aria-label="Trip name"]', 'Back button test');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   await p.fill('input[aria-label="Your name"]', 'Aarav');
   await p.fill('input[aria-label="Person 2"]', 'Meera');
   await p.click('text=Start the trip');

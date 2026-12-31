@@ -22,6 +22,7 @@ const EXTRA = Number(process.env.EXTRA || 0); // more expenses, to look at a lon
 
   await p.goto(BASE);
   await p.fill('input[aria-label="Trip name"]', 'गोवा Trip 🌴 12/26');
+  await p.press('input[aria-label="Trip name"]', 'Enter');
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('मीरा');
