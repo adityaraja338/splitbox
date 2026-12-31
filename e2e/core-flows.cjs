@@ -103,7 +103,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   // People: add Dave, try removing Bob (should be blocked), remove Dave
   await openTab(a, 'People');
   await a.fill('input[placeholder="Add a person"]', 'Dave');
-  await a.click('.add-person-row button');
+  await a.click('.add-name [aria-label="Add"]');
   await a.waitForSelector('.cost-row:has-text("Dave")');
   await a.click('.people-grid >> text=Edit');
   await a.click('button[aria-label="Remove Bob"]');
@@ -121,7 +121,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
 
   await c.waitForSelector('text=Who are you?');
   await c.fill('input[placeholder="Not listed? Add your name"]', 'Eve');
-  await c.click('text=Add me');
+  await c.click('[aria-label="Add me"]');
   await c.waitForSelector('.me-chip:has-text("You are Eve")');
   console.log('Eve joined');
   await c.goto(BASE + '/t/ZZZZZZZZ');

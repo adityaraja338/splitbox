@@ -122,7 +122,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   // Add Dave, remove him, then add "dave": the same Dave comes back (no duplicate)
   const addPerson = async (n) => {
     await a.fill('input[placeholder="Add a person"]', n);
-    await a.click('form:has(input[placeholder="Add a person"]) >> button:has-text("Add")');
+    await a.click('form:has(input[placeholder="Add a person"]) >> [aria-label="Add"]');
   };
   await addPerson('Dave');
   await a.waitForSelector('.cost-row:has-text("Dave")');

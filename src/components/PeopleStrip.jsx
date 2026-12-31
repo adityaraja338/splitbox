@@ -1,44 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addPerson } from '../api.js';
-import { Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { formatMoney, isSettled } from '../logic.js';
 import { Avatar } from './ui.jsx';
 import { Collapse } from './motion.jsx';
+import AddName from './AddName.jsx';
 
-/** Horizontal list of trip members with a quick "+ Add" right on the main screen. */
-export default function PeopleStrip({ people, units, me, self, balances, code, currency, flash, readOnly }) {
+/** Horizontal list of trip members. Its last circle opens the field for adding someone, and closes it again. */
+export default function PeopleStrip({ people, count, units, me, self, balances, code, currency, readOnly }) {
   const [adding, setAdding] = useState(people.length === 0 && !readOnly);
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const strip = useRef(null);
+  const [first] = useState(() => new Set(units.map((p) => p.id))); // whoever comes later pops up
 
-  async function submit(e) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setBusy(true);
-    setError('');
-    try {
-      await addPerson(code, name);
-      flash(`${name.trim()} added`);
-      setName(''); // stay open so several people can be added in a row
-    } catch (er) {
-      setError(er.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  // Whoever was just added is in view, with the circle after them
+  useEffect(() => {
+    if (adding) strip.current.scrollTo({ left: strip.current.scrollWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [adding, units.length]);
 
   return (
     <section className="people-strip card">
       <div className="strip-head">
         <span className="eyebrow">People · {people.length}</span>
       </div>
-      <div className="strip">
+      <div className="strip" ref={strip}>
         {units.map((p) => {
           const raw = balances[p.id] || 0;
           const b = isSettled(raw) ? 0 : raw;
           return (
-            <div key={p.id} className="strip-person" title={`${p.name}: ${formatMoney(b, currency)}`}>
+            <div key={p.id} className={`strip-person ${first.has(p.id) ? '' : 'joined'}`} title={`${p.name}: ${formatMoney(b, currency)}`}>
               <Avatar person={p} size={44} />
               <span className="strip-name">{p.id === me ? self : p.name}</span>
               <span className={`strip-bal ${b > 0 ? 'pos' : b < 0 ? 'neg' : 'muted'}`}>
@@ -47,32 +36,20 @@ export default function PeopleStrip({ people, units, me, self, balances, code, c
             </div>
           );
         })}
-        {!adding && !readOnly && (
-          <button className="strip-person strip-add" onClick={() => setAdding(true)} aria-label="Add person">
-            <span className="add-circle"><Plus size={20} /></span>
-            <span className="strip-name">Add</span>
+        {!readOnly && people.length > 0 && (
+          <button className="strip-person strip-add" onClick={() => setAdding(!adding)} aria-expanded={adding} aria-label={adding ? 'Done adding people' : 'Add person'}>
+            <span className="add-circle"><Plus size={20} /><Check size={20} /></span>
+            <span className="strip-name">{adding ? 'Done' : 'Add'}</span>
           </button>
         )}
       </div>
       <Collapse>
         {adding && (
-          <form className="row strip-form" onSubmit={submit}>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Name"
-              maxLength={40}
-              autoFocus
-              aria-label="New person's name"
-            />
-            <button className="btn primary" disabled={busy || !name.trim()}>Add</button>
-            {people.length > 0 && (
-              <button type="button" className="btn" onClick={() => { setAdding(false); setName(''); setError(''); }}>Done</button>
-            )}
-          </form>
+          <div className="strip-form">
+            <AddName add={(name) => addPerson(code, name)} people={people} count={count} placeholder="Name" autoFocus onEmpty={() => people.length && setAdding(false)} />
+          </div>
         )}
       </Collapse>
-      <Collapse>{error && <p className="error" style={{ padding: '0 16px' }}>{error}</p>}</Collapse>
     </section>
   );
 }

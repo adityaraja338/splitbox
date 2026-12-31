@@ -12,7 +12,7 @@ const CHECKS = [
   ['filter panel', '.filter-panel', '.filter-btn', '.filter-btn', [tab('Expenses')]],
   ['filter: involved/paid', '.filter-panel .collapse .segmented', '.filter-panel .person-chip:has-text("Ravi")', '.filter-panel .person-chip:has-text("Ravi")', ['.filter-btn']],
   ['filter: result line', '.filter-result', '.filter-panel button:has-text("Payments")', '.filter-panel button:has-text("All")', []],
-  ['quick add person', '.strip-form', '.strip-add', '.strip-form button:has-text("Done")', []],
+  ['quick add person', '.strip-form', '.strip-add', '.strip-add', []],
   ['why simplify', '.why-text', '.why-btn', '.why-btn', [tab('Balances')]],
   ['person details', '.person-detail', '.person-row:has-text("Ravi") .person-head', '.person-row:has-text("Ravi") .person-head', []],
   ['pot sum', '.pot-sum', async (p) => p.fill('input[aria-label="Amount each"]', '500'), async (p) => p.fill('input[aria-label="Amount each"]', ''), ['.pot-start']],

@@ -56,7 +56,7 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:s
   ok('a viewer sees the trip', await sees(v, '.expense-row:has-text("Hotel")'));
   const badges = await v.$$eval('.view-badge', (x) => x.filter((e) => e.getClientRects().length).length);
   ok('one "View only" badge', badges === 1, badges);
-  const controls = '.fab, .invite-btn, .strip-add, .row-actions, .card-foot, .add-person-row, .code-box';
+  const controls = '.fab, .invite-btn, .strip-add, .row-actions, .card-foot, .add-name, .code-box';
   for (const t of ['Expenses', 'Balances', 'People']) {
     await tab(v, t);
     await v.waitForTimeout(450);

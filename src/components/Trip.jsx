@@ -524,7 +524,7 @@ export default function Trip({ code, readOnly = false }) {
           {tab === 'expenses' && (
             <div className="exp-layout">
               <div className="exp-side">
-                <PeopleStrip people={people} units={units} me={myUnit} self={self} balances={unitStats.balances} code={code} currency={cur} flash={flash} readOnly={readOnly} />
+                <PeopleStrip people={people} count={allPeople.length} units={units} me={myUnit} self={self} balances={unitStats.balances} code={code} currency={cur} readOnly={readOnly} />
               </div>
               <div className="exp-main">
                 <ExpenseList
@@ -613,6 +613,7 @@ export default function Trip({ code, readOnly = false }) {
 
       {picking && (
         <WhoAreYou
+          count={allPeople.length}
           people={people}
           code={code}
           current={meValid}

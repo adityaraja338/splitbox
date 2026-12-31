@@ -117,6 +117,12 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
     return seen('.tab-mini') && !seen('.tabs') ? true : seen('.tabs') && !seen('.tab-mini') ? false : 'half';
   });
 
+  // Adding someone from the people list
+  await during('add person opens', () => p.click('.strip-add'));
+  await during('a name typed there', () => p.keyboard.type('Omar'));
+  await during('person added', async () => { await p.click('.strip-form .add-go'); await p.waitForSelector('.strip-person:has-text("Omar")'); });
+  await during('add person closes', () => p.click('.strip-add'));
+
   // Bottom bar
   say(await folded() === false, 'the bar starts open');
   say(await during('bar folds', () => scroll(300)) > 0, 'folding is animated');

@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { addPerson, renamePerson, removePerson, restorePerson, setBudget, updateTrip } from '../api.js';
 import { MAX_AMOUNT, budgetStatus, isPersonUsed, formatMoney, parseAmount, toInput } from '../logic.js';
-import { Eye, Pencil, Trash2, UserPlus, Copy, RotateCcw } from 'lucide-react';
+import { Eye, Pencil, Trash2, Copy, RotateCcw } from 'lucide-react';
 import { Avatar, CURRENCIES, askConfirm } from './ui.jsx';
 import { SumKeys } from './AmountInput.jsx';
 import { Collapse } from './motion.jsx';
+import AddName from './AddName.jsx';
 import Categories from './Categories.jsx';
 import Repeating from './Repeating.jsx';
 import SharedBalances from './SharedBalances.jsx';
 
 export default function People({ trip, code, people, units, allPeople, entries, me, stats, flash, onPickMe, categories, onCategory, readOnly, viewLink, repeating, onOpen }) {
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
   const [editMode, setEditMode] = useState(false);
@@ -20,18 +19,6 @@ export default function People({ trip, code, people, units, allPeople, entries, 
   const [budgetText, setBudgetText] = useState(toInput(trip.budget));
   useEffect(() => setBudgetText(toInput(trip.budget)), [trip.budget]); // changed here or on another phone
   const cur = trip.currency ?? '';
-
-  async function add(e) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setError('');
-    try {
-      await addPerson(code, name);
-      setName('');
-    } catch (er) {
-      setError(er.message);
-    }
-  }
 
   async function saveRename(id) {
     if (editName.trim()) {
@@ -166,11 +153,7 @@ export default function People({ trip, code, people, units, allPeople, entries, 
             </div>
           )}
         </Collapse>
-        {!readOnly && <form className="add-person-row" onSubmit={add}>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" maxLength={40} />
-          <button className="btn soft" disabled={!name.trim()}><UserPlus size={16} /> Add</button>
-        </form>}
-        <Collapse>{error && <p className="error">{error}</p>}</Collapse>
+        {!readOnly && <AddName add={(name) => addPerson(code, name)} people={people} count={allPeople.length} placeholder="Add a person" />}
         <Collapse>
           {removed.length > 0 && !readOnly && (
             <div className="removed-people top-gap">

@@ -1,28 +1,13 @@
-import { useState } from 'react';
 import { addPerson } from '../api.js';
-import { UserPlus, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { Modal, Avatar } from './ui.jsx';
-import { Collapse } from './motion.jsx';
+import AddName from './AddName.jsx';
 
-export default function WhoAreYou({ people, code, current, onPick, onClose, flash, readOnly }) {
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  async function addMe(e) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setBusy(true);
-    setError('');
-    try {
-      const id = await addPerson(code, name);
-      flash(`Welcome, ${name.trim()}!`);
-      onPick(id);
-    } catch (err) {
-      setError(err.message);
-      setBusy(false);
-    }
-  }
+export default function WhoAreYou({ people, count, code, current, onPick, onClose, flash, readOnly }) {
+  const addMe = (name) => addPerson(code, name).then((id) => {
+    flash(`Welcome, ${name}!`);
+    onPick(id);
+  });
 
   return (
     <Modal title="Who are you?" onClose={onClose}>
@@ -35,11 +20,7 @@ export default function WhoAreYou({ people, code, current, onPick, onClose, flas
           </button>
         ))}
       </div>
-      {!readOnly && <form onSubmit={addMe} className="add-person-row top-gap">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Not listed? Add your name" maxLength={40} />
-        <button className="btn soft" disabled={busy || !name.trim()}><UserPlus size={16} /> Add me</button>
-      </form>}
-      <Collapse>{error && <p className="error">{error}</p>}</Collapse>
+      {!readOnly && <div className="top-gap"><AddName add={addMe} people={people} count={count} placeholder="Not listed? Add your name" label="Add me" /></div>}
       {current && (
         <button className="link-btn top-gap" onClick={() => onPick(null)}><Eye size={15} /> I'm just looking (don't pick anyone)</button>
       )}
