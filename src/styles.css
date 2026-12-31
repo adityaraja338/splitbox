@@ -886,6 +886,9 @@ html[data-nav='back'] { --slide: -18px; }
   .link-btn { min-height: 36px; }
 }
 
+/* With the trip's bar on top, only a slice of the page's glow showed above it, like a light strip */
+@media (max-width: 839px) { body { background-image: none; } }
+
 /* Installed app: respect the notch/status bar */
 @media (display-mode: standalone) {
   .page.narrow { padding-top: calc(16px + env(safe-area-inset-top)); }
