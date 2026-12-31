@@ -199,7 +199,7 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('import preview opens', () => p.setInputFiles('.import-sheet input[type=file]', { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }));
   await during('import sheet closes', () => p.click('.modal-foot >> text=Cancel'));
   // Home: the bill lifts as names are added
-  await p.fill('.name', 'Smooth');
+  await during('who’s in opens with the name', () => p.fill('.name', 'Smooth'));
   await p.click('.pn');
   await during('a name typed', () => p.keyboard.type('Asha'));
   await during('a line added', async () => { await p.keyboard.press('Enter'); await p.keyboard.type('Ravi'); });

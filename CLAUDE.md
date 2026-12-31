@@ -38,8 +38,8 @@ Deploy there first and let the owner test it on a phone; go live only after an e
   the live one). Never use Firebase preview channels for this: they use the live database and the live rules.
 - `scripts/build-for.mjs` picks the build from the project being deployed to, and `scripts/verify-dist.mjs` refuses a
   build that points at another project, so neither site can end up with the other's data.
-- App Check is off there (`VITE_RECAPTCHA_SITE_KEY=` empty). It has an amber stripe on top, is called "Splitbox Test"
-  (also when installed) and is hidden from search engines (`testSite` in `vite.config.js`).
+- App Check is off there (`VITE_RECAPTCHA_SITE_KEY=` empty). It's called "Splitbox Test"
+  (also when installed; just "Test" on phones; a stripe on top was removed because it got in the way) and is hidden from search engines (`testSite` in `vite.config.js`).
 
 ## Layout
 
@@ -179,10 +179,11 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **Bill:** typing in the last line opens the next one. From `keep()` on, once the names don't fit, the bill lifts to
   the top bar and stays there with the empty line above Start (or above the keyboard); pulling down brings the headline
   back. The first line is always you, so its ✕ only clears the name.
-- **One bill, two halves:** the green one is a new trip, the white one behind its torn edge is for a trip that's already there (a code or link, or
-  Splitwise). Both are in view on a 360×640 phone (`e2e/home.cjs`), so check that before adding a line. Each has a small heading; only "Start the
-  trip" is a filled button, and "Open" becomes one once there's a code. Tried and rejected: everything loose under the bill (cluttered), and the code behind a link (hidden).
-  On a computer the white half is under the headline on the left.
+- **One bill, two halves:** the green one starts a trip, the white one behind its torn edge takes a code or link. Both are written straight on the
+  paper (no boxes) and in view on a 360×640 phone (`e2e/home.cjs`).
+- **One question at a time:** the bill asks only for the trip's name; who's in and the currency open once something is typed (`open`), and stay open. If
+  the keyboard would cover them the bill lifts (`--lift` = the room to do so). Everything else is one line under the headline and two quiet
+  links at the bottom. Before adding anything here: three fuller versions felt cluttered or overwhelming, and hiding the code behind a link was rejected too.
 - **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
   returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
   "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in).
@@ -190,7 +191,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
-- On a first visit on a computer the headline is on the left, and the halves are on top of the bill as everywhere else.
+- On a first visit on a computer, and on a phone held sideways, the headline is on the left and the whole bill with the halves on the right.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at
   the field in use, blink, and rest after 5s without a touch (WCAG 2.2.2). The opening (one bill tears in two) plays once
   per device: the one exception to "nothing animates on first load". Text and buttons never wait for it.

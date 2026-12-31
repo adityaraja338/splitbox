@@ -165,8 +165,6 @@ const CHECKS = [
     await p.setViewportSize({ width: 400, height: 860 });
     await p.goto(`${BASE}/new`);
     await p.waitForSelector('[data-ready]');
-    await p.fill('.name', 'Doubles');
-    await p.fill('.pn', 'Asha');
     const home = async (label, sel, tap, opens) => {
       const h = await watch(sel, tap);
       const top = Math.max(...h);
@@ -175,6 +173,8 @@ const CHECKS = [
       console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}${label}: ${steps} steps, ends at ${h.at(-1)}`);
       if (!good) process.exitCode = 1;
     };
+    await home('who’s in opens with the name', '.people-rows', async () => p.fill('.name', 'Doubles'), true);
+    await p.fill('.pn', 'Asha');
     await home('next name line', '.people-rows > li:nth-child(3)', async () => p.fill('[aria-label="Person 2"]', 'asha'), true);
     await home('same name twice', '.bill-error', '.h-start', true);
     await p.evaluate(() => { document.querySelector('.people-rows > li:nth-child(2)').id = 'gone'; });

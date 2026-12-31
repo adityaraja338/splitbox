@@ -5,7 +5,7 @@ import { navigate } from '../router.js';
 import { Collapse } from './motion.jsx';
 
 /** Open a trip someone shared: its code, or a pasted link. */
-export default function JoinField({ hint = 'Got a code from a friend?' }) {
+export default function JoinField() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ export default function JoinField({ hint = 'Got a code from a friend?' }) {
         <input
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder={hint}
+          placeholder="Got a friend’s code?"
           autoCapitalize="characters"
           autoComplete="off"
           aria-label="Trip code or link"

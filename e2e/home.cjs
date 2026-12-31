@@ -31,8 +31,10 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     const p = await open();
     await p.click('text=Start the trip');
     ok('no name: says so, with the cursor in the field', await p.evaluate(() => document.activeElement.matches('.name[aria-invalid="true"]') && /a name first/.test(document.querySelector('.bill-error')?.textContent)));
+    ok('only the name is asked at first', !(await p.$('.pn')) && !(await p.$('.bill-currency')));
     await p.keyboard.type('Manali');
     await wait(p, 250);
+    ok('with a name: who’s in and the currency', !!(await p.$('.pn')) && !!(await p.$('.bill-currency select')));
     ok('typing a name takes that away', await p.waitForSelector('.bill-error', { state: 'detached' }).then(() => true, () => false) && !(await p.$('.name[aria-invalid="true"]')));
     await p.keyboard.press('Enter');
     await add(p, PEOPLE.slice(0, 2));
@@ -87,6 +89,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('after the first trip, the list starts at its top', (await at(f)) === 0, await at(f));
 
     const q = await open();
+    await q.fill('.name', 'Second');
     await q.click('.pn >> nth=0');
     await add(q, ['Asha', 'Ravi', 'Meera']);
     await q.locator('.pn').nth(2).fill('');

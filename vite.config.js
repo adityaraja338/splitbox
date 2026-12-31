@@ -29,7 +29,7 @@ const words = () => ({
 // The test site: easy to tell from the real one, and not in search engines
 const testSite = () => ({
   name: 'splitbox-test-site',
-  transformIndexHtml: (html) => html.replace('<html', '<html data-staging').replace('<title>', '<title>TEST: ')
+  transformIndexHtml: (html) => html.replace('<title>', '<title>TEST: ')
     .replace('</head>', '<meta name="robots" content="noindex, nofollow" />\n  </head>'),
 });
 
