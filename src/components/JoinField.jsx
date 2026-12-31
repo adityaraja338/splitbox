@@ -37,7 +37,7 @@ export default function JoinField() {
         <input
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="Got a friend’s code?"
+          placeholder="Enter a trip code"
           autoCapitalize="characters"
           autoComplete="off"
           aria-label="Trip code or link"

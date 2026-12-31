@@ -232,6 +232,8 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
       ok(`${w}×${h}: a new trip and the field for a code, both in view`, await v.evaluate(() => ['.h-start', '.join-row'].every((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })));
       await v.context().close();
     }
+    const tiny = await open({ width: 320, height: 568 });
+    ok('320px: what the code field is for fits in it', await tiny.$eval('.join-row input', (i) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(i).font; return c.measureText(i.placeholder).width <= i.clientWidth; }));
     const still = await open({ reducedMotion: 'reduce' });
     await wait(still, 2600);
     ok('reduced motion: nothing moves on its own', await still.evaluate(() => document.getAnimations().length === 0));

@@ -134,11 +134,11 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .home .name:not([aria-invalid='true'])::placeholder, .home .pn::placeholder { color: var(--bill-hint); opacity: 1; }
 /* The white half, behind the torn edge of the green one */
 .bill-form { position: relative; z-index: 1; }
-.have { position: relative; margin-top: -12px; padding: 26px 12px 24px 22px; background: var(--stub-2); color: var(--stub-2-ink); -webkit-mask: var(--torn); mask: var(--torn); }
+.have { position: relative; margin-top: -12px; padding: 28px 22px 26px; background: var(--stub-2); color: var(--stub-2-ink); -webkit-mask: var(--torn); mask: var(--torn); }
 .have::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 17px; background: rgba(0, 30, 24, 0.16); -webkit-mask: var(--torn); mask: var(--torn); }
-/* Written straight on the paper, like the trip's name on the green half */
-.home .have .join-row { padding: 0; min-height: 48px; background: none; }
-.home .have .join-row:focus-within { box-shadow: none; }
+/* A real field with an outline: written straight on the paper, it wasn't clear where to type */
+.home .have .join-row { padding: 4px 4px 4px 14px; min-height: 52px; background: #ffffff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--stub-2-ink) 58%, transparent); }
+.home .have .join-row:focus-within { box-shadow: inset 0 0 0 2px #0b6153; }
 .home .have .join-row input, .home .have .join-row input:focus { color: var(--stub-2-ink); font-weight: 600; caret-color: #0b6153; }
 .home .have .join-row input::placeholder { color: color-mix(in srgb, var(--stub-2-ink) 74%, transparent); }
 .home .have .join-row button { background: #06332c; color: #ffffff; transition: background-color 0.16s, color 0.16s, transform 0.12s; }
@@ -365,7 +365,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .h-left { grid-row: 1 / 3; padding: 30px 0 0; }
   .h-left h1 { margin: 0 0 14px; font-size: clamp(64px, 7.6vw, 92px); line-height: 0.98; }
   .h-left .h-sub { font-size: 20px; }
-  .have { padding: 30px 22px 28px 32px; }
+  .have { padding: 32px 32px 30px; }
   .bill-page .h-cap .halves { --w: 124px; width: 248px; height: 108px; right: 28px; }
   .bill-page.many { min-height: 0; }
   .bill-form { padding: 28px 32px 16px; }

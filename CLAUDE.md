@@ -180,8 +180,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   while names are typed; only when they no longer fit does it scroll, a line at a time, with the empty line above Start (or above the
   keyboard). With a mouse it lifts once the names don't fit (`keep()`). Pulling down brings the headline
   back. The first line is always you, so its ✕ only clears the name.
-- **One bill, two halves:** the green one starts a trip, the white one behind its torn edge takes a code or link. Both are written straight on the
-  paper (no boxes) and in view on a 360×640 phone (`e2e/home.cjs`).
+- **One bill, two halves:** the green one starts a trip, the white one behind its torn edge takes a code or link. The trip's name is written straight on the
+  paper; the code has an outlined field, since without one it wasn't clear where to type. Both are in view on a 360×640 phone (`e2e/home.cjs`).
 - **Two steps, and the button says which:** first only the trip's name ("Add people"), then who's in and the currency ("Start the trip", `open`).
   **Only the button or Enter goes on, never typing**, and nothing moves while someone types: names that opened by themselves were disturbing on phones.
   When the keyboard opens for the name, the page moves once so the button is above it. Everything else is one line under the headline and two quiet
