@@ -322,6 +322,9 @@ h1.trip-name, .side-title.trip-name { width: fit-content; max-width: 100%; }
 input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 
 /* ---------- Sizes ---------- */
+/* The test site's longer name doesn't fit beside How it works */
+.h-brand .test i { font-style: normal; }
+@media (max-width: 480px) { .h-brand:not(.h-back) .test i { display: none; } }
 @media (max-width: 380px) {
   .h-tools { gap: 10px; }
   .h-brand:not(.h-back) { gap: 8px; }

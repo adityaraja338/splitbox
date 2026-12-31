@@ -3,7 +3,7 @@ import { TITLE } from '../about.js';
 
 const TEST = import.meta.env.MODE === 'staging' ? ' Test' : '';
 
-export const Brand = () => <><img src="/icons/logo.webp" alt="" width="36" height="36" /><span>Splitbox{TEST}</span></>;
+export const Brand = () => <><img src="/icons/logo.webp" alt="" width="36" height="36" /><span className={TEST && 'test'}>{TEST ? <><i>Splitbox</i>{TEST}</> : 'Splitbox'}</span></>;
 
 /** The phone's status bar takes the colour of the home page (`--h-bg`) while it's open. */
 export function useStatusBar() {
