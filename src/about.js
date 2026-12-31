@@ -19,6 +19,7 @@ export const QUESTIONS = [
   ['Is it only for trips?', 'No. It works for rent and groceries with flatmates, office lunches, weekends away or a couple’s costs. Rent and other regular bills can repeat by themselves.'],
   ['Who can see our expenses?', 'Anyone with the link or code, and they can change them too, so only share it with your group. There’s also a view-only link for people who should just look.'],
   ['Does it work without internet?', 'Yes, once you’ve opened the trip on your phone. What you add is sent to the others when you’re back online.'],
+  ['What if I get a new phone?', 'Open a trip’s link there and it’s all the same. Or sign in with Google, and your whole list of trips comes along. Signing in is optional.'],
   ['Can I move over from Splitwise?', 'Yes. Export your group there as a spreadsheet and open it here. It becomes a new trip with the same balances.'],
 ];
 

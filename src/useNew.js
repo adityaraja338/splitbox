@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ensureUser, currentUid } from './firebase.js';
-import { getSeen, setSeen } from './storage.js';
+import { getPastUids, getSeen, setSeen } from './storage.js';
 
 const ms = (e) => e.updatedAt?.toMillis?.() || 0;
 const AWAY = 5 * 60 * 1000; // leaving the app this long starts a new visit
 
-/** Pure part, unit-tested: entries another device added or changed after `since`. */
-export function changedSince(entries, uid, since) {
-  return entries.filter((e) => e.updatedUid !== uid && ms(e) > since);
+/** Pure part, unit-tested: entries another device added or changed after `since`. `mine` = the ids this device has had. */
+export function changedSince(entries, mine, since) {
+  return entries.filter((e) => !mine.includes(e.updatedUid) && ms(e) > since);
 }
-export const latestFromOthers = (entries, uid) =>
-  entries.reduce((max, e) => (e.updatedUid !== uid ? Math.max(max, ms(e)) : max), 0);
+export const latestFromOthers = (entries, mine) =>
+  entries.reduce((max, e) => (!mine.includes(e.updatedUid) ? Math.max(max, ms(e)) : max), 0);
 
 /**
  * Which expenses and payments are new since this device last looked. Kept only in localStorage
@@ -24,6 +24,7 @@ export const latestFromOthers = (entries, uid) =>
  */
 export function useNew({ code, entries, loaded, viewing }) {
   const [uid, setUid] = useState(currentUid);
+  const mine = useMemo(() => [uid, ...getPastUids()], [uid]); // signing in or out changes the id
   const [since, setSince] = useState(() => getSeen(code)); // null = first time on this device
   const [seen, setSeenNow] = useState(since);
   const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
@@ -49,24 +50,24 @@ export function useNew({ code, entries, loaded, viewing }) {
 
   useEffect(() => {
     if (!uid || !loaded) return;
-    const latest = latestFromOthers(entries, uid);
+    const latest = latestFromOthers(entries, mine);
     if (since === null) setSince(latest); // first visit: nothing is "new", everything is
     else if (!viewing || !visible) return;
     const next = Math.max(latest, since ?? 0, getSeen(code) ?? 0);
     setSeen(code, next);
     setSeenNow(next);
-  }, [code, uid, loaded, viewing, visible, entries, since]);
+  }, [code, uid, mine, loaded, viewing, visible, entries, since]);
 
   const marks = useMemo(() => {
     if (!uid || since === null) return new Map();
     return new Map(
-      changedSince(entries, uid, since)
+      changedSince(entries, mine, since)
         .filter((e) => opened[e.id] !== ms(e))
         .map((e) => [e.id, (e.createdAt?.toMillis?.() || 0) > since ? 'New' : 'Edited']),
     );
-  }, [entries, uid, since, opened]);
+  }, [entries, uid, mine, since, opened]);
 
-  const unseen = Boolean(uid) && seen !== null && !viewing && changedSince(entries, uid, seen).length > 0;
+  const unseen = Boolean(uid) && seen !== null && !viewing && changedSince(entries, mine, seen).length > 0;
   const open = useCallback((e) => setOpened((o) => ({ ...o, [e.id]: ms(e) })), []);
   return { marks, unseen, open };
 }

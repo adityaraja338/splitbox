@@ -7,6 +7,7 @@ import { setRecent as saveRecent } from '../storage.js';
 import { whoLine } from '../names.js';
 import { Toast } from './ui.jsx';
 import { Halves, useHalves } from './Halves.jsx';
+import { AccountButton } from './Account.jsx';
 import { Brand, calm, useStatusBar } from './HomeParts.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
@@ -25,7 +26,7 @@ export function RemovedToast({ undo, setUndo, setRecent }) {
 }
 
 /** The trips on this device as a pile of torn bills. Scrolling lets the pile grow and the headline shrink into the bar. */
-export default function TripPile({ recent, setRecent, undo, setUndo }) {
+export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }) {
   const root = useRef(null);
   useHalves(root);
   useStatusBar();
@@ -52,6 +53,8 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
       set(h1, `translate(${46 * e}px, ${-58 * e}px) scale(${1 - 0.625 * e})`, 1);
       set(sub, `translateY(${-26 * k}px)`, Math.max(0, 1 - k * 2.6));
       set(brand, '', Math.max(0, 1 - k * 2.2));
+      const account = $('.h-account'); // the pair comes to sit there
+      if (account) { set(account, '', Math.max(0, 1 - k * 2.2)); account.style.visibility = phone && k > 0.46 ? 'hidden' : ''; }
       set(pair, `scale(${1 - 0.46 * e})`, 1);
     };
     // Scrolling down puts the code field away, up brings it back; it's there at both ends of the list
@@ -129,6 +132,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo }) {
         <h1>Your trips</h1>
         <p className="h-sub">Pick one to open it.</p>
         <Halves />
+        <AccountButton onClick={onAccount} />
       </header>
       <div className="h-hero" />
       <div className="h-sheet">

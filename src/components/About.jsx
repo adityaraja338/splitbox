@@ -1,3 +1,4 @@
+import { navigate } from '../router.js';
 import { INTRO, QUESTIONS, STEPS } from '../about.js';
 
 /** How it works and common questions, under the bill on a first visit. `onStart`: back up to the bill. */
@@ -34,6 +35,7 @@ export default function About({ onStart }) {
         {QUESTIONS.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
       </dl>
       <button type="button" className="h-go" onClick={onStart}>Start a trip</button>
+      <a className="h-link privacy-link" href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>What’s saved, and who can see it</a>
     </section>
   );
 }

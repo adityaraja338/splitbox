@@ -316,3 +316,42 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .stub-open:hover + .stub-go { transform: translateX(3px); }
 }
 @media (display-mode: standalone) and (max-width: 839px) { .home { padding-top: 0; } }
+
+/* ---------- Google login ---------- */
+.home .h-account {
+  position: absolute; right: 0; top: calc(10px + env(safe-area-inset-top, 0px)); min-height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 22px; pointer-events: auto;
+  background: color-mix(in srgb, var(--h-ink) 10%, transparent); font-weight: 700; font-size: 15px;
+}
+.home .h-account:active { background: color-mix(in srgb, var(--h-ink) 18%, transparent); }
+.home .h-account:disabled { opacity: 0.8; }
+.home .h-account.in { padding: 2px; background: none; }
+.h-account.swap { animation: pop-in 0.22s var(--ease); }
+.h-account.in b, .account-face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--h-strong); color: var(--h-on-strong); font-size: 17px; font-weight: 750; }
+.home .privacy-link { display: flex; width: fit-content; align-items: center; color: inherit; margin-top: 14px; }
+@media (min-width: 840px) and (min-height: 560px) {
+  .home .h-account { left: 142px; right: auto; top: 24px; }
+  [data-staging] .home .h-account { left: 184px; }
+}
+
+.account-sheet .modal-body { display: grid; gap: 14px; line-height: 1.5; }
+.account-sheet p { margin: 0; }
+.account-sheet .link-btn { justify-self: start; min-height: 44px; }
+.account-note { display: flex; gap: 12px; padding: 14px; border-radius: var(--r-sm); background: var(--inset); }
+.account-note svg { flex: none; margin-top: 2px; }
+.google-btn {
+  min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid #747775; border-radius: 14px; background: #fff; color: #1f1f1f;
+  font: inherit; font-weight: 700; cursor: pointer; transition: transform 0.12s, opacity 0.15s;
+}
+.google-btn:active { transform: scale(0.98); }
+.google-btn:disabled { opacity: 0.6; }
+.account-who { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.account-face { flex: none; width: 46px; height: 46px; font-size: 19px; }
+.account-leave { display: grid; gap: 10px; }
+.account-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.account-sheet .account-delete { color: var(--danger); display: inline-flex; align-items: center; gap: 6px; }
+
+.privacy-page main { padding: 20px 0 calc(56px + env(safe-area-inset-bottom, 0px)); max-width: 680px; }
+.privacy-page h1 { font-size: clamp(38px, 11vw, 60px); line-height: 1; margin-bottom: 14px; }
+.privacy-page h2 { margin: 30px 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+.privacy-page p { line-height: 1.55; margin-bottom: 8px; }
+.privacy-page .h-sub { margin-top: 32px; }

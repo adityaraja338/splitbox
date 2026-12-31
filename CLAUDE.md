@@ -1,7 +1,7 @@
 # Splitbox: notes for Claude Code
 
 Trip expense splitter (a free Kittysplit alternative). Frontend-only React app; data lives in Cloud
-Firestore; hosted on Firebase Hosting. No accounts: the trip code is the key.
+Firestore; hosted on Firebase Hosting. The trip code is the key; signing in with Google is optional and only saves your list of trips.
 
 - Live: https://splitbox.web.app (the old https://splitter-61a04.web.app redirects there, keeping the path)
 - Firebase project: `splitter-61a04` (Spark/free plan, billing disabled, so it cannot generate a bill)
@@ -61,11 +61,12 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
 | `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `Halves.jsx` (the two characters), `JoinField.jsx`, `HomeParts.jsx`; styles in `src/home.css`. |
 | `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
-| `src/router.js` | Tiny history router: `/`, `/new`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
+| `src/router.js` | Tiny history router: `/`, `/new`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
 | `src/components/motion.jsx` | `<Collapse>` and `usePresence()`: smooth opening and closing. **Mandatory** for new UI, see "UI". |
 | `src/useNew.js` | The "new" dots: what other devices added or edited since this one last looked. |
 | `src/storage.js` | localStorage: who you are per trip (`me:CODE`), last seen change (`seen:CODE`), recent trips, install hint dismissed. |
+| `src/account.js` | Optional Google login (see "Google login"): signing in and out, keeping the list in step, deleting the account. `account-merge.js` = the pure merging and `google.js` = the visit to Google and back; both unit-tested. UI: `components/Account.jsx`, and `components/Privacy.jsx` (`/privacy`). |
 | `src/settle.jsx` | `markPaid()` (confirm sheet, then record), `recordPayment()` and `deleteWithUndo()`: both show a toast with **Undo**. |
 | `src/filter.js` | `filterEntries()`: search and filters for the expense list (shown from 6 entries). UI: `components/ExpenseFilter.jsx`. Unit-tested. |
 | `src/category.js` | Spending categories: `categoryFor(title, chosen)` guesses from the title (first match wins) unless someone picked one, `byCategory()` totals. Unit-tested, including that the ids match `firestore.rules`. UI: `components/Categories.jsx` (People tab; a tap filters the expense list) and the picker in `ExpenseForm.jsx`. |
@@ -84,7 +85,7 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `e2e/` | Playwright scripts + runner. `scripts/` holds the deploy guard, screenshot, cover and icon generators. |
 | `scripts/logo/` | The logo: one bill torn into two smiling halves, each with the same gold total, on the green of the balance card (`--hero`). `render.py` draws `logo.png` and `logo-maskable.png` (more room, for Android's round icons) in 3D with Blender; `node scripts/make-icons.cjs` makes `public/icons/` from them. `public/favicon.svg` is a separate flat drawing, because the 3D one is too detailed for a browser tab. The 512px icons aren't precached. |
 | `docs/app/` | The native Android/iPhone app: plan, decisions and pictures of the 15 designed screens. Nothing built yet. |
-| `docs/google-login.md` | Plan for optional Google login (saves your trip list to an account). Nothing built yet. |
+| `docs/google-login.md` | Setting up Google login per site, the checklist before it goes live, and the agreed plan for invite-only trips (not built). |
 | `docs/screenshots/` | App screenshots (demo data, trip code masked) used by the README. |
 | `linkedin/` | Private LinkedIn post draft and cover image. **Git-ignored; never commit it.** |
 
@@ -105,6 +106,9 @@ trips/{CODE}                      CODE = 10 chars from 23456789ABCDEFGHJKLMNPQRS
 
 views/{viewId}                    { data: JSON text, v: format version, updatedAt } read-only copy
 views/{viewId}/keys/{uid}         { code } proof that a device knows the trip code; never readable
+
+users/{uid}/trips/{CODE or viewId}  { name, people: [names], me: personId | '', view, budget, at: ms }
+                                  a signed-in account's own list; only that account can read it
 
 trips/{CODE}/entries/{id}
   expense: { type:'expense', title, amount, paidBy, date:'YYYY-MM-DD',
@@ -290,6 +294,24 @@ Money everyone puts in at the start; shared costs come out of it.
   removes `trip.pot`; a pot that entries still use shows even without it.
 - `addToPot()` writes one payment per person in one batch. The pot paying more than it has is allowed
   (the form warns): it shows as "short", and the group owes it.
+
+## Google login
+
+Optional. It saves the list of trips on the device, and who you are in each, to `users/{uid}/trips`. Trips don't know about it.
+
+- **The device's own list (localStorage) stays the one shown**; the account adds to it. Never wait for the account in the UI.
+- **Merging** (`mergeTrips`) compares with what was in the account last time (`base`): only here = new, unless it was in `base`,
+  then it was taken off on another device. It only removes or saves once the server has answered, never from the cache alone.
+- **Before trips disappear, `stillExists()` checks the account**: if it was deleted on another device, the trips stay here.
+- **Going to Google is a normal page visit** (`google.js`), not Firebase's pop-up or redirect: pop-ups fail in some installed apps, and
+  both need outside scripts and a frame the CSP refuses. Google returns to `/signed-in` with an ID token; `state` and `nonce` make
+  sure this device asked for it. `account.js` is the first import in `main.jsx`, so the token leaves the address bar before anything renders.
+- **The first sign-in links Google to the device's silent account, so the id stays.** On a second device the id changes to the account's:
+  Firestore keeps unsent changes per id, so `sendAll()` waits for them first, or refuses. `getPastUids()` keeps the "new" dots right.
+- Signing out asks whether the trips stay on the device. Deleting the account asks Google again first.
+- Google refuses to sign in inside other apps' browsers (`inOtherApp`): the sheet explains and offers to copy the address.
+- **Every line on `/privacy` must stay true**: update it when something new is saved or another service is used.
+- No client ID (`GOOGLE_CLIENT_ID`) = no login anywhere. `verify-dist` refuses a live build that promises login without one.
 
 ## View-only links
 

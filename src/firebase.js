@@ -32,6 +32,10 @@ export const isConfigured = Boolean(config.projectId);
 // Empty key = App Check off. Once enforcement is on in the Firebase console, untokened requests fail.
 const RECAPTCHA_SITE_KEY = env.VITE_RECAPTCHA_SITE_KEY ?? '6LcjSC0uAAAAAG1h5NpWSu2LTV20BXykI_ZrQ0MU';
 
+// Google login (account.js): the web client Firebase made for this project. Public by design; its secret isn't used.
+// Empty = no login. Only the addresses added to it in the Google Cloud console work: https://<site>/signed-in
+export const GOOGLE_CLIENT_ID = env.VITE_GOOGLE_CLIENT_ID || (useEmulator ? 'emulator' : '');
+
 const app = initializeApp(config);
 
 if (RECAPTCHA_SITE_KEY && !useEmulator) {
@@ -59,8 +63,8 @@ export const db = firestore;
 
 // Silent anonymous sign-in: no login screen, but every device gets a stable uid that the rules
 // require for writes and stamp onto what it writes (createdUid/updatedUid).
-// No popup/redirect resolver, so the auth iframe from firebaseapp.com is never loaded.
-const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+// No popup/redirect resolver, so the auth iframe from firebaseapp.com is never loaded: google.js does it itself.
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 if (useEmulator) {
   connectAuthEmulator(auth, `http://127.0.0.1:${Number(env.VITE_AUTH_EMULATOR_PORT || 9099)}`, { disableWarnings: true });
 }

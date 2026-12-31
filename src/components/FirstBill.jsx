@@ -12,6 +12,7 @@ import { RemovedToast } from './TripPile.jsx';
 import ImportSheet from './ImportSheet.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
+import { AccountButton } from './Account.jsx';
 import About from './About.jsx';
 import { HEADLINE, SUB } from '../about.js';
 
@@ -19,7 +20,7 @@ const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
 const LINE = 46; // height of one name on the bill
 
 /** The bill that starts a trip. As names are added it lifts up to the top bar, and pulling down brings the headline back. */
-export default function FirstBill({ back, setRecent, undo, setUndo }) {
+export default function FirstBill({ back, setRecent, undo, setUndo, onAccount }) {
   const root = useRef(null);
   const [opening] = useState(() => !back && !getMet());
   const halves = useHalves(root, opening);
@@ -64,6 +65,8 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
       h1.style.transform = lifts ? `scale(${1 - 0.25 * e})` : '';
       sub.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
       pair.style.transform = lifts ? `scale(${1 - 0.46 * e})` : '';
+      const account = $('.h-account'); // the pair comes to sit there
+      if (account) { account.style.opacity = lifts ? Math.max(0, 1 - k * 2.2) : ''; account.style.visibility = lifts && k > 0.46 ? 'hidden' : ''; }
       root.current.toggleAttribute('data-past', lifts && window.scrollY > L + 66 && !!$('.name').value.trim());
     };
     go();
@@ -166,6 +169,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
           ? <button className="h-brand h-back" onClick={() => navigate('/')} aria-label="Back to your trips"><ChevronLeft size={24} aria-hidden="true" /><Brand /></button>
           : <div className="h-brand"><Brand /></div>}
         <b className="h-title" aria-hidden="true">{name}</b>
+        <AccountButton onClick={onAccount} />
       </div>
 
       <div className="h-wide">
@@ -248,7 +252,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo }) {
 
           <div className="h-foot">
             <p>
-              Free. No sign-up. Works without signal.{' '}
+              Free. No sign-up needed. Works without signal.{' '}
               {!back && <button type="button" className="h-link how-link" onClick={() => document.getElementById('how').scrollIntoView({ behavior: calm() })}>How it works</button>}
             </p>
             <JoinField />

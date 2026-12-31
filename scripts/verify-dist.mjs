@@ -18,5 +18,6 @@ const page = readFileSync('dist/index.html', 'utf8');
 if (!page.includes('<h2>How it works</h2>') || !page.includes('application/ld+json')) fail('dist/index.html is missing the text for search engines (vite.config.js).');
 if ((wanted === 'splitter-61a04') === page.includes('noindex')) fail('Only the test site may be hidden from search engines (vite.config.js).');
 if (!page.includes('google-site-verification')) fail('dist/index.html is missing the Google Search Console tag (index.html).');
+if (/sign in with Google/.test(page) && !code.includes('.apps.googleusercontent.com')) fail('The page promises signing in with Google, but this build has no Google client (src/firebase.js).');
 for (const f of ['robots.txt', 'sitemap.xml']) readFileSync(join('dist', f));
 console.log(`✔ dist uses the Firebase project ${wanted}`);

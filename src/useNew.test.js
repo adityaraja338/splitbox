@@ -8,11 +8,14 @@ const list = [e('mine', 'me', 900), e('old', 'x', 100), e('fresh', 'x', 300), { 
 
 describe('new since last visit', () => {
   it('only counts later changes by other devices', () => {
-    expect(changedSince(list, 'me', 200).map((x) => x.id)).toEqual(['fresh']);
-    expect(changedSince(list, 'me', 300)).toEqual([]);
+    expect(changedSince(list, ['me'], 200).map((x) => x.id)).toEqual(['fresh']);
+    expect(changedSince(list, ['me'], 300)).toEqual([]);
+  });
+  it('what this device wrote before signing in is still its own', () => {
+    expect(changedSince(list, ['account', 'x'], 200).map((x) => x.id)).toEqual(['mine']);
   });
   it('last seen ignores own changes (their time may be this phone\'s clock)', () => {
-    expect(latestFromOthers(list, 'me')).toBe(300);
-    expect(latestFromOthers([], 'me')).toBe(0);
+    expect(latestFromOthers(list, ['me'])).toBe(300);
+    expect(latestFromOthers([], ['me'])).toBe(0);
   });
 });

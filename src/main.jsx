@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './account.js'; // first: coming back from Google changes the address
 import App from './App.jsx';
 import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './styles.css';

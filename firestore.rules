@@ -11,6 +11,8 @@ rules_version = '2';
 //   createdBy/updatedBy/deletedBy are the person ids the device *claims* to be ("I'm Bob").
 // - A trip's people list is append-only: nobody can be dropped from it. Renames and removals live
 //   in personMeta ({ id: { name?, removed? } }), so they're always reversible.
+// - Signing in with Google is optional and changes nothing about trips: users/{uid}/trips only holds
+//   the account's own list of them.
 // - View-only links use a separate random id: views/{viewId} holds a read-only copy of the trip
 //   without its code. Only devices that know the code can update that copy.
 service cloud.firestore {
@@ -173,6 +175,23 @@ service cloud.firestore {
           allow update, delete: if false;
         }
       }
+    }
+
+    // Google login: the list of trips saved to an account. The ids are trip codes, so nobody else may ever see them.
+    match /users/{uid}/trips/{code} {
+      function own() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function validSaved(d) {
+        return code.matches('^[2-9A-Z]{6,16}$')
+          && d.keys().hasOnly(['name', 'people', 'me', 'view', 'budget', 'at'])
+          && d.name is string && d.name.size() <= 80
+          && d.people is list && d.people.size() <= 100
+          && d.me is string && d.me.size() <= 40
+          && d.view is bool && d.budget is bool && d.at is int;
+      }
+      allow read, delete: if own();
+      allow create, update: if own() && validSaved(request.resource.data);
     }
 
     // The trip with this code has this view-only link. *After = also counts writes in the same batch.
