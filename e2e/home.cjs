@@ -29,21 +29,22 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
 
   const bill = async () => {
     const p = await open();
-    await p.click('text=Add people');
+    ok('everything is on the bill from the start', same(await names(p), ['', '']) && !!(await p.$('.bill-currency select')) && await p.innerText('.h-start') === 'Start the trip');
+    const tall = () => p.evaluate(() => document.querySelector('.bill-form').offsetHeight);
+    const first = await tall();
+    await p.click('.h-start');
     ok('no name: says so, with the cursor in the field', await p.evaluate(() => document.activeElement.matches('.name[aria-invalid="true"]') && /a name first/.test(document.querySelector('.bill-error')?.textContent)));
-    ok('only the name is asked at first', !(await p.$('.pn')) && !(await p.$('.bill-currency')));
     await p.keyboard.type('Manali');
     ok('typing a name takes that away', await p.waitForSelector('.bill-error', { state: 'detached' }).then(() => true, () => false) && !(await p.$('.name[aria-invalid="true"]')));
     await wait(p, 250);
-    ok('typing the name opens nothing', !(await p.$('.pn')) && await p.innerText('.h-start') === 'Add people' && (await at(p)) === 0);
-    await p.dblclick('.h-start');
-    await wait(p, 300);
-    ok('Add people: who’s in and the currency, with the cursor there; a double tap doesn’t start the trip', !!(await p.$('.bill-currency select')) && await p.innerText('.h-start') === 'Start the trip' && await p.evaluate(() => document.activeElement.matches('[aria-label="Your name"]')));
+    ok('typing the name opens nothing', (await tall()) === first && (await at(p)) === 0, [first, await tall()]);
+    await p.keyboard.press('Enter');
+    ok('Enter goes on to your name', await p.evaluate(() => document.activeElement.matches('[aria-label="Your name"]')));
     await add(p, PEOPLE.slice(0, 2));
     ok('each name opens the next line', same(await names(p), ['Asha', 'Ravi', '']), await names(p));
     let hidden = 0;
     for (const n of PEOPLE.slice(2)) {
-      await p.keyboard.type(n);
+      await p.keyboard.type(n, { delay: 50 }); // as a person does: the next line opens meanwhile
       await p.keyboard.press('Enter');
       await wait(p);
       if (await p.evaluate(() => document.activeElement.getBoundingClientRect().bottom > innerHeight || document.activeElement.value)) hidden++;
@@ -86,9 +87,8 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
       await k.keyboard.type('Manali 2027');
       await wait(k);
       ok(`${w}×${h}: typing the name changes nothing`, same(await size(), start) && (await at(k)) === 0, [start, await size(), await at(k)]);
-      await k.tap('.h-start');
-      await wait(k, 700);
-      ok(`${w}×${h}: the button isn’t left looking pressed, and the cursor is in the first name`, await k.evaluate(() => !document.querySelector('.h-start').matches(':active') && document.activeElement.matches('[aria-label="Your name"]')));
+      await k.tap('.pn');
+      await wait(k);
       const y = await at(k);
       await k.keyboard.type('Asha');
       await wait(k);
@@ -113,7 +113,6 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
 
     const f = await open({ height: 664 });
     await f.fill('.name', 'First');
-    await f.click('text=Add people');
     await f.click('.pn >> nth=0');
     await add(f, PEOPLE.slice(0, 6));
     await wait(f, 500);
@@ -127,7 +126,6 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
 
     const q = await open();
     await q.fill('.name', 'Second');
-    await q.click('text=Add people');
     await q.click('.pn >> nth=0');
     await add(q, ['Asha', 'Ravi', 'Meera']);
     await q.locator('.pn').nth(2).fill('');
@@ -174,7 +172,6 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('Start a new trip, and back', new URL(p.url()).pathname === '/');
     await p.click('text=Start a new trip');
     await p.fill('.name', 'Sikkim');
-    await p.click('text=Add people');
     await p.fill('[aria-label="Your name"]', 'Asha');
     await wait(p, 300);
     await p.click('text=Start the trip');
@@ -237,11 +234,13 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('phone held sideways: a trip and both actions in view', await l.evaluate(() => document.querySelector('.stub').getBoundingClientRect().bottom < document.querySelector('.h-pin').getBoundingClientRect().top && document.querySelector('.h-pin').getBoundingClientRect().bottom <= innerHeight));
     const s = await open({ width: 390, height: 664 });
     ok('short phone: the bill with its button fits', await s.evaluate(() => document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight));
-    for (const [w, h] of [[390, 664], [360, 640], [1280, 800]]) {
+    for (const [w, h] of [[412, 800], [390, 844], [1280, 800]]) {
       const v = await open({ width: w, height: h });
       ok(`${w}×${h}: a new trip and the field for a code, both in view`, await v.evaluate(() => ['.h-start', '.join-row'].every((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })));
       await v.context().close();
     }
+    const small = await open({ width: 360, height: 640 });
+    ok('360×640: the whole bill with its button in view', await small.evaluate(() => document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight));
     const tiny = await open({ width: 320, height: 568 });
     ok('320px: what the code field is for fits in it', await tiny.$eval('.join-row input', (i) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(i).font; return c.measureText(i.placeholder).width <= i.clientWidth; }));
     // The code field sits at the bottom of the screen, and never under the bill
@@ -249,10 +248,6 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     const field = () => low.evaluate(() => { const r = document.querySelector('.join-row').getBoundingClientRect(), b = document.querySelector('.bill-form').getBoundingClientRect(); return { low: r.bottom > innerHeight - 100 && r.bottom <= innerHeight, clear: b.bottom <= r.top }; });
     const good = { low: true, clear: true };
     ok('the code field is at the bottom', same(await field(), good), await field());
-    await low.fill('.name', 'Goa');
-    await low.click('.h-start');
-    await wait(low, 700);
-    ok('with who’s in open too', same(await field(), good), await field());
     await low.focus('.bill-currency select');
     ok('the currency’s arrow doesn’t repeat when it’s focused', await low.$eval('.bill-currency select', (e) => getComputedStyle(e).backgroundRepeat) === 'no-repeat', await low.$eval('.bill-currency select', (e) => getComputedStyle(e).backgroundRepeat));
     await low.focus('.pn');

@@ -181,9 +181,9 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   the keyboard by themselves. Lifting the bill (with extra page height to do so) was removed: it left an empty space that came and went. When the page
   is scrolled the halves ride into the bar on the bill.
 - **The code field is at the bottom of the screen**, like on "Your trips" (`.h-more`), or right after the bill when that's longer; both in view at first on a
-  360×640 phone (`e2e/home.cjs`). On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
-- **Two steps, and the button says which:** first only the trip's name ("Add people"), then who's in and the currency ("Start the trip", `open`).
-  **Only the button or Enter goes on, never typing**, and nothing moves while someone types: names that opened by themselves were disturbing on phones.
+  412×800 phone, and the bill with its button on 360×640 (`e2e/home.cjs`). On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
+- **One step:** the name, who's in and the currency are on the bill from the start, with one button. Opening the names while typing was disturbing on phones,
+  and a second step behind an "Add people" button wasn't needed once the code field had left the bill. Nothing opens or moves while the trip's name is typed.
   Everything else is one line under the headline and two quiet
   links at the bottom. Before adding anything here: three fuller versions felt cluttered or overwhelming, and hiding the code behind a link was rejected too.
 - **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and

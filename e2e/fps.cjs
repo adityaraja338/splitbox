@@ -201,7 +201,6 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('import sheet closes', () => p.click('.modal-foot >> text=Cancel'));
   // Home: the bill grows as names are added
   await p.fill('.name', 'Smooth');
-  await during('Add people', () => p.click('.h-start'));
   await p.click('.pn');
   await during('a name typed', () => p.keyboard.type('Asha'));
   await during('a line added', async () => { await p.keyboard.press('Enter'); await p.keyboard.type('Ravi'); });

@@ -175,7 +175,6 @@ const CHECKS = [
       if (!good) process.exitCode = 1;
     };
     await p.fill('.name', 'Doubles');
-    await home('Add people', '.people-rows', '.h-start', true);
     await p.fill('.pn', 'Asha');
     await home('next name line', '.people-rows > li:nth-child(3)', async () => p.fill('[aria-label="Person 2"]', 'asha'), true);
     await home('same name twice', '.bill-error', '.h-start', true);

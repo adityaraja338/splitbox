@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import { createTrip, prepareTrip } from '../api.js';
 import { forgetScroll, navigate } from '../router.js';
@@ -8,7 +7,7 @@ import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
 import { CURRENCIES, colorAt } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import { Halves, useHalves } from './Halves.jsx';
-import { Brand, calm, useStatusBar } from './HomeParts.jsx';
+import { Brand, useStatusBar } from './HomeParts.jsx';
 import { RemovedToast } from './TripPile.jsx';
 import ImportSheet from './ImportSheet.jsx';
 import JoinField from './JoinField.jsx';
@@ -22,7 +21,7 @@ const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
 let draft = null;
 const WIDE = '(min-width: 840px) and (min-height: 560px), (min-width: 600px) and (max-height: 559px)'; // headline beside the bill; otherwise it's above it, and scrolls into the bar
 
-/** The bill that starts a trip: first its name, then who's in. An ordinary page: it's only as tall as what's on it. */
+/** The bill that starts a trip: its name, who's in and the currency, all there from the start. An ordinary page: it's only as tall as what's on it. */
 export default function FirstBill({ back, setRecent, undo, setUndo, onAccount }) {
   const root = useRef(null);
   const [opening] = useState(() => !back && !getMet());
@@ -36,10 +35,8 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
   const [name, setName] = useState(draft?.name ?? '');
   const [currency, setCurrency] = useState(draft?.currency ?? '₹');
   const [rows, setRows] = useState(() => draft?.rows ?? startRows());
-  // Two steps: the trip's name, then who's in and the currency. Only the button (or Enter) goes on, never typing
-  const [open, setOpen] = useState(() => !!draft?.open);
   const typed = useRef(null);
-  typed.current = { name, currency, open, rows: rows.filter((r) => !r.gone).map((r) => ({ ...r, added: false })) };
+  typed.current = { name, currency, rows: rows.filter((r) => !r.gone).map((r) => ({ ...r, added: false })) };
   useEffect(() => {
     draft = null;
     return () => { if ([HOW_PATH, '/privacy'].includes(location.pathname)) draft = typed.current; };
@@ -88,15 +85,6 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     return () => { window.removeEventListener('scroll', go); window.removeEventListener('resize', go); };
   }, []);
 
-  // On to who's in. The page gets no room for the keyboard: phones keep the field that's typed in above it by themselves
-  function next() {
-    flushSync(() => setOpen(true));
-    const list = inputs();
-    const el = list.find((x) => !x.value) || list.at(-1);
-    el.focus({ preventScroll: true });
-    setTimeout(() => { if (document.activeElement === el) el.scrollIntoView({ block: 'nearest', behavior: calm() }); }, 260); // once it has opened
-  }
-
   const type = (id, value) => {
     setError('');
     setRows((now) => tidyRows(now.map((r) => (r.id === id ? { ...r, name: value } : r)), id));
@@ -121,7 +109,6 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
   function enter(e) {
     if (e.key !== 'Enter') return;
     e.preventDefault(); // goes to the next line instead of starting the trip
-    if (!open) return $('.bill-form').requestSubmit();
     const all = [$('.name'), ...inputs()];
     const after = all[all.indexOf(e.target) + 1];
     if (!after) return $('.h-start').focus();
@@ -137,9 +124,8 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
       setMissing(true);
       setError('Give the trip a name first.');
       title.focus();
-      return;
+      return undefined;
     }
-    if (!open) return next();
     const people = namesOf(rows);
     const same = twice(people);
     if (same) return setError(`Two people are called ${same}. Add an initial to tell them apart.`);
@@ -195,67 +181,54 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
               maxLength={80}
             />
             <hr className="cut" />
-            <Collapse>
-              {open && (
-                  <ul className="people-rows" aria-label="Who’s in?">
-                    {rows.map((r) => {
-                      const i = live.indexOf(r);
-                      const typed = r.name.trim();
-                      return (
-                        <li key={r.id} data-id={r.id} className={`collapse ${r.added ? 'animate' : ''} ${r.gone ? 'closing' : ''} ${typed ? 'has' : ''}`} inert={r.gone}>
-                          <div className="collapse-in bill-row">
-                            <span className="dot" aria-hidden="true"><b style={{ backgroundColor: colorAt(Math.max(i, 0)) }}>{[...typed][0]?.toUpperCase()}</b></span>
-                            <input
-                              className="pn"
-                              value={r.name}
-                              onChange={(e) => type(r.id, e.target.value)}
-                              onKeyDown={enter}
-                              onBlur={leave}
-                              placeholder={HINTS[Math.min(Math.max(i, 0), 2)]}
-                              aria-label={i > 0 ? `Person ${i + 1}` : 'Your name'}
-                              autoComplete="off"
-                              enterKeyHint="next"
-                              maxLength={40}
-                            />
-                            <span className="pn-end">
-                              <button
-                                type="button"
-                                className="pn-x"
-                                tabIndex={typed ? 0 : -1}
-                                aria-label={`${i > 0 ? 'Remove' : 'Clear'} ${typed}`}
-                                // Don't take the focus from the field being typed in: the keyboard would close
-                                onMouseDown={(e) => document.activeElement?.matches('.pn') && e.preventDefault()}
-                                onClick={(e) => remove(e, r, i)}
-                              >
-                                <X size={20} />
-                              </button>
-                            </span>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-              )}
-            </Collapse>
+            <ul className="people-rows" aria-label="Who’s in?">
+              {rows.map((r) => {
+                const i = live.indexOf(r);
+                const typed = r.name.trim();
+                return (
+                  <li key={r.id} data-id={r.id} className={`collapse ${r.added ? 'animate' : ''} ${r.gone ? 'closing' : ''} ${typed ? 'has' : ''}`} inert={r.gone}>
+                    <div className="collapse-in bill-row">
+                      <span className="dot" aria-hidden="true"><b style={{ backgroundColor: colorAt(Math.max(i, 0)) }}>{[...typed][0]?.toUpperCase()}</b></span>
+                      <input
+                        className="pn"
+                        value={r.name}
+                        onChange={(e) => type(r.id, e.target.value)}
+                        onKeyDown={enter}
+                        onBlur={leave}
+                        placeholder={HINTS[Math.min(Math.max(i, 0), 2)]}
+                        aria-label={i > 0 ? `Person ${i + 1}` : 'Your name'}
+                        autoComplete="off"
+                        enterKeyHint="next"
+                        maxLength={40}
+                      />
+                      <span className="pn-end">
+                        <button
+                          type="button"
+                          className="pn-x"
+                          tabIndex={typed ? 0 : -1}
+                          aria-label={`${i > 0 ? 'Remove' : 'Clear'} ${typed}`}
+                          // Don't take the focus from the field being typed in: the keyboard would close
+                          onMouseDown={(e) => document.activeElement?.matches('.pn') && e.preventDefault()}
+                          onClick={(e) => remove(e, r, i)}
+                        >
+                          <X size={20} />
+                        </button>
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
             <div className="h-end">
-              <Collapse>
-                {open && (
-                  <>
-                    <hr className="cut" />
-                    <label className="bill-currency">
-                      <span>Currency</span>
-                      <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
-                      {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
-                    </select>
-                    </label>
-                  </>
-                )}
-              </Collapse>
+              <hr className="cut" />
+              <label className="bill-currency">
+                <span>Currency</span>
+                <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                  {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
+                </select>
+              </label>
               <Collapse>{error && <p className="bill-error" role="alert">{error}</p>}</Collapse>
-              {/* A quick double tap on "Add people" must not start the trip too. No preventDefault on mousedown: on phones it leaves the button looking pressed */}
-              <button className="h-go h-start" disabled={busy} onClick={(e) => { if (open && e.detail > 1) { e.preventDefault(); next(); } }}>
-                <span key={open} className={open ? 'h-next' : undefined}>{busy ? 'Starting…' : open ? 'Start the trip' : 'Add people'}</span>
-              </button>
+              <button className="h-go h-start" disabled={busy}>{busy ? 'Starting…' : 'Start the trip'}</button>
             </div>
           </form>
 

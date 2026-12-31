@@ -69,7 +69,7 @@ const only = process.argv[2]; // optional: screenshot only this width
     await p.waitForSelector('text=Start a new trip');
     await shot('home');
     await p.click('text=Start a new trip');
-    await p.waitForSelector('text=Add people');
+    await p.waitForSelector('text=Start the trip');
     await shot('new-trip');
     await p.goto(url);
     await p.waitForSelector('.expense-list');

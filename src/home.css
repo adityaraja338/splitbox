@@ -120,7 +120,8 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 :is(.bill-page, .how-page) .h-brand span { transition: opacity 0.16s; }
 [data-past] .h-title { opacity: 1; transform: none; }
 [data-past] .h-brand span { opacity: 0; }
-.h-left { padding: clamp(22px, (100svh - 640px) * 0.32, 76px) 0 calc(106px + clamp(0px, (100svh - 700px) * 0.12, 20px)); }
+/* On a tall phone the code field is in view too (412×800), and what's left over goes above the headline */
+.h-left { padding: clamp(14px, (100svh - 780px) * 0.6, 76px) 0 calc(100px + clamp(0px, (100svh - 800px) * 0.2, 20px)); }
 .h-left h1 { margin: 0 0 10px; font-size: clamp(38px, 12vw, 48px); line-height: 1; text-wrap: balance; transform-origin: 0 100%; }
 .h-left .h-sub { font-size: 17px; text-wrap: balance; }
 .bill-page .h-cap .halves { --w: 104px; width: 208px; height: 92px; right: 14px; }
@@ -159,7 +160,6 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-end { background: var(--bill); padding-bottom: 18px; }
 .bill-currency { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; margin-bottom: -8px; font-size: 16px; font-weight: 600; color: var(--bill-hint); }
 .h-start { margin-top: 18px; }
-.h-next { animation: fade-in 0.2s ease-out; }
 .home .bill-currency select { width: auto; field-sizing: content; max-width: 130px; min-height: 44px; border: 0; background-color: transparent; box-shadow: none; padding: 0 24px 0 8px; background-position: right 2px center; color: var(--bill-ink); font-weight: 650; font-size: 16px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c1e2da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .home .bill-currency select:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--bill-ink) 45%, transparent); outline-offset: 0; }
 .bill-currency option { color: var(--text); background: var(--card); }
