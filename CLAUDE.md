@@ -11,6 +11,7 @@ Firestore; hosted on Firebase Hosting. No accounts: the trip code is the key.
   pay/request feature was built (Dec 2026) and deliberately removed: payment links need each
   receiver's handle (UPI ID, PayPal, …) and differ by country. People settle up in their own apps
   and tap "I paid" / "Mark paid".
+- **Free, without ads or a paid version.** Tips may come later, only as a link to an outside page (Razorpay or Buy Me a Coffee).
 
 ## Commands
 
@@ -82,6 +83,8 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `firestore.rules` | Security rules with strict schema checks. |
 | `e2e/` | Playwright scripts + runner. `scripts/` holds the deploy guard, screenshot, cover and icon generators. |
 | `scripts/logo/` | The logo: one bill torn into two smiling halves, each with the same gold total, on the green of the balance card (`--hero`). `render.py` draws `logo.png` and `logo-maskable.png` (more room, for Android's round icons) in 3D with Blender; `node scripts/make-icons.cjs` makes `public/icons/` from them. `public/favicon.svg` is a separate flat drawing, because the 3D one is too detailed for a browser tab. The 512px icons aren't precached. |
+| `docs/app/` | The native Android/iPhone app: plan, decisions and pictures of the 15 designed screens. Nothing built yet. |
+| `docs/google-login.md` | Plan for optional Google login (saves your trip list to an account). Nothing built yet. |
 | `docs/screenshots/` | App screenshots (demo data, trip code masked) used by the README. |
 | `linkedin/` | Private LinkedIn post draft and cover image. **Git-ignored; never commit it.** |
 
