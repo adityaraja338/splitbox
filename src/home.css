@@ -221,6 +221,12 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .stub-go { opacity: 0.75; pointer-events: none; }
 .home .stub-x { width: 44px; height: 44px; margin-top: -22px; right: 4px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; visibility: hidden; opacity: 0; transform: scale(0.6); }
 .pile > li:first-child .stub-go, .pile > li:first-child .stub-x { top: calc(50% - 10px); }
+/* On a computer: the trip that's shown beside the list */
+.stub-mark { position: absolute; right: 6px; top: calc(50% + 3px); width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: var(--si); opacity: 0; transform: scale(0.6); transition: opacity 0.16s, transform 0.18s var(--ease); pointer-events: none; }
+.pile > li:first-child .stub-mark { top: calc(50% - 10px); }
+.picked .stub-mark { opacity: 0.16; transform: none; }
+.picked .stub-go { opacity: 1; }
+.editing .stub-mark { opacity: 0; }
 .editing .stub-go { opacity: 0; transform: scale(0.6); }
 .home .editing .stub-x { visibility: visible; opacity: 1; transform: none; }
 .pile-end { padding: 42px 0 6px; }
@@ -276,7 +282,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .many .h-end { position: static; }
 }
 
-/* Computer: headline and halves on the left stay put, the bill or the pile on the right */
+/* Computer: headline and halves on the left stay put, the bill on the right */
 @media (min-width: 840px) and (min-height: 560px) {
   .home { --pad: 64px; --bar-h: 64px; max-width: 1200px; }
   .home h1 { font-size: clamp(64px, 7.6vw, 92px); }
@@ -296,24 +302,67 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .h-left { position: sticky; top: 86px; align-self: start; height: calc(100svh - 86px); min-height: 560px; padding: 0; }
   .h-left h1 { margin: 40px 0 12px; }
   .halves { --w: 172px; }
-  .h-left .halves, .pile-page .h-bar .halves { display: block; position: absolute; left: 0; bottom: -90px; width: 380px; height: 270px; }
+  .h-left .halves { display: block; position: absolute; left: 0; bottom: -90px; width: 380px; height: 270px; }
   .half.white { right: auto; left: 0; }
   .half.mint { right: auto; left: 180px; }
   .h-right { padding-top: 0; }
   .many .h-right { min-height: 0; }
   .bill-form { padding: 28px 32px 16px; }
-  .pile-page { height: 100svh; }
+  /* The list on the left, the trip that's pointed at on the right, with the halves looking over it */
+  .pile-page { --low: clamp(0px, (100svh - 860px) * 0.35, 150px); --top: calc(212px + var(--low)); --gap: clamp(32px, 5vw, 64px); height: 100svh; }
   .pile-page .h-bar { position: absolute; inset: 0 var(--pad); height: auto; }
-  .pile-page .h-bar h1 { top: 128px; font-size: 88px; }
-  .pile-page .h-bar .h-sub { top: 238px; }
+  .pile-page .h-bar h1 { top: calc(88px + var(--low)); font-size: 68px; }
+  .pile-page .h-bar .h-sub { top: calc(162px + var(--low)); }
+  .pile-page .h-bar .halves { --w: 128px; display: block; position: absolute; right: 40px; top: calc(var(--top) - 112px); width: 252px; height: 200px; }
+  .pile-page .half.white { left: 0; }
+  .pile-page .half.mint { left: 126px; }
   .h-hero { display: none; }
-  .h-sheet { position: absolute; right: var(--pad); top: 40px; bottom: 0; width: min(452px, 46%); min-height: 0; z-index: 5; }
-  .pile { overflow-y: auto; min-height: 0; border-radius: 18px 18px 0 0; scrollbar-width: none; }
+  .h-sheet { position: absolute; left: var(--pad); top: var(--top); bottom: 0; width: calc((100% - 2 * var(--pad) - var(--gap)) * 0.44); min-height: 0; z-index: 5; }
+  .pile { flex: 0 1 auto; overflow-y: auto; min-height: 0; border-radius: 18px 18px 0 0; scrollbar-width: none; }
   .h-pin { margin: 0; padding: 8px 0 28px; }
+  .glance { position: absolute; z-index: 5; right: var(--pad); top: var(--top); width: calc((100% - 2 * var(--pad) - var(--gap)) * 0.56); height: min(620px, calc(100svh - var(--top) - 28px)); }
 }
+
+/* ---------- The trip at a glance (computers) ---------- */
+.glance { color: var(--stub-2-ink); --bill-rule: rgba(6, 51, 44, 0.24); background: var(--stub-2); border-radius: 18px 18px 0 0; -webkit-mask: var(--torn); mask: var(--torn); }
+.glance-in { height: 100%; display: flex; flex-direction: column; padding: 24px 28px 30px; animation: fade-in 0.18s ease-out; }
+.glance-in.leaving { opacity: 0; transition: opacity 0.11s ease-in; }
+.glance h2 { margin: 0; font-size: 34px; line-height: 1.1; letter-spacing: -0.04em; font-weight: 800; }
+.home .glance h2 button { border: 0; background: none; padding: 0 0 0.08em; font: inherit; letter-spacing: inherit; text-align: left; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+.home .glance h2 button::after { content: ''; position: absolute; inset: 0; border-radius: 18px; } /* the whole bill opens the trip */
+.home .glance h2 button:focus-visible { outline: 0; }
+.home .glance h2 button:focus-visible::after { outline: 3px solid var(--stub-2-ink); outline-offset: -8px; }
+.home .glance-who { font-size: 15px; font-weight: 600; }
+.glance-mine { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 4px 16px; margin-top: 18px; padding: 16px 20px; border-radius: 14px; background: #0b6153; color: #fff; font-variant-numeric: tabular-nums; }
+.glance-mine span { font-size: 15px; font-weight: 600; color: #cdebe4; }
+.glance-mine b { display: block; font-size: 38px; line-height: 1.1; letter-spacing: -0.04em; font-weight: 800; }
+.glance-mine small { text-align: right; margin-left: auto; font-size: 14px; line-height: 1.45; color: #cdebe4; padding-bottom: 3px; white-space: nowrap; }
+.glance-with { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.home .glance-with { padding: 12px 0 14px; }
+.glance-with li { display: flex; justify-content: space-between; gap: 16px; line-height: 28px; }
+.glance-with span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glance-with .glance-more { font-size: 14px; font-weight: 500; opacity: 0.75; }
+.glance-mine + .cut { margin-top: 18px; }
+/* Only whole rows: one that doesn't fit wraps into a second column, out of sight */
+.home .glance-latest { flex: 1; min-height: 0; margin: 8px 0; display: flex; flex-flow: column wrap; overflow: hidden; }
+.glance-latest li { width: 100%; height: 56px; display: flex; align-items: center; gap: 14px; }
+.glance-latest .tile { flex: none; width: 38px; height: 38px; }
+.glance-latest b { font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) { .glance .tile { background: rgba(6, 51, 44, 0.1); color: var(--stub-2-ink); } } /* the paper stays light */
+@media (max-height: 700px) { .glance-with { display: none; } .glance-mine + .glance-with + .cut { margin-top: 14px; } }
+.glance-what { flex: 1; min-width: 0; font-weight: 650; }
+.glance-what > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+.glance-what small { font-size: 14px; font-weight: 500; opacity: 0.75; }
+.home .glance-none { flex: 1; min-height: 0; overflow: hidden; margin-top: 18px; line-height: 1.5; animation: fade-in 0.2s ease-out; }
+.glance-none i { display: flex; align-items: center; height: 58px; border-top: 2px dashed var(--bill-rule); font-style: normal; font-weight: 700; justify-content: space-between; color: rgba(6, 51, 44, 0.62); }
+.glance-none i::before { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 2px dashed var(--bill-rule); }
+.glance-none span { display: block; border-top: 2px dashed var(--bill-rule); padding-top: 16px; }
+.glance-go { display: flex; align-items: center; gap: 8px; font-weight: 750; }
+.glance-go svg { transition: transform 0.18s var(--ease); }
 @media (hover: hover) {
   .home .pn-x:hover { color: var(--bill-ink); }
-  .stub-open:hover + .stub-go { transform: translateX(3px); }
+  .stub-open:hover + .stub-go, .glance:hover .glance-go svg { transform: translateX(3px); }
+  .stub.picked .stub-open:hover + .stub-go { transform: none; }
 }
 @media (display-mode: standalone) and (max-width: 839px) { .home { padding-top: 0; } }
 

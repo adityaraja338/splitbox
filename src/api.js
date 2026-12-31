@@ -72,9 +72,11 @@ let reading = null; // { code, at, found }
  * Nothing if it isn't here, or not within `ms`. `fresh`: just made on this phone.
  * Called as soon as a finger lands on a trip, and again for the tap itself, which then shares that read.
  */
-export function prepareTrip(code, { view = false, fresh = false, ms = 250 } = {}) {
-  const keep = (found) => { prepared = found; };
-  if (reading?.code === code && !fresh && Date.now() - reading.at < 1000) return reading.found.then(keep);
+export const prepareTrip = (code, options) => tripOnDevice(code, options).then((found) => { prepared = found; });
+
+/** The reading itself: { code, trip, entries }, or null. */
+export function tripOnDevice(code, { view = false, fresh = false, ms = 250 } = {}) {
+  if (reading?.code === code && !fresh && Date.now() - reading.at < 1000) return reading.found;
   const read = async () => {
     if (view) {
       const snap = await getDocFromCache(viewRef(code));
@@ -91,7 +93,7 @@ export function prepareTrip(code, { view = false, fresh = false, ms = 250 } = {}
   };
   const found = Promise.race([read().catch(() => null), new Promise((r) => { setTimeout(r, ms, null); })]);
   reading = { code, at: Date.now(), found };
-  return found.then(keep);
+  return found;
 }
 
 export async function updateTrip(code, fields) {

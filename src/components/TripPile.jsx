@@ -5,12 +5,14 @@ import { prepareTrip } from '../api.js';
 import { cameFrom, navigate } from '../router.js';
 import { setRecent as saveRecent } from '../storage.js';
 import { whoLine } from '../names.js';
+import { useMedia } from '../useMedia.js';
 import { Toast } from './ui.jsx';
 import { Halves, useHalves } from './Halves.jsx';
 import { AccountButton } from './Account.jsx';
 import { Brand, calm, useStatusBar } from './HomeParts.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
+import TripGlance from './TripGlance.jsx';
 
 let listAt = 0; // on a computer the list scrolls on its own: where it was, for coming back
 
@@ -34,6 +36,13 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
   const [leaving, setLeaving] = useState(null);
   const [opened, setOpened] = useState(cameFrom); // this bill turns into the trip's balance card, and back
   const opening = useRef(false);
+  // On a computer: the trip shown beside the list. The mouse has to rest on another one for a moment, so moving across the list doesn't flicker
+  const wide = useMedia('(min-width: 840px) and (min-height: 560px)');
+  const [pointed, setPointed] = useState(cameFrom);
+  const picked = recent.find((t) => t.code === pointed) || recent[0];
+  const resting = useRef();
+  const point = (t, ms) => { clearTimeout(resting.current); if (wide) resting.current = setTimeout(() => setPointed(t.code), ms); };
+  useEffect(() => () => clearTimeout(resting.current), []);
 
   useLayoutEffect(() => {
     const $ = (s) => root.current.querySelector(s);
@@ -141,14 +150,15 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
           {recent.map((t, i) => (
             <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving === t.code ? 'closing' : ''}`} inert={leaving === t.code}>
               <div className="collapse-in">
-                <div className={`stub ${opened === t.code ? 'opened' : ''}`}>
-                  <button className="stub-open" onPointerDown={() => prepareTrip(t.code, { view: Boolean(t.view) })} onClick={() => open(t)}>
+                <div className={`stub ${opened === t.code ? 'opened' : ''} ${wide && picked === t ? 'picked' : ''}`} onPointerEnter={(e) => e.pointerType === 'mouse' && point(t, 90)} onPointerLeave={() => clearTimeout(resting.current)}>
+                  <button className="stub-open" onFocus={() => point(t, 0)} onPointerDown={() => prepareTrip(t.code, { view: Boolean(t.view) })} onClick={() => open(t)}>
                     <span className={`stub-name ${opened === t.code ? 'trip-name' : ''}`}>{t.name || 'Trip'}</span>
                     {t.view
                       ? <small className="view-tag"><Eye size={14} aria-hidden="true" /> View only</small>
                       : <small className={t.people?.length ? '' : 'mono'}>{t.people?.length ? whoLine(t.people) : t.code}</small>}
                   </button>
                   <ChevronRight className="stub-go" size={24} strokeWidth={2.6} aria-hidden="true" />
+                  {wide && <i className="stub-mark" />}
                   <button className="stub-x" tabIndex={editing ? 0 : -1} aria-hidden={!editing} aria-label={`Remove ${t.name} from this list`} onClick={() => remove(t)}><X size={22} /></button>
                 </div>
               </div>
@@ -164,6 +174,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
           <JoinField />
         </div>
       </div>
+      {wide && <TripGlance trip={picked} onOpen={() => open(picked)} />}
     </div>
     <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
     </>

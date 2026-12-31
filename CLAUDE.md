@@ -59,7 +59,7 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `Halves.jsx` (the two characters), `JoinField.jsx`, `HomeParts.jsx`; styles in `src/home.css`. |
+| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `TripGlance.jsx` (the trip beside the list on a computer; its sums are the pure, unit-tested `src/standing.js`), `Halves.jsx` (the two characters), `JoinField.jsx`, `HomeParts.jsx`; styles in `src/home.css`. |
 | `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
 | `src/router.js` | Tiny history router: `/`, `/new`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
@@ -181,6 +181,9 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
   returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
   "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in).
+- **On a computer** the pile is on the left and `TripGlance` on the right shows the trip that's pointed at (or focused): your balance, who with, the
+  latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
+  since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at
   the field in use, blink, and rest after 5s without a touch (WCAG 2.2.2). The opening (one bill tears in two) plays once

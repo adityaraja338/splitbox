@@ -27,6 +27,7 @@ const SUITE = [
   'payers.cjs', // several people paying one expense
   'view-link.cjs', // view-only link: live, read-only (also against direct database calls), can be turned off
   'history.cjs', // edit history + restore, forged records refused, Invite asks which link
+  'glance.cjs', // the home page on a computer: the trip beside the list
   'account.cjs', // optional Google login: trips on another device, privacy, signing out, deleting the account
   'shared.cjs', // couples and families with one shared balance
   'motion.cjs', // panels, details and messages open AND close gradually

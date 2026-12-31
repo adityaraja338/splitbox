@@ -26,6 +26,8 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('text=Start the trip');
   await p.click('.pick:has-text("Asha")');
+  await p.waitForSelector('.modal', { state: 'detached' });
+  const tripCode = p.url().split('/t/')[1];
   const add = async (title, amount) => {
     await p.click('.fab, button:has-text("Add the first expense")');
     await p.fill('.modal input[aria-label="Amount"]', String(amount));
@@ -217,6 +219,13 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('edit the list', () => p.click('text=Edit this list'));
   await during('a trip taken off the list', () => p.click('.pile > li:nth-child(10) .stub-x'));
   await during('to the bill', () => p.click('text=Start a new trip'));
+  // Home on a computer: the trip beside the list
+  await p.evaluate((c) => { localStorage.recentTrips = JSON.stringify([{ code: 'ABCDEFGH22', name: 'Another', people: ['Asha'] }, { code: c, name: 'This one', people: ['Asha', 'Ravi'] }]); }, tripCode);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(BASE);
+  await p.waitForSelector('.glance');
+  await p.waitForTimeout(600);
+  await during('another trip shown', () => p.focus('.pile > li:nth-child(2) .stub-open'));
   await p.route(/google\.firestore/, () => {}); // a server that never answers
   await p.goto(`${BASE}/t/ZZZZZZZZZZ`, { waitUntil: 'commit' });
   await p.waitForSelector('.skel-hero', { timeout: 4000 }).then(() => during('loading screen', async () => {}), () => say(false, 'loading screen not seen'));
