@@ -4,14 +4,15 @@ import { flushSync } from 'react-dom';
  * Animate a change of page or tab with the browser's View Transitions: the old screen
  * cross-fades into the new one while the app bar, tab bar and sidebar stay put (they have a
  * view-transition-name in styles.css). `kind` picks the slide: 'forward' | 'back' | 'none'.
- * `scrollTop` is where the new screen starts. `opens`: from the home page to a trip or back, where the
- * bill turns into the balance card (home.css).
+ * `scrollTop` is where the new screen starts. `carries`: what moves from one page to the other
+ * (home.css): 'opens' = from the home page to a trip or back, the bill turns into the balance card; 'home' = between the home page, a
+ * new trip, How it works and privacy: the bill and the two halves come along.
  * Browsers without support, and people who prefer reduced motion, just get the new screen.
  */
 let current = null;
 const waiting = new Set();
 
-export function transition(kind, update, scrollTop = 0, opens = false) {
+export function transition(kind, update, scrollTop = 0, carries = null) {
   const render = () => {
     flushSync(update);
     window.scrollTo(0, scrollTop);
@@ -21,14 +22,20 @@ export function transition(kind, update, scrollTop = 0, opens = false) {
 
   const root = document.documentElement;
   root.dataset.nav = kind;
-  root.toggleAttribute('data-opens', opens);
-  const vt = document.startViewTransition(render);
+  root.toggleAttribute('data-opens', carries === 'opens');
+  root.toggleAttribute('data-home', carries === 'home');
+  const vt = document.startViewTransition(() => {
+    root.dataset.arrived = ''; // the new page is there: its bill's lines fade in (home.css)
+    render();
+  });
   current = vt;
   const done = () => {
     if (current !== vt) return; // a newer one took over
     current = null;
     delete root.dataset.nav;
+    delete root.dataset.arrived;
     root.removeAttribute('data-opens');
+    root.removeAttribute('data-home');
     for (const fn of [...waiting]) fn();
     waiting.clear();
   };

@@ -13,11 +13,14 @@ import ImportSheet from './ImportSheet.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
 import { AccountButton } from './Account.jsx';
-import About from './About.jsx';
-import { HEADLINE, SUB } from '../about.js';
+import { HowLink, PrivacyLink } from './HowItWorks.jsx';
+import { HEADLINE, HOW_PATH, SUB } from '../about.js';
 
 const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
+// What was typed, while reading How it works or the privacy page
+let draft = null;
 const LINE = 46; // height of one name on the bill
+const WIDE = '(min-width: 840px) and (min-height: 560px)';
 
 /** The bill that starts a trip. As names are added it lifts up to the top bar, and pulling down brings the headline back. */
 export default function FirstBill({ back, setRecent, undo, setUndo, onAccount }) {
@@ -30,9 +33,15 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     return () => forgetScroll('/'); // the pile comes next: at its top, where the new trip is
   }, []);
 
-  const [name, setName] = useState('');
-  const [currency, setCurrency] = useState('₹');
-  const [rows, setRows] = useState(startRows);
+  const [name, setName] = useState(draft?.name ?? '');
+  const [currency, setCurrency] = useState(draft?.currency ?? '₹');
+  const [rows, setRows] = useState(() => draft?.rows ?? startRows());
+  const typed = useRef(null);
+  typed.current = { name, currency, rows: rows.filter((r) => !r.gone).map((r) => ({ ...r, added: false })) };
+  useEffect(() => {
+    draft = null;
+    return () => { if ([HOW_PATH, '/privacy'].includes(location.pathname)) draft = typed.current; };
+  }, []);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -60,10 +69,13 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
       const k = Math.min(1, Math.max(0, window.scrollY / L));
       const e = k * k * (3 - 2 * k);
       const [h1, sub, pair] = [$('.h-left h1'), $('.h-left .h-sub'), $('.h-cap .halves')];
-      const lifts = pair.offsetWidth > 0; // on a computer nothing lifts
+      const lifts = !window.matchMedia(WIDE).matches; // on a computer nothing lifts
+      const how = $('.h-left .how-link');
       h1.style.opacity = lifts ? Math.max(0, 1 - k * 1.7) : '';
       h1.style.transform = lifts ? `scale(${1 - 0.25 * e})` : '';
       sub.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
+      how.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
+      how.style.visibility = lifts && k > 0.38 ? 'hidden' : '';
       pair.style.transform = lifts ? `scale(${1 - 0.46 * e})` : '';
       const account = $('.h-account'); // the pair comes to sit there
       if (account) { account.style.opacity = lifts ? Math.max(0, 1 - k * 2.2) : ''; account.style.visibility = lifts && k > 0.46 ? 'hidden' : ''; }
@@ -85,7 +97,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     if (bottom + 6 <= seen) return;
     root.current.classList.add('many'); // now, so there's room to scroll to
     setMany(true);
-    const lift = $('.h-cap .halves').offsetWidth ? $('.h-right').offsetTop - bar.current.offsetHeight : 0;
+    const lift = !window.matchMedia(WIDE).matches ? $('.h-right').offsetTop - bar.current.offsetHeight : 0;
     const top = Math.max(lift, bottom + 8 - seen);
     if (top > window.scrollY + 1) window.scrollTo({ top, behavior: calm() });
   };
@@ -169,14 +181,14 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
           ? <button className="h-brand h-back" onClick={() => navigate('/')} aria-label="Back to your trips"><ChevronLeft size={24} aria-hidden="true" /><Brand /></button>
           : <div className="h-brand"><Brand /></div>}
         <b className="h-title" aria-hidden="true">{name}</b>
-        <AccountButton onClick={onAccount} />
+        <div className="h-tools"><HowLink bar /><AccountButton onClick={onAccount} /></div>
       </div>
 
       <div className="h-wide">
         <div className="h-left">
           <h1>{HEADLINE}</h1>
           <p className="h-sub">{SUB}</p>
-          <Halves />
+          <HowLink />
         </div>
 
         <div className="h-right">
@@ -251,18 +263,17 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
           </form>
 
           <div className="h-foot">
-            <p>
-              Free. No sign-up needed. Works without signal.{' '}
-              {!back && <button type="button" className="h-link how-link" onClick={() => document.getElementById('how').scrollIntoView({ behavior: calm() })}>How it works</button>}
-            </p>
+            <p>Free. No sign-up needed. Works without signal.</p>
             <JoinField />
-            <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Coming from Splitwise? Bring your group.</button>
+            <div className="h-links">
+              <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Coming from Splitwise? Bring your group.</button>
+              <PrivacyLink>Privacy</PrivacyLink>
+            </div>
             {/* Last: the browser offers installing a moment after load, which would push things down */}
             <InstallCard />
           </div>
         </div>
       </div>
-      {!back && <About onStart={() => { $('.name').focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: calm() }); }} />}
     </div>
     {importing && <ImportSheet onClose={() => setImporting(false)} />}
     <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />

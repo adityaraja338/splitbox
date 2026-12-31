@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { navigate } from '../router.js';
-import { Brand, useStatusBar } from './HomeParts.jsx';
+import { back } from '../router.js';
+import { Brand, useStatusBar, useTitle } from './HomeParts.jsx';
 import '../home.css';
 
 // Every line here must stay true: check it when something new is saved or another service is used
@@ -25,16 +24,12 @@ const PARTS = [
 
 export default function Privacy() {
   useStatusBar();
-  useEffect(() => {
-    const before = document.title;
-    document.title = 'Privacy · Splitbox';
-    return () => { document.title = before; };
-  }, []);
+  useTitle('Privacy · Splitbox');
   return (
     <div className="home privacy-page">
       <div className="h-cover" />
       <div className="h-bar">
-        <button className="h-brand h-back" onClick={() => navigate('/')} aria-label="Back to the home page"><ChevronLeft size={24} aria-hidden="true" /><Brand /></button>
+        <button className="h-brand h-back" onClick={back} aria-label="Back"><ChevronLeft size={24} aria-hidden="true" /><Brand /></button>
       </div>
       <main>
         <h1>What’s saved, and who sees it</h1>

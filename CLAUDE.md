@@ -60,8 +60,9 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
 | `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `TripGlance.jsx` (the trip beside the list on a computer; its sums are the pure, unit-tested `src/standing.js`), `Halves.jsx` (the two characters), `JoinField.jsx`, `HomeParts.jsx`; styles in `src/home.css`. |
+| `src/components/HowItWorks.jsx` | `/how-it-works` (see "How it works") and the links to it; words in `src/about.js`. |
 | `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
-| `src/router.js` | Tiny history router: `/`, `/new`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
+| `src/router.js` | Tiny history router: `/`, `/new`, `/how-it-works`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
 | `src/transition.js` | `transition(kind, update)`: animated page/tab changes. |
 | `src/components/motion.jsx` | `<Collapse>` and `usePresence()`: smooth opening and closing. **Mandatory** for new UI, see "UI". |
 | `src/useNew.js` | The "new" dots: what other devices added or edited since this one last looked. |
@@ -185,6 +186,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
+- On a first visit on a computer the headline is on the left, beside the middle of the bill, with the halves on top of the bill as everywhere else.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at
   the field in use, blink, and rest after 5s without a touch (WCAG 2.2.2). The opening (one bill tears in two) plays once
   per device: the one exception to "nothing animates on first load". Text and buttons never wait for it.
@@ -197,12 +199,28 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   450ms to open and 350ms back, starting gently: as in Material's container transform and on iPhones. 280ms felt rushed.
 - Copy: plain words. "Split the trip, not the friendship" was dropped because half a dozen similar apps use it.
 
+## How it works
+
+Its own page (`/how-it-works`), so the first screen has one job.
+
+- **The link is in the same place on both home pages** (WCAG 3.2.6, Consistent Help): in the top bar before Sign in on a computer, and
+  on phones under the headline, beside the halves, where the question comes up. Always plain and underlined: "Start" is the only
+  button that stands out. One link per screen.
+- **The bill comes along** (`data-home` in `transition.js`, end of `home.css`): between the pages under `/` the bill, the halves and the
+  logo stay or glide, and the rest fades. The paper itself never fades: its old lines go, then the new ones come (`data-arrived`).
+  Same timing as opening a trip. "Your trips" has no such bill, so there only the halves and the logo move.
+- **The bill stays in view and fills in as the steps scroll by** (`data-step`): names, what people paid, who pays whom. Everything is laid
+  out from the start (`Turn` = two texts in one place), so nothing shifts. Scrolling never opens another page by itself.
+  Under 560px of height it can't stay in view, so it's complete from the start.
+- What was typed on the bill is kept while reading it or the privacy page (`draft` in `FirstBill.jsx`, in memory only).
+
 ## Being found on Google
 
-- `src/about.js` holds the words (how it works, questions). `About.jsx` shows them under the bill **on a first visit only**;
-  `vite.config.js` also writes them into `index.html` (invisible until the app replaces them, visible without JavaScript) for
-  crawlers that don't run the app, plus structured data. **Every claim there must stay true.**
-- Title and description are in `index.html`; `robots.txt` and `sitemap.xml` in `public/`. Never disallow `/t/` or `/v/` in
+- `src/about.js` holds the words. `vite.config.js` writes them into `index.html` and `how-it-works.html` (invisible until the app replaces
+  them, visible without JavaScript) for crawlers that don't run the app, plus structured data. **Every claim there must stay true.**
+- `how-it-works.html` is the same app with its own title, description and address (`howPage`), served by a rewrite in `firebase.json`.
+  The service worker never saves it, since all pages share one saved copy (`src/sw.js`).
+- The home page's title and description are in `index.html` (title also as `TITLE` in `about.js`; the build stops if they differ); `robots.txt` and `sitemap.xml` in `public/`. Never disallow `/t/` or `/v/` in
   robots.txt: search engines must be able to fetch those to see their `noindex` header.
 - The `google-site-verification` tag in `index.html` proves to Google Search Console that the site is ours; never remove it.
 - `verify-dist.mjs` checks the words and that tag are in the build, and that only the test site is hidden from search engines.

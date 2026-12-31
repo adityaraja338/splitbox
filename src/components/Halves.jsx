@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import white from '../images/half-white.webp';
 import mint from '../images/half-mint.webp';
 
@@ -11,7 +11,7 @@ const play = (el, frames, options) => (still() || !el ? null : el.animate(frames
 
 const Half = ({ kind, src }) => (
   <div className={`half ${kind}`}>
-    <img src={src} alt="" width="442" height="682" />
+    <img src={src} alt="" decoding="sync" width="442" height="682" />
     <div className="half-eyes"><i /><i /></div>
     <div className="half-mouth" />
   </div>
@@ -73,6 +73,12 @@ export function useHalves(root, opening = false) {
     };
     return at;
   })();
+
+  // Already loaded, so they can move over from the page before (home.css, data-home)
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!opening && [...el.querySelectorAll('.half img')].every((i) => i.complete && i.naturalWidth)) el.dataset.ready = '';
+  }, [root, opening]);
 
   useEffect(() => {
     const el = root.current;

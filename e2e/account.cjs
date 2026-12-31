@@ -176,7 +176,7 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     await w.click('.account-sheet >> text=who can see it');
     await w.waitForSelector('.privacy-page');
     ok('privacy page', await w.textContent('h1') === 'What’s saved, and who sees it' && await w.title() === 'Privacy · Splitbox');
-    await w.click('[aria-label="Back to the home page"]');
+    await w.click('[aria-label="Back"]');
     await w.waitForSelector('.bill-form');
   };
 

@@ -1,7 +1,11 @@
-// What Splitbox is, in words: shown under the bill on a first visit (About.jsx) and put in the page itself at
-// build time (vite.config.js), for search engines and previews that don't run the app. Keep every claim true.
+// What Splitbox is, in words: shown on the home page and on /how-it-works (HowItWorks.jsx), and put in those pages
+// themselves at build time (vite.config.js), for search engines and previews that don't run the app. Keep every claim true.
 
 export const URL = 'https://splitbox.web.app/';
+export const TITLE = 'Split expenses with friends, free and no sign-up | Splitbox'; // same as index.html
+export const HOW_PATH = '/how-it-works';
+export const HOW_TITLE = 'How it works: split expenses in three steps | Splitbox';
+export const HOW_DESCRIPTION = 'Start a trip, add what people paid, and see who owes whom. How Splitbox works, who can see your expenses, and moving over from Splitwise.';
 export const HEADLINE = 'Put it all on one bill.';
 export const SUB = 'Write down who paid. We’ll work out who owes whom. No money moves here.';
 
@@ -25,10 +29,22 @@ export const QUESTIONS = [
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-/** The same words as plain HTML. React replaces it when the app starts. */
-export const aboutHtml = () => `<div class="before-app"><h1>${esc(HEADLINE)}</h1><p>${esc(SUB)}</p>`
-  + `<h2>How it works</h2><p>${esc(INTRO)}</p><ol>${STEPS.map(([t, d]) => `<li><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('')}</ol>`
-  + `<h2>Good to know</h2>${QUESTIONS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</div>`;
+/** The same words as plain HTML, for each page. React replaces them when the app starts. */
+export const homeHtml = () => `<div class="before-app"><h1>${esc(HEADLINE)}</h1><p>${esc(SUB)}</p><p>${esc(INTRO)}</p><p><a href="${HOW_PATH}">How it works</a></p></div>`;
+export const howHtml = () => `<div class="before-app"><h1>How it works</h1><p>${esc(INTRO)}</p>`
+  + `<ol>${STEPS.map(([t, d]) => `<li><h2>${esc(t)}</h2><p>${esc(d)}</p></li>`).join('')}</ol>`
+  + `<h2>Good to know</h2>${QUESTIONS.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/">Start a trip</a></p></div>`;
+
+/** index.html, as built, turned into the page for /how-it-works: its own words, title and address. */
+export function howPage(html) {
+  const swap = (from, to) => { if (!html.includes(from)) throw new Error(`index.html has no ${from.slice(0, 60)}`); html = html.replace(from, () => to); };
+  const description = html.match(/name="description" content="([^"]+)"/)[0];
+  swap(homeHtml(), howHtml());
+  swap(TITLE, HOW_TITLE);
+  swap(description, `name="description" content="${HOW_DESCRIPTION}"`);
+  swap(`rel="canonical" href="${URL}"`, `rel="canonical" href="${URL.slice(0, -1)}${HOW_PATH}"`);
+  return html;
+}
 
 /** Tells search engines the site's name and that it's a free app. */
 export const aboutData = (description) => JSON.stringify({

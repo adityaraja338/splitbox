@@ -9,7 +9,10 @@
       "public": "dist",
       "predeploy": ["node scripts/build-for.mjs", "node scripts/verify-dist.mjs"],
       "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-      "rewrites": [{ "source": "**", "destination": "/index.html" }],
+      "rewrites": [
+        { "source": "/how-it-works", "destination": "/how-it-works.html" },
+        { "source": "**", "destination": "/index.html" }
+      ],
       "headers": [
         {
           "source": "**",
@@ -30,7 +33,7 @@
           "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
         },
         {
-          "source": "/@(sw.js|workbox-*.js|registerSW.js|index.html|manifest.webmanifest|version.json)",
+          "source": "/@(how-it-works|sw.js|workbox-*.js|registerSW.js|index.html|manifest.webmanifest|version.json)",
           "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
         }
       ]

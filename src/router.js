@@ -19,6 +19,9 @@ let from = ''; // the page before this one
 /** The trip (or view-only link) we just came from, if any. */
 export const cameFrom = () => from.match(/^\/[tv]\/(.+)/)?.[1] ?? null;
 
+/** Where they came from, with what was typed there. Straight from a link: the home page. */
+export const back = () => (from ? history.back() : navigate('/'));
+
 export function usePath() {
   const [path, setPath] = useState(location.pathname);
   const shown = useRef(path);
@@ -31,7 +34,7 @@ export function usePath() {
       // Home returns to where you left it; a trip always opens at the top.
       // An iOS back swipe already animates the page itself, so then we don't.
       const kind = e.hasUAVisualTransition ? 'none' : next === '/' ? 'back' : 'forward';
-      transition(kind, () => setPath(next), next === '/' ? scrolls[next] || 0 : 0, isTrip(from) !== isTrip(next));
+      transition(kind, () => setPath(next), next === '/' ? scrolls[next] || 0 : 0, isTrip(from) !== isTrip(next) ? 'opens' : isTrip(next) ? null : 'home');
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);

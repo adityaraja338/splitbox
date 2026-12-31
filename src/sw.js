@@ -39,7 +39,11 @@ self.addEventListener('install', (event) => {
 
 // All app routes (/, /t/CODE, …) are the same single page, so store them under one key.
 // That way even a trip link you never opened before still works offline.
-const sameKey = { cacheKeyWillBeUsed: async () => PAGE_KEY };
+// /how-it-works is the same app with other words for search engines: shown, but never saved over the real page.
+const sameKey = {
+  cacheKeyWillBeUsed: async () => PAGE_KEY,
+  cacheWillUpdate: async ({ request, response }) => (response.status === 200 && new URL(request.url).pathname !== '/how-it-works' ? response : null),
+};
 registerRoute(
   new NavigationRoute(
     new NetworkFirst({ cacheName: PAGE_CACHE, networkTimeoutSeconds: 5, plugins: [sameKey] }),

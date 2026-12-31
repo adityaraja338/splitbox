@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { aboutData, aboutHtml } from './src/about.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { aboutData, homeHtml, howPage } from './src/about.js';
 
 // Unique id per build. The app compares it with /version.json to spot a newer deploy while open.
 const BUILD_ID = Date.now().toString(36);
@@ -18,8 +20,10 @@ const versionFile = () => ({
 const words = () => ({
   name: 'splitbox-words',
   transformIndexHtml: (html) => html
-    .replace('<div id="root">', () => `<div id="root">${aboutHtml()}`)
+    .replace('<div id="root">', () => `<div id="root">${homeHtml()}`)
     .replace('</head>', () => `  <script type="application/ld+json">${aboutData(html.match(/name="description" content="([^"]+)"/)[1])}</script>\n  </head>`),
+  // /how-it-works is the same app, but search engines get its own page (firebase.json)
+  writeBundle({ dir }) { writeFileSync(join(dir, 'how-it-works.html'), howPage(readFileSync(join(dir, 'index.html'), 'utf8'))); },
 });
 
 // The test site: easy to tell from the real one, and not in search engines

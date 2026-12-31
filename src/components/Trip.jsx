@@ -18,6 +18,7 @@ import ShareSheet from './ShareSheet.jsx';
 import { Avatar, AvatarStack, Toast, askConfirm, setTripPeople } from './ui.jsx';
 import BottomBar, { TABS, TabBar } from './BottomBar.jsx';
 import { useMedia } from '../useMedia.js';
+import { SITE_TITLE } from './HomeParts.jsx';
 import WhoAreYou from './WhoAreYou.jsx';
 import PeopleStrip from './PeopleStrip.jsx';
 import { dayNumber } from '../order.js';
@@ -42,7 +43,6 @@ function useScrolledMark() {
   return ref;
 }
 
-const SITE_TITLE = document.title; // index.html
 const isoToday = () => new Date().toLocaleDateString('en-CA');
 
 /** Same layout and sizes as the loaded page, so nothing moves when the data arrives. */
