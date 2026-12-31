@@ -31,12 +31,13 @@ const S = SHOTS;
   console.log('strip:', await p.$$eval('.strip-name', els => els.map(e => e.textContent)));
   // Several in a row, by the button, with the cursor staying in the field; left empty, it closes
   const ok = (what, good, more) => { console.log(good ? 'ok  ' : 'FAIL', what, good ? '' : JSON.stringify(more)); if (!good) process.exitCode = 1; };
+  const free = () => p.waitForFunction(() => !document.querySelector('.strip-form input').value);
   const go = '.strip-form [aria-label="Add"]';
   ok('a name that is there already stays in the field', await p.inputValue('.strip-form input') === 'ravi');
   await p.fill('.strip-form input', '');
   await p.waitForTimeout(300);
   ok('no name: no button, no message', !(await p.isVisible(go)) && !(await p.$('.people-strip .error')));
-  for (const n of ['Dev', 'Zoya', 'Omar']) { await p.keyboard.type(n, { delay: 20 }); await p.click(go); }
+  for (const n of ['Dev', 'Zoya', 'Omar']) { await p.keyboard.type(n, { delay: 20 }); await p.click(go); await free(); }
   await p.waitForSelector('.strip-person:has-text("Omar")');
   await p.waitForTimeout(700);
   ok('three in a row, cursor still in the field', await p.evaluate(() => document.activeElement.matches('.strip-form input') && !document.activeElement.value));
@@ -53,6 +54,30 @@ const S = SHOTS;
   await p.keyboard.press('Enter');
   ok('Enter without a name closes it too', await p.waitForSelector('.strip-form', { state: 'detached' }).then(() => p.isVisible('.strip-add')));
   await p.click('.strip-add');
+  await p.keyboard.type('Isha');
+  await p.evaluate(() => {
+    window.__seen = [];
+    const f = () => {
+      const i = document.querySelector('.strip-form input');
+      if (i) window.__seen.push([document.querySelector('.add-go').getAttribute('aria-busy') === 'true', i.value, [...document.querySelectorAll('.strip-name')].some((e) => e.textContent === 'Isha')]);
+      requestAnimationFrame(f);
+    };
+    f();
+  });
+  await p.click(go);
+  await free();
+  await p.waitForTimeout(100);
+  const seen = await p.evaluate(() => window.__seen);
+  ok('a loader, with the name still there, until they are in the list', seen.some((x) => x[0]) && seen.every(([busy, value, there]) => (busy ? value === 'Isha' && !there : Boolean(value) !== there)), seen.filter((x, i) => i === 0 || String(x) !== String(seen[i - 1])));
+  await p.route(/firestore|:8080/, (r) => r.abort());
+  await p.keyboard.type('Nina');
+  await p.click(go);
+  ok('no connection: the loader turns, and the name is kept', await p.waitForSelector('.add-go[aria-busy="true"]').then(() => p.inputValue('.strip-form input')) === 'Nina');
+  await p.waitForSelector('.add-go[aria-busy="false"]', { timeout: 60000 }).then(async () => ok('then it says what went wrong', Boolean(await p.textContent('.people-strip .error'))), () => ok('it gives up in the end', false));
+  console.log('message:', await p.textContent('.people-strip .error').catch(() => ''));
+  await p.unroute(/firestore|:8080/);
+  errs.splice(0, errs.length, ...errs.filter((e) => !/ERR_FAILED/.test(e))); // those were on purpose
+  await p.fill('.strip-form input', '');
   await p.keyboard.type('Tara');
   await p.click(go);
   await p.evaluate(() => document.activeElement.blur());

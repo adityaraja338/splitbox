@@ -622,6 +622,10 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .add-go::before { content: ''; position: absolute; inset: -6px; }
 .add-name.has .add-go { opacity: 1; visibility: visible; transform: none; }
 .add-name.has .add-go:active { transform: scale(0.9); }
+.add-go > * { grid-area: 1 / 1; transition: opacity 0.14s, scale 0.2s var(--ease); }
+.add-go i { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; opacity: 0; scale: 0.5; }
+.saving .add-go i { opacity: 1; scale: 1; animation: spin 0.7s linear infinite; }
+.saving .add-go svg { opacity: 0; scale: 0.5; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .removed-people h4 { margin: 0 0 4px; font-weight: 650; }
 .removed-people .list-item:last-child { border-bottom: 0; }
