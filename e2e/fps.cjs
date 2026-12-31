@@ -199,16 +199,18 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   const csv = `Date,Description,Category,Cost,Currency,${Array.from({ length: 12 }, (_, i) => `P${i}`).join(',')}\n2026-12-01,Tea,General,120,INR,110${',-10'.repeat(11)}\n`;
   await during('import preview opens', () => p.setInputFiles('.import-sheet input[type=file]', { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }));
   await during('import sheet closes', () => p.click('.modal-foot >> text=Cancel'));
-  // Home: the bill lifts as names are added
+  // Home: the bill grows as names are added
   await p.fill('.name', 'Smooth');
   await during('Add people', () => p.click('.h-start'));
   await p.click('.pn');
   await during('a name typed', () => p.keyboard.type('Asha'));
   await during('a line added', async () => { await p.keyboard.press('Enter'); await p.keyboard.type('Ravi'); });
-  await during('the bill lifts', async () => { for (const n of ['Meera', 'Dev', 'Zoya']) { await p.keyboard.press('Enter'); await p.keyboard.type(n, { delay: 20 }); } });
+  await during('more names', async () => { for (const n of ['Meera', 'Dev', 'Zoya']) { await p.keyboard.press('Enter'); await p.keyboard.type(n, { delay: 20 }); } });
   await during('a name removed', () => p.click('.has .pn-x >> nth=1'));
   await p.waitForTimeout(400);
-  await during('pulled down again', async () => { for (let i = 0; i < 20; i++) { await scroll(-20); await p.waitForTimeout(16); } });
+  await scroll(600);
+  await p.waitForTimeout(300);
+  await during('scrolled back up', async () => { for (let i = 0; i < 20; i++) { await scroll(-20); await p.waitForTimeout(16); } });
   // Home: the pile
   await p.evaluate(() => { localStorage.recentTrips = JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ code: `ABCDEFGH${22 + i}`, name: `Trip number ${i}`, people: ['Asha', 'Ravi'] }))); localStorage.removeItem('met'); });
   await p.goto(BASE);

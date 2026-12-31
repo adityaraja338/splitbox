@@ -39,23 +39,21 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await p.dblclick('.h-start');
     await wait(p, 300);
     ok('Add people: who’s in and the currency, with the cursor there; a double tap doesn’t start the trip', !!(await p.$('.bill-currency select')) && await p.innerText('.h-start') === 'Start the trip' && await p.evaluate(() => document.activeElement.matches('[aria-label="Your name"]')));
-    await wait(p, 300);
-    const lifted = await at(p);
     await add(p, PEOPLE.slice(0, 2));
     ok('each name opens the next line', same(await names(p), ['Asha', 'Ravi', '']), await names(p));
-    ok('the bill lifted with the button, and stays put while names are typed', lifted > 100 && (await at(p)) === lifted, [lifted, await at(p)]);
     let hidden = 0;
     for (const n of PEOPLE.slice(2)) {
       await p.keyboard.type(n);
       await p.keyboard.press('Enter');
       await wait(p);
-      const [row, end] = await p.evaluate(() => [[...document.querySelectorAll('.people-rows li:not(.closing)')].at(-1).getBoundingClientRect().bottom, document.querySelector('.h-end').getBoundingClientRect().top]);
-      if (row > end + 1) hidden++;
+      if (await p.evaluate(() => document.activeElement.getBoundingClientRect().bottom > innerHeight || document.activeElement.value)) hidden++;
     }
     await wait(p, 500);
-    ok('many names: the empty line is always in view', hidden === 0, hidden);
+    ok('many names: the cursor’s empty line is always in view', hidden === 0, hidden);
+    await scroll(p, 1e5);
+    await wait(p, 250);
     const bar = await p.evaluate(() => ({ title: getComputedStyle(document.querySelector('.h-title')).opacity, text: document.querySelector('.h-title').textContent, start: document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight }));
-    ok('lifted: the trip name is in the bar, Start in view', bar.title === '1' && bar.text === 'Manali' && bar.start, bar);
+    ok('at the end: the trip name is in the bar, Start in view', bar.title === '1' && bar.text === 'Manali' && bar.start, bar);
     await scroll(p, 0);
     await wait(p, 250);
     ok('pulled down: the headline is back', await p.$eval('.h-left h1', (e) => getComputedStyle(e).opacity) === '1');
@@ -79,25 +77,37 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await wait(p);
     ok('two of the same name: says which', /Two people are called Zoya/.test(await p.innerText('.bill-error')));
 
-    // With the keyboard open (Playwright has none, so its height is made up): it only moves when that opens and with the button
-    for (const [w, h, seen] of [[390, 780, 440], [360, 640, 340]]) {
+    // The page is never taller than what's on it: room made for the keyboard once left an empty space that came and went
+    for (const [w, h] of [[412, 870], [390, 780], [360, 640]]) {
       const k = await open({ width: w, height: h });
+      const size = () => k.evaluate(() => ({ page: document.documentElement.scrollHeight, empty: Math.round(document.documentElement.scrollHeight - document.querySelector('.h-foot').getBoundingClientRect().bottom - scrollY) }));
+      const start = await size();
       await k.tap('.name');
-      await k.evaluate((n) => { Object.defineProperty(visualViewport, 'height', { get: () => n }); visualViewport.dispatchEvent(new Event('resize')); }, seen);
-      await wait(k, 700);
-      const from = await at(k);
-      const above = (s) => k.evaluate(([q, n]) => { const r = [...document.querySelectorAll(q)].at(-1).getBoundingClientRect(); return r.top >= 0 && r.bottom <= n; }, [s, seen]);
-      ok(`${w}×${h}, keyboard: the name and its button are above it`, await above('.name') && await above('.h-start'), from);
       await k.keyboard.type('Manali 2027');
       await wait(k);
-      ok(`${w}×${h}, keyboard: typing the name moves nothing`, (await at(k)) === from, [from, await at(k)]);
+      ok(`${w}×${h}: typing the name changes nothing`, same(await size(), start) && (await at(k)) === 0, [start, await size(), await at(k)]);
       await k.tap('.h-start');
       await wait(k, 700);
-      const then = await at(k);
       ok(`${w}×${h}: the button isn’t left looking pressed, and the cursor is in the first name`, await k.evaluate(() => !document.querySelector('.h-start').matches(':active') && document.activeElement.matches('[aria-label="Your name"]')));
-      await add(k, ['Asha', 'Ravi']);
+      const y = await at(k);
+      await k.keyboard.type('Asha');
       await wait(k);
-      ok(`${w}×${h}, keyboard: nor do the first names`, (await at(k)) === then && await above('.people-rows li:not(.closing)'), [then, await at(k)]);
+      const named = await size();
+      ok(`${w}×${h}: nor does typing yours`, (await at(k)) === y && named.empty === start.empty, [y, await at(k), start, named]);
+      await k.keyboard.press('Enter');
+      await add(k, ['Ravi', 'Meera']);
+      await wait(k);
+      const typed = await size();
+      ok(`${w}×${h}: no empty space after the names`, typed.empty === start.empty, [start, typed]);
+      await k.evaluate(() => document.querySelector('.h-foot .h-link:last-child').click());
+      await k.waitForSelector('.bill-form', { state: 'detached' });
+      await k.goBack();
+      await k.waitForSelector('.bill-form');
+      await wait(k, 700);
+      ok(`${w}×${h}: the same page after a visit to Privacy`, same(await size(), typed), [typed, await size()]);
+      await k.tap('.pn');
+      await wait(k);
+      ok(`${w}×${h}: and after tapping a name`, same(await size(), typed), [typed, await size()]);
       await k.context().close();
     }
 
@@ -234,10 +244,10 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     }
     const tiny = await open({ width: 320, height: 568 });
     ok('320px: what the code field is for fits in it', await tiny.$eval('.join-row input', (i) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(i).font; return c.measureText(i.placeholder).width <= i.clientWidth; }));
-    // The code field sits at the bottom of the screen in both steps, and never under the bill
-    const low = await open({ width: 412, height: 800 });
-    const field = () => low.evaluate(() => { const r = document.querySelector('.join-row').getBoundingClientRect(), b = document.querySelector('.bill-form').getBoundingClientRect(); return { low: r.bottom > innerHeight - 100 && r.bottom <= innerHeight, clear: b.bottom <= r.top, shown: getComputedStyle(document.querySelector('.h-more')).visibility === 'visible' }; });
-    const good = { low: true, clear: true, shown: true };
+    // The code field sits at the bottom of the screen, and never under the bill
+    const low = await open({ width: 412, height: 870 });
+    const field = () => low.evaluate(() => { const r = document.querySelector('.join-row').getBoundingClientRect(), b = document.querySelector('.bill-form').getBoundingClientRect(); return { low: r.bottom > innerHeight - 100 && r.bottom <= innerHeight, clear: b.bottom <= r.top }; });
+    const good = { low: true, clear: true };
     ok('the code field is at the bottom', same(await field(), good), await field());
     await low.fill('.name', 'Goa');
     await low.click('.h-start');
@@ -247,12 +257,9 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('the currency’s arrow doesn’t repeat when it’s focused', await low.$eval('.bill-currency select', (e) => getComputedStyle(e).backgroundRepeat) === 'no-repeat', await low.$eval('.bill-currency select', (e) => getComputedStyle(e).backgroundRepeat));
     await low.focus('.pn');
     await add(low, PEOPLE.slice(0, 10));
-    await scroll(low, 200);
-    await wait(low);
-    ok('a long list: it makes way', !(await field()).shown, await field());
     await scroll(low, 1e5);
     await wait(low);
-    ok('and is there at the end', same(await field(), good), await field());
+    ok('and after a long list', same(await field(), good), await field());
     const still = await open({ reducedMotion: 'reduce' });
     await wait(still, 2600);
     ok('reduced motion: nothing moves on its own', await still.evaluate(() => document.getAnimations().length === 0));

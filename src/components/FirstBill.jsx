@@ -20,10 +20,9 @@ import { HEADLINE, HOW_PATH, SUB } from '../about.js';
 const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
 // What was typed, while reading How it works or the privacy page
 let draft = null;
-const LINE = 46; // height of one name on the bill
-const WIDE = '(min-width: 840px) and (min-height: 560px), (min-width: 600px) and (max-height: 559px)'; // headline beside the bill: nothing lifts
+const WIDE = '(min-width: 840px) and (min-height: 560px), (min-width: 600px) and (max-height: 559px)'; // headline beside the bill; otherwise it's above it, and scrolls into the bar
 
-/** The bill that starts a trip. First its name, then who's in; it then lifts up to the top bar, and pulling down brings the headline back. */
+/** The bill that starts a trip: first its name, then who's in. An ordinary page: it's only as tall as what's on it. */
 export default function FirstBill({ back, setRecent, undo, setUndo, onAccount }) {
   const root = useRef(null);
   const [opening] = useState(() => !back && !getMet());
@@ -49,7 +48,6 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [many, setMany] = useState(false); // more names than fit: the bill can lift, Start stays in view
   const live = rows.filter((r) => !r.gone);
 
   // Rows that were closed go for good once they have folded up
@@ -73,79 +71,30 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
       const e = k * k * (3 - 2 * k);
       const [h1, sub, pair] = [$('.h-left h1'), $('.h-left .h-sub'), $('.h-cap .halves')];
       const small = 60 / pair.offsetHeight; // fits the bar; read before anything is written
-      const lifts = !window.matchMedia(WIDE).matches;
-      const more = $('.h-more');
-      const covered = lifts && $('.bill-form').getBoundingClientRect().bottom > more.getBoundingClientRect().top + 12;
-      more.toggleAttribute('data-tuck', covered);
-      h1.style.opacity = lifts ? Math.max(0, 1 - k * 1.7) : '';
-      h1.style.transform = lifts ? `scale(${1 - 0.25 * e})` : '';
-      sub.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
-      pair.style.transform = lifts ? `scale(${1 - (1 - small) * e})` : '';
+      const stacked = !window.matchMedia(WIDE).matches;
+      h1.style.opacity = stacked ? Math.min(1, Math.max(0, 1.5 - k * 2)) : '';
+      h1.style.transform = stacked ? `scale(${1 - 0.25 * e})` : '';
+      sub.style.opacity = stacked ? Math.min(1, Math.max(0, 1.4 - k * 2.4)) : '';
+      pair.style.transform = stacked ? `scale(${1 - (1 - small) * e})` : '';
       const tools = $('.h-tools'); // the pair comes to sit there
-      tools.style.opacity = lifts ? Math.max(0, 1 - k * 2.2) : '';
-      tools.style.visibility = lifts && k > 0.46 ? 'hidden' : '';
-      root.current.toggleAttribute('data-past', lifts && window.scrollY > L + 76 && !!$('.name').value.trim());
+      const room = (L - window.scrollY - 40) / 50; // only fades just before the pair gets there
+      tools.style.opacity = stacked ? Math.min(1, Math.max(0, room)) : '';
+      tools.style.visibility = stacked && room <= 0 ? 'hidden' : '';
+      root.current.toggleAttribute('data-past', stacked && window.scrollY > L + 76 && !!$('.name').value.trim());
     };
     go();
     window.addEventListener('scroll', go, { passive: true });
     window.addEventListener('resize', go);
-    const grows = new ResizeObserver(go); // names were added
-    grows.observe($('.bill-form'));
-    return () => { grows.disconnect(); window.removeEventListener('scroll', go); window.removeEventListener('resize', go); };
+    return () => { window.removeEventListener('scroll', go); window.removeEventListener('resize', go); };
   }, []);
 
-  // A new line: once the bill no longer fits, lift it, then keep the empty line above Start or the keyboard
-  const count = live.length;
-  const keep = useRef(null);
-  keep.current = () => {
-    const seen = Math.min(window.innerHeight - $('.h-end').offsetHeight, (window.visualViewport?.height || 1e4) - 8);
-    const bottom = $('.people-rows').getBoundingClientRect().top + window.scrollY + 12 + LINE * count;
-    if (bottom + 6 <= seen) return;
-    const top = Math.max(room(), bottom + 8 - seen);
-    if (top > window.scrollY + 1) window.scrollTo({ top, behavior: calm() });
-  };
-  const before = useRef(count);
-  useLayoutEffect(() => {
-    if (count > before.current) keep.current();
-    before.current = count;
-  }, [count]);
-
-  // Room for the bill to lift all the way; returns how far that is (0 beside the headline, where nothing lifts)
-  const room = () => {
-    if (window.matchMedia(WIDE).matches) return 0;
-    const lift = $('.h-right').offsetTop - bar.current.offsetHeight;
-    root.current.style.setProperty('--lift', `${lift}px`);
-    root.current.classList.add('many');
-    setMany(true);
-    return lift;
-  };
-
-  // The keyboard opens for the trip's name: move once, then, so the button is above it and nothing moves while typing
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return undefined;
-    let t;
-    let tall = vv.height;
-    const show = () => {
-      const opens = vv.height < tall - 120;
-      tall = vv.height;
-      if (!opens || !document.activeElement?.matches('.bill-form .name')) return;
-      const over = $('.h-start').getBoundingClientRect().bottom + 12 - vv.offsetTop - vv.height;
-      if (over > 0) window.scrollTo({ top: Math.min(room(), window.scrollY + over), behavior: calm() });
-    };
-    const go = () => { clearTimeout(t); t = setTimeout(show, 80); };
-    vv.addEventListener('resize', go);
-    return () => { clearTimeout(t); vv.removeEventListener('resize', go); };
-  }, []);
-
-  // On to who's in. On phones the bill lifts right away, so it stays put while the names are typed
+  // On to who's in. The page gets no room for the keyboard: phones keep the field that's typed in above it by themselves
   function next() {
     flushSync(() => setOpen(true));
     const list = inputs();
-    (list.find((el) => !el.value) || list.at(-1)).focus({ preventScroll: true });
-    const lift = window.matchMedia('(pointer: coarse)').matches ? room() : 0;
-    if (lift > window.scrollY) window.scrollTo({ top: lift, behavior: calm() });
-    else keep.current();
+    const el = list.find((x) => !x.value) || list.at(-1);
+    el.focus({ preventScroll: true });
+    setTimeout(() => { if (document.activeElement === el) el.scrollIntoView({ block: 'nearest', behavior: calm() }); }, 260); // once it has opened
   }
 
   const type = (id, value) => {
@@ -175,10 +124,8 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     if (!open) return $('.bill-form').requestSubmit();
     const all = [$('.name'), ...inputs()];
     const after = all[all.indexOf(e.target) + 1];
-    if (!after) return $('.h-start').focus({ preventScroll: true });
-    const last = after === all.at(-1);
-    after.focus({ preventScroll: last });
-    if (last) keep.current();
+    if (!after) return $('.h-start').focus();
+    after.focus();
     return undefined;
   }
 
@@ -189,9 +136,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     if (!name.trim()) {
       setMissing(true);
       setError('Give the trip a name first.');
-      const lift = $('.h-right').offsetTop - bar.current.offsetHeight;
-      title.focus({ preventScroll: true });
-      if (window.scrollY > lift) window.scrollTo({ top: lift, behavior: calm() });
+      title.focus();
       return;
     }
     if (!open) return next();
@@ -218,7 +163,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
 
   return (
     <>
-    <div className={`home bill-page ${many ? 'many' : ''}`} ref={root}>
+    <div className="home bill-page" ref={root}>
       <div className="h-cover" />
       <div className="h-bar" ref={bar}>
         {back

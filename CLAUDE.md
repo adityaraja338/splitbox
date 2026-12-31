@@ -176,16 +176,15 @@ trips/{CODE}/entries/{id}/history/{id}
 First visit: a bill to fill in, which starts the trip. With trips on this device: "Your trips", a pile of torn
 bills; the same bill is then behind "Start a new trip" (`/new`, so the back button works).
 
-- **Bill:** typing in the last line opens the next one. On touch screens "Add people" lifts the bill to the top bar once, so it stays put
-  while names are typed; only when they no longer fit does it scroll, a line at a time, with the empty line above Start (or above the
-  keyboard). With a mouse it lifts once the names don't fit (`keep()`). Pulling down brings the headline
-  back. The first line is always you, so its ✕ only clears the name.
-- **The code field is at the bottom of the screen**, like on "Your trips" (`.h-more`), both in view on a 360×640 phone (`e2e/home.cjs`). It was the bill's white
-  half, but that left the lower half of the screen empty with the keyboard closed. While the bill reaches it, it hides (`data-tuck`) and shows at the end of
-  the page. On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
+- **Bill:** typing in the last line opens the next one. The first line is always you, so its ✕ only clears the name.
+- **It's an ordinary page, only as tall as what's on it. Never add room for the keyboard or scroll for it:** phones keep the field being typed in above
+  the keyboard by themselves. Lifting the bill (with extra page height to do so) was removed: it left an empty space that came and went. When the page
+  is scrolled the halves ride into the bar on the bill.
+- **The code field is at the bottom of the screen**, like on "Your trips" (`.h-more`), or right after the bill when that's longer; both in view at first on a
+  360×640 phone (`e2e/home.cjs`). On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
 - **Two steps, and the button says which:** first only the trip's name ("Add people"), then who's in and the currency ("Start the trip", `open`).
   **Only the button or Enter goes on, never typing**, and nothing moves while someone types: names that opened by themselves were disturbing on phones.
-  When the keyboard opens for the name, the page moves once so the button is above it. Everything else is one line under the headline and two quiet
+  Everything else is one line under the headline and two quiet
   links at the bottom. Before adding anything here: three fuller versions felt cluttered or overwhelming, and hiding the code behind a link was rejected too.
 - **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
   returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
