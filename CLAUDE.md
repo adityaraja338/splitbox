@@ -179,6 +179,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **Bill:** typing in the last line opens the next one. From `keep()` on, once the names don't fit, the bill lifts to
   the top bar and stays there with the empty line above Start (or above the keyboard); pulling down brings the headline
   back. The ✕ takes the place of the 0. The first line is always you, so its ✕ only clears the name.
+- **Only what starting a trip needs:** one short line under the headline, no labels on the bill, and one row of quiet links under it. The
+  field for a code opens from "Got a code?" (most friends come by link). With more on it, the first screen felt cluttered.
 - **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
   returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
   "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in).

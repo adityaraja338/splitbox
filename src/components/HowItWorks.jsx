@@ -79,8 +79,7 @@ export default function HowItWorks() {
             <div className="how-bill" data-step={step}>
               <p className="sr-only">{EXAMPLE}</p>
               <div aria-hidden="true">
-              <small className="lead">Trip name</small>
-              <b className="how-name"><Turn on={step > 0} from="e.g. Goa trip" to="Goa trip" /></b>
+              <b className="how-name"><Turn on={step > 0} from="Name your trip" to="Goa trip" /></b>
               <hr className="cut" />
               {PEOPLE.map(([name, what, paid, empty], i) => (
                 <div key={name} className={`how-row ${step > 0 ? 'has' : ''}`} style={{ '--i': i }}>

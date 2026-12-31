@@ -120,21 +120,18 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 :is(.bill-page, .how-page) .h-brand span { transition: opacity 0.16s; }
 [data-past] .h-title { opacity: 1; transform: none; }
 [data-past] .h-brand span { opacity: 0; }
-.h-left h1 { margin: 20px 0 12px; max-width: 7.2em; text-wrap: balance; transform-origin: 0 100%; }
-.h-left { position: relative; padding-bottom: 100px; }
+.h-left h1 { margin: 32px 0 14px; max-width: 7.2em; text-wrap: balance; transform-origin: 0 100%; }
+.h-left { position: relative; padding-bottom: 124px; }
 .h-right { position: relative; }
 .many .h-right { min-height: calc(100svh - var(--bar-h)); } /* room to lift all the way */
 .bill-form { background: var(--bill); color: var(--bill-ink); padding: 20px 20px 16px; border-radius: 18px 18px 0 0; -webkit-mask: var(--torn); mask: var(--torn); }
-.bill-name { display: block; position: relative; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--bill-hint); }
-.bill-name span { transition: opacity 0.16s; }
-.bill-name .ask { position: absolute; left: 0; top: 0; opacity: 0; color: var(--bill-ink); font-weight: 750; }
-.bill-name.missing .ask { opacity: 1; }
-.bill-name.missing .ask + span { opacity: 0; }
 .home .name, .home .name:focus, .home .pn, .home .pn:focus { border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--bill-ink); padding: 0; text-overflow: ellipsis; caret-color: #5eead4; }
 .home .name { display: block; height: 52px; padding-bottom: 6px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
-.home .name::placeholder, .home .pn::placeholder { color: var(--bill-hint); opacity: 1; }
+.home .name::placeholder { transition: color 0.16s; }
+.home .name[aria-invalid='true']::placeholder { color: var(--bill-ink); }
+.home .name:not([aria-invalid='true'])::placeholder, .home .pn::placeholder { color: var(--bill-hint); opacity: 1; }
 .cut { border: 0; border-top: 2px dashed var(--bill-rule); margin: 0; }
-.home .people-rows { padding: 12px 0 6px; }
+.home .people-rows { padding: 12px 0; }
 .bill-row { display: flex; align-items: center; gap: 12px; }
 .home .pn { flex: 1; height: 46px; font-size: 16px; }
 .dot { position: relative; width: 30px; height: 30px; flex: none; border-radius: 50%; border: 2px dashed var(--bill-hint); }
@@ -156,24 +153,25 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-end { background: var(--bill); padding-bottom: 20px; }
 .many .h-end { position: sticky; bottom: 0; z-index: 1; }
 .many .h-end::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: linear-gradient(to top, var(--bill), transparent); pointer-events: none; }
-.bill-total { display: flex; align-items: center; gap: 10px; padding: 12px 0 16px; font-weight: 800; font-size: 20px; }
+.bill-total { display: flex; align-items: center; gap: 10px; padding: 14px 0 20px; font-weight: 800; font-size: 20px; }
 .bill-total span:first-child { flex: 1; }
 .home .bill-total select { width: auto; field-sizing: content; max-width: 130px; min-height: 44px; border: 0; background-color: transparent; box-shadow: none; padding: 0 24px 0 8px; background-position: right 2px center; color: var(--bill-hint); font-weight: 650; font-size: 15px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c1e2da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .bill-total option { color: var(--text); background: var(--card); }
 .home .bill-error { padding: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--bill-warn); }
 .bill-form .h-go { background: #ffffff; color: #0b6153 !important; }
-.h-foot { padding: 16px 0 calc(30px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; font-size: 15px; }
+.h-foot { padding: 22px 0 calc(30px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 6px; font-size: 15px; }
 .h-foot > p { color: var(--h-soft); }
-.home .install-card { color: var(--text); margin: 0; font-size: 15px; }
+.h-foot .join { padding-top: 6px; }
+.home .install-card { color: var(--text); margin: 8px 0 0; font-size: 15px; }
 
 /* ---------- How it works ---------- */
 .home a.how-link { display: inline-flex; align-items: center; color: inherit; white-space: nowrap; transition: none; }
-.h-left > .how-link { position: absolute; left: 0; bottom: 20px; } /* in the free place beside the halves */
+.h-left > .how-link { position: absolute; left: 0; bottom: 28px; } /* in the free place beside the halves */
 .pile-page .h-bar > .how-link { position: absolute; left: 0; top: calc(200px + env(safe-area-inset-top, 0px)); pointer-events: auto; }
 .how-link.in-bar { display: none !important; }
 .h-tools { display: contents; }
 .h-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; }
-.home .h-links .privacy-link { margin: 0; flex: none; }
+.home .h-links .h-link { margin: 0; flex: none; color: var(--h-soft); font-weight: 600 !important; }
 .home .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .how-page { overflow: visible; } /* or the bill couldn't stay in view */
 .how-head { padding: 20px 0 108px; }
@@ -181,7 +179,6 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .how-side { position: sticky; top: var(--bar-h); z-index: 3; }
 .how-side .h-cap { position: absolute; left: 0; right: 0; top: 0; }
 .how-bill { --row: 36px; background: var(--bill); color: var(--bill-ink); padding: 16px 20px 26px; border-radius: 18px 18px 0 0; -webkit-mask: var(--torn); mask: var(--torn); font-variant-numeric: tabular-nums; }
-.how-bill small.lead { display: none; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--bill-hint); }
 .how-name { display: block; height: 40px; font-size: 26px; line-height: 32px; letter-spacing: -0.03em; font-weight: 800; }
 /* Two texts in one place, laid out from the start, so nothing moves when they change */
 .turn { display: inline-grid; }
@@ -429,7 +426,6 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .how-head h1 { max-width: 5em; }
   .how-side { grid-area: 1 / 2 / 3; align-self: start; top: 182px; }
   .how-bill { --row: 46px; padding: 28px 32px 36px; }
-  .how-bill small.lead { display: block; }
   .how-name { height: 52px; font-size: 28px; line-height: 46px; }
   .how-row { font-size: 16px; }
   .how-row .dot { width: 30px; height: 30px; }

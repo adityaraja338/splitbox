@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import { createTrip, prepareTrip } from '../api.js';
 import { forgetScroll, navigate } from '../router.js';
@@ -46,6 +47,7 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [joining, setJoining] = useState(false); // the field for a code is open
   const [many, setMany] = useState(false); // more names than fit: the bill can lift, Start stays in view
   const live = rows.filter((r) => !r.gone);
 
@@ -140,12 +142,18 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     return undefined;
   }
 
+  function askCode() {
+    flushSync(() => setJoining(!joining));
+    if (!joining) $('.join input').focus(); // right away, or iPhones don't open the keyboard
+  }
+
   async function start(e) {
     e.preventDefault();
     setError('');
     const title = $('.name');
     if (!name.trim()) {
       setMissing(true);
+      setError('Give the trip a name first.');
       const lift = $('.h-right').offsetTop - bar.current.offsetHeight;
       title.focus({ preventScroll: true });
       if (window.scrollY > lift) window.scrollTo({ top: lift, behavior: calm() });
@@ -194,21 +202,17 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
         <div className="h-right">
           <div className="h-cap"><Halves /></div>
           <form className="bill-form" onSubmit={start} noValidate>
-            <label className={`bill-name ${missing ? 'missing' : ''}`}>
-              <span className="ask" aria-hidden={!missing}>Where are you off to?</span>
-              <span aria-hidden={missing}>Trip name</span>
-              <input
-                className="name"
-                value={name}
-                onChange={(e) => { setName(e.target.value); if (e.target.value.trim()) setMissing(false); }}
-                onKeyDown={enter}
-                placeholder="e.g. Goa trip"
-                aria-label="Trip name"
-                aria-invalid={missing}
-                autoComplete="off"
-                maxLength={80}
-              />
-            </label>
+            <input
+              className="name"
+              value={name}
+              onChange={(e) => { setName(e.target.value); if (missing && e.target.value.trim()) { setMissing(false); setError(''); } }}
+              onKeyDown={enter}
+              placeholder="Name your trip"
+              aria-label="Trip name"
+              aria-invalid={missing}
+              autoComplete="off"
+              maxLength={80}
+            />
             <hr className="cut" />
             <ul className="people-rows" aria-label="Who’s in?">
               {rows.map((r) => {
@@ -263,12 +267,13 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
           </form>
 
           <div className="h-foot">
-            <p>Free. No sign-up needed. Works without signal.</p>
-            <JoinField />
+            <p>Free. No sign-up needed.</p>
             <div className="h-links">
-              <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Coming from Splitwise? Bring your group.</button>
+              <button type="button" className="h-link code-link" aria-expanded={joining} onClick={askCode}>Got a code?</button>
+              <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Import from Splitwise</button>
               <PrivacyLink>Privacy</PrivacyLink>
             </div>
+            <Collapse>{joining && <JoinField />}</Collapse>
             {/* Last: the browser offers installing a moment after load, which would push things down */}
             <InstallCard />
           </div>

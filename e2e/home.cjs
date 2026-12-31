@@ -30,10 +30,10 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
   const bill = async () => {
     const p = await open();
     await p.click('text=Start the trip');
-    ok('no name: asks where, in the field', await p.evaluate(() => document.activeElement.matches('.name') && getComputedStyle(document.querySelector('.ask')).display !== 'none' && !!document.querySelector('.missing')));
+    ok('no name: says so, with the cursor in the field', await p.evaluate(() => document.activeElement.matches('.name[aria-invalid="true"]') && /a name first/.test(document.querySelector('.bill-error')?.textContent)));
     await p.keyboard.type('Manali');
     await wait(p, 250);
-    ok('typing a name takes the question away', !(await p.$('.missing')));
+    ok('typing a name takes that away', await p.waitForSelector('.bill-error', { state: 'detached' }).then(() => true, () => false) && !(await p.$('.name[aria-invalid="true"]')));
     await p.keyboard.press('Enter');
     await add(p, PEOPLE.slice(0, 2));
     ok('each name opens the next line', same(await names(p), ['Asha', 'Ravi', '']), await names(p));
@@ -195,6 +195,10 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('phone held sideways: a trip and both actions in view', await l.evaluate(() => document.querySelector('.stub').getBoundingClientRect().bottom < document.querySelector('.h-pin').getBoundingClientRect().top && document.querySelector('.h-pin').getBoundingClientRect().bottom <= innerHeight));
     const s = await open({ width: 390, height: 664 });
     ok('short phone: the bill with its button fits', await s.evaluate(() => document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight));
+    await s.click('.code-link');
+    ok('Got a code? opens the field, ready to type', await s.evaluate(() => document.activeElement.matches('.join input')));
+    await s.click('.code-link');
+    ok('and puts it away again', await s.waitForSelector('.join', { state: 'detached' }).then(() => true, () => false));
     const still = await open({ reducedMotion: 'reduce' });
     await wait(still, 2600);
     ok('reduced motion: nothing moves on its own', await still.evaluate(() => document.getAnimations().length === 0));

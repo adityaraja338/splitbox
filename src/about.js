@@ -7,7 +7,7 @@ export const HOW_PATH = '/how-it-works';
 export const HOW_TITLE = 'How it works: split expenses in three steps | Splitbox';
 export const HOW_DESCRIPTION = 'Start a trip, add what people paid, and see who owes whom. How Splitbox works, who can see your expenses, and moving over from Splitwise.';
 export const HEADLINE = 'Put it all on one bill.';
-export const SUB = 'Write down who paid. We’ll work out who owes whom. No money moves here.';
+export const SUB = 'See who paid, and who owes whom.';
 
 export const INTRO = 'Splitbox is a free way to split expenses with friends. Use it for a trip, a shared flat or one long dinner.';
 
