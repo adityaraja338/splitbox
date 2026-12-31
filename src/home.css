@@ -284,13 +284,13 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 
 /* Computer: headline and halves on the left stay put, the bill on the right */
 @media (min-width: 840px) and (min-height: 560px) {
-  .home { --pad: 64px; --bar-h: 64px; max-width: 1200px; }
+  .home { --pad: 64px; --bar-h: 72px; max-width: 1200px; }
   .home h1 { font-size: clamp(64px, 7.6vw, 92px); }
   .h-sub { font-size: 20px; }
   .h-cap, .pile-page .h-cover { display: none; }
   .h-brand { top: 28px; }
   .h-title { display: none; }
-  .h-wide { display: grid; grid-template-columns: 1.1fr 1fr; gap: 70px; margin-top: 22px; }
+  .h-wide { display: grid; grid-template-columns: 1.1fr 1fr; gap: 70px; margin-top: 14px; }
   .bill-page .h-wide { overflow-y: clip; } /* the halves peek out of the bottom of the first screen */
   .about { padding: 80px 0 110px; }
   .about h2 { font-size: 56px; margin-bottom: 18px; }
@@ -378,8 +378,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .h-account.in b, .account-face { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--h-strong); color: var(--h-on-strong); font-size: 17px; font-weight: 750; }
 .home .privacy-link { display: flex; width: fit-content; align-items: center; color: inherit; margin-top: 14px; }
 @media (min-width: 840px) and (min-height: 560px) {
-  .home .h-account { left: 142px; right: auto; top: 24px; }
-  [data-staging] .home .h-account { left: 184px; }
+  .home .h-account { top: 24px; }
 }
 
 .account-sheet .modal-body { display: grid; gap: 14px; line-height: 1.5; }
