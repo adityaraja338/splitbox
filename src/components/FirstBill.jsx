@@ -73,7 +73,10 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
       const e = k * k * (3 - 2 * k);
       const [h1, sub, pair] = [$('.h-left h1'), $('.h-left .h-sub'), $('.h-cap .halves')];
       const small = 60 / pair.offsetHeight; // fits the bar; read before anything is written
-      const lifts = !window.matchMedia(WIDE).matches; 
+      const lifts = !window.matchMedia(WIDE).matches;
+      const more = $('.h-more');
+      const covered = lifts && $('.bill-form').getBoundingClientRect().bottom > more.getBoundingClientRect().top + 12;
+      more.toggleAttribute('data-tuck', covered);
       h1.style.opacity = lifts ? Math.max(0, 1 - k * 1.7) : '';
       h1.style.transform = lifts ? `scale(${1 - 0.25 * e})` : '';
       sub.style.opacity = lifts ? Math.max(0, 1 - k * 2.6) : '';
@@ -86,7 +89,9 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
     go();
     window.addEventListener('scroll', go, { passive: true });
     window.addEventListener('resize', go);
-    return () => { window.removeEventListener('scroll', go); window.removeEventListener('resize', go); };
+    const grows = new ResizeObserver(go); // names were added
+    grows.observe($('.bill-form'));
+    return () => { grows.disconnect(); window.removeEventListener('scroll', go); window.removeEventListener('resize', go); };
   }, []);
 
   // A new line: once the bill no longer fits, lift it, then keep the empty line above Start or the keyboard
@@ -311,17 +316,17 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
 
         </div>
 
-        {/* The other half of the bill: for a trip that's already there */}
+        {/* For a trip that's already there */}
         <div className="h-more">
-          <section className="have" aria-label="Open a trip"><JoinField /></section>
+          <section aria-label="Open a trip"><JoinField /></section>
           <div className="h-foot">
             <button type="button" className="h-link import-link" onClick={() => setImporting(true)}>Import from Splitwise</button>
             <PrivacyLink>Privacy</PrivacyLink>
           </div>
-          {/* Last: the browser offers installing a moment after load, which would push things down */}
-          <InstallCard />
         </div>
       </div>
+      {/* Last: the browser offers installing a moment after load, which would push things down */}
+      <InstallCard />
     </div>
     {importing && <ImportSheet onClose={() => setImporting(false)} />}
     <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />

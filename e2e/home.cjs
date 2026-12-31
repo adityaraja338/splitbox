@@ -234,6 +234,25 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     }
     const tiny = await open({ width: 320, height: 568 });
     ok('320px: what the code field is for fits in it', await tiny.$eval('.join-row input', (i) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(i).font; return c.measureText(i.placeholder).width <= i.clientWidth; }));
+    // The code field sits at the bottom of the screen in both steps, and never under the bill
+    const low = await open({ width: 412, height: 800 });
+    const field = () => low.evaluate(() => { const r = document.querySelector('.join-row').getBoundingClientRect(), b = document.querySelector('.bill-form').getBoundingClientRect(); return { low: r.bottom > innerHeight - 100 && r.bottom <= innerHeight, clear: b.bottom <= r.top, shown: getComputedStyle(document.querySelector('.h-more')).visibility === 'visible' }; });
+    const good = { low: true, clear: true, shown: true };
+    ok('the code field is at the bottom', same(await field(), good), await field());
+    await low.fill('.name', 'Goa');
+    await low.click('.h-start');
+    await wait(low, 700);
+    ok('with who’s in open too', same(await field(), good), await field());
+    await low.focus('.bill-currency select');
+    ok('the currency’s arrow doesn’t repeat when it’s focused', await low.$eval('.bill-currency select', (e) => getComputedStyle(e).backgroundRepeat) === 'no-repeat', await low.$eval('.bill-currency select', (e) => getComputedStyle(e).backgroundRepeat));
+    await low.focus('.pn');
+    await add(low, PEOPLE.slice(0, 10));
+    await scroll(low, 200);
+    await wait(low);
+    ok('a long list: it makes way', !(await field()).shown, await field());
+    await scroll(low, 1e5);
+    await wait(low);
+    ok('and is there at the end', same(await field(), good), await field());
     const still = await open({ reducedMotion: 'reduce' });
     await wait(still, 2600);
     ok('reduced motion: nothing moves on its own', await still.evaluate(() => document.getAnimations().length === 0));

@@ -184,7 +184,7 @@ input, select {
   transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 input::placeholder { color: var(--muted); }
-input:focus, select:focus { outline: none; border-color: var(--brand); box-shadow: var(--ring); background: var(--card); }
+input:focus, select:focus { outline: none; border-color: var(--brand); box-shadow: var(--ring); background-color: var(--card); } /* not `background`: that resets a select's arrow */
 select {
   appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a93a3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

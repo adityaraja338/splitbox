@@ -180,8 +180,9 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   while names are typed; only when they no longer fit does it scroll, a line at a time, with the empty line above Start (or above the
   keyboard). With a mouse it lifts once the names don't fit (`keep()`). Pulling down brings the headline
   back. The first line is always you, so its ✕ only clears the name.
-- **One bill, two halves:** the green one starts a trip, the white one behind its torn edge takes a code or link. The trip's name is written straight on the
-  paper; the code has a lightly tinted field with a subtle border (a strong one was rejected), since without one it wasn't clear where to type. Both are in view on a 360×640 phone (`e2e/home.cjs`).
+- **The code field is at the bottom of the screen**, like on "Your trips" (`.h-more`), both in view on a 360×640 phone (`e2e/home.cjs`). It was the bill's white
+  half, but that left the lower half of the screen empty with the keyboard closed. While the bill reaches it, it hides (`data-tuck`) and shows at the end of
+  the page. On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
 - **Two steps, and the button says which:** first only the trip's name ("Add people"), then who's in and the currency ("Start the trip", `open`).
   **Only the button or Enter goes on, never typing**, and nothing moves while someone types: names that opened by themselves were disturbing on phones.
   When the keyboard opens for the name, the page moves once so the button is above it. Everything else is one line under the headline and two quiet
@@ -193,7 +194,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
-- On a first visit on a computer, and on a phone held sideways, the headline is on the left and the whole bill with the halves on the right.
+- On a first visit on a computer, and on a phone held sideways, the headline is on the left and the bill with the halves and the code field on the right.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at
   the field in use, blink, and rest after 5s without a touch (WCAG 2.2.2). The opening (one bill tears in two) plays once
   per device: the one exception to "nothing animates on first load". Text and buttons never wait for it.
@@ -508,7 +509,7 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
 - **No layout shifts** (`e2e/layout-shift.cjs` measures them): `TripSkeleton` must match the loaded
   page's sizes; the trip waits for its first entries snapshot (max 2.5s) so "₹0" never flashes;
   things that appear late must not push content (the offline note replaces the "3 people" line, the
-  install card is last on the home page, the split help is below the list). Fonts are preloaded in
+  install card is last on the home page, below the first screen, the split help is below the list). Fonts are preloaded in
   `index.html`, with a size-matched Arial fallback; `scrollbar-gutter: stable` keeps the width.
 - Font: Plus Jakarta Sans (variable), self-hosted via `@fontsource-variable/plus-jakarta-sans` and
   precached by the service worker (`woff2` in `globPatterns`). The ₹ glyph lives in its latin-ext
