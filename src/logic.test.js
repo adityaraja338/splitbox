@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   parseAmount, isSum, resolveSum, formatMoney, distribute, expenseShares, validateExpense,
-  computeBalances, suggestSettlements, normalizeCode, generateCode,
+  computeBalances, suggestSettlements, normalizeCode, joinProblem, generateCode,
   splitDeleted, canRestore, isPersonUsed, tripPeople,
   entryPeople, expensePayers, payerFields, payerLabel, budgetStatus,
 } from './logic.js';
@@ -243,5 +243,15 @@ describe('several payers', () => {
     const e = hotel({ payers: { a: 50000, b: 50000 }, split: { mode: 'equal', parts: { c: 1 } } });
     expect(isPersonUsed('b', [e])).toBe(true);
     expect(entryPeople(e).sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('joinProblem', () => {
+  it('says what is wrong with a code', () => {
+    expect(joinProblem('ABC')).toMatch(/too short/);
+    expect(joinProblem('HTTPSEXAMPLECOMPAGE')).toMatch(/isn’t a trip code/);
+    expect(joinProblem('HELLO10OIL')).toBe(''); // looked up all the same
+    expect(joinProblem('HELLO10OIL', true)).toMatch(/0, O, 1 or I/);
+    expect(joinProblem('ABCDEFGH22', true)).toMatch(/Check it again/);
   });
 });

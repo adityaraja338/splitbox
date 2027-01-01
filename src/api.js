@@ -1,5 +1,5 @@
 import {
-  doc, collection, getDoc, setDoc, updateDoc,
+  doc, collection, setDoc, updateDoc,
   onSnapshot, getDocFromCache, getDocsFromCache, runTransaction, writeBatch, serverTimestamp, deleteField, query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, ensureUser, currentUid } from './firebase.js';
@@ -35,10 +35,6 @@ export async function createTrip({ name, currency, people }) {
   throw new Error('Could not create trip, please try again');
 }
 
-export async function tripExists(code) {
-  const snap = await getDoc(tripRef(code));
-  return snap.exists();
-}
 
 /**
  * onData(trip, { fromCache }): trip is null when the document doesn't exist.
@@ -59,6 +55,25 @@ export function watchEntries(code, onData, onError) {
     (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })), snap.metadata),
     onError,
   );
+}
+
+/**
+ * Is there a trip with this code? One on this device counts at once, also offline. Listens rather than asks once: after a
+ * failure Firestore answers "offline" straight away for a while, even with the connection back, but a listener gets through.
+ */
+export function findTrip(code, ms = 12000) {
+  return new Promise((resolve, reject) => {
+    let stop = null;
+    let timer = 0;
+    const end = (settle, value) => { clearTimeout(timer); settle(value); queueMicrotask(() => stop?.()); };
+    const offline = () => end(reject, new Error('unavailable'));
+    timer = setTimeout(offline, ms);
+    stop = watchTrip(code, (trip, { fromCache }) => {
+      if (trip) end(resolve, true);
+      else if (!fromCache) end(resolve, false);
+      else if (!navigator.onLine) offline();
+    }, (err) => end(reject, err));
+  });
 }
 
 let prepared = null;

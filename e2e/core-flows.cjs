@@ -117,7 +117,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   const c = await mk();
   await c.goto(BASE);
   await c.fill('input[aria-label="Trip code or link"]', url.split('/t/')[1].toLowerCase());
-  await c.click('button:text-is("Open")');
+  await c.getByRole('button', { name: 'Open', exact: true }).click();
 
   await c.waitForSelector('text=Who are you?');
   await c.fill('input[placeholder="Not listed? Add your name"]', 'Eve');

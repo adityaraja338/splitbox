@@ -1,0 +1,108 @@
+// E2E check (Playwright). See e2e/README.md for how to run it.
+// Opening a trip by its code: a loader while it's looked up, and a clear message, in view, when it can't be.
+const { chromium } = require('playwright');
+const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
+
+(async () => {
+  const br = await chromium.launch();
+  const errs = [];
+  const ok = (label, good, got) => { console.log(good ? 'ok  ' : 'FAIL', label, good ? '' : JSON.stringify(got)); if (!good) process.exitCode = 1; };
+  const open = async ({ width = 412, height = 800, trips } = {}) => {
+    const phone = width < 840;
+    const ctx = await br.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(16000);
+    p.on('pageerror', (e) => errs.push(e.message));
+    if (trips) await p.addInitScript((t) => { localStorage.recentTrips = t; }, JSON.stringify(trips));
+    await p.goto(BASE);
+    await p.waitForSelector('.home[data-ready]');
+    await p.waitForTimeout(500);
+    return p;
+  };
+  // The server answers after `ms`, or never
+  const slow = async (p, ms) => {
+    const held = [];
+    await p.route(/:8080\//, async (r) => { if (ms === Infinity) { held.push(r); return; } await new Promise((d) => { setTimeout(d, ms); }); await r.continue().catch(() => {}); });
+    return async () => { await p.unroute(/:8080\//); for (const r of held) await r.abort().catch(() => {}); };
+  };
+  const look = async (p, code) => { await p.fill('.join-row input', code); await p.click('.join-go'); };
+  const error = async (p) => { await p.waitForSelector('.join-error'); await p.waitForTimeout(350); return p.innerText('.join-error'); };
+  const state = (p) => p.evaluate(() => {
+    const q = (s) => document.querySelector(s), b = q('.join-go');
+    return { busy: b.getAttribute('aria-busy') === 'true' && getComputedStyle(b.querySelector('i')).opacity > 0.9 && getComputedStyle(b.querySelector('span')).opacity < 0.1, width: b.offsetWidth, top: Math.round(q('.join-row').getBoundingClientRect().top), focus: document.activeElement === q('.join-row input') };
+  });
+
+  const a = await open();
+  await a.fill('input[aria-label="Trip name"]', 'Goa');
+  await a.fill('input[aria-label="Your name"]', 'Asha');
+  await a.click('text=Start the trip');
+  await a.waitForURL(/\/t\//);
+  const code = a.url().split('/t/')[1];
+  await a.waitForTimeout(1500);
+
+  const right = async () => {
+    const p = await open();
+    const before = await state(p);
+    const calm = await slow(p, 1500);
+    await look(p, code.toLowerCase());
+    await p.waitForTimeout(300);
+    const now = await state(p);
+    ok('a loader on the button, which keeps its size', now.busy && now.width === before.width, [before, now]);
+    ok('the keyboard stays open', now.focus, now);
+    await p.waitForSelector('.join-slow');
+    ok('a slow connection: says it is still looking', /Still looking/.test(await p.innerText('.join-slow')));
+    await p.waitForURL(/\/t\//);
+    await calm();
+    ok('then the trip opens', await p.waitForSelector('.modal .pick, .hero-card').then(() => true, () => false));
+  };
+
+  const wrong = async () => {
+    for (const [width, height, trips] of [[412, 800], [360, 640], [412, 800, [{ code: 'ABCDEFGH22', name: 'Flat', people: ['Asha'] }]], [1280, 800]]) {
+      const p = await open({ width, height, trips });
+      const label = `${width}×${height}${trips ? ' with trips' : ''}`;
+      await p.click('.join-row input');
+      const before = await state(p);
+      await look(p, 'ABC');
+      ok(`${label}: too short`, /too short/.test(await error(p)));
+      await look(p, 'ZZZZZZZZZZ');
+      await p.waitForFunction(() => /No trip has/.test(document.querySelector('.join-error:not(.closing *)')?.textContent));
+      await p.waitForTimeout(350);
+      const after = await state(p);
+      ok(`${label}: no such trip, and it can be tried again`, !after.busy && after.focus, after);
+      const where = await p.evaluate(() => { const e = document.querySelector('.join-error').getBoundingClientRect(), r = document.querySelector('.join-row').getBoundingClientRect(); return { above: e.bottom <= r.top + 1, seen: e.top >= 0 && r.bottom <= innerHeight }; });
+      ok(`${label}: said above the field, both in view`, where.above && where.seen, where);
+      ok(`${label}: the field stays put (or it would slide behind the keyboard)`, after.top === before.top, after.top - before.top);
+      await p.fill('.join-row input', 'ZZZ');
+      ok(`${label}: gone once they type`, await p.waitForSelector('.join-error', { state: 'detached' }).then(() => true, () => false));
+    }
+    const p = await open();
+    await look(p, 'HELLO10OIL');
+    ok('letters our codes never have: says which', /0, O, 1 or I/.test(await error(p)));
+  };
+
+  const offline = async () => {
+    const p = await open();
+    await p.context().setOffline(true);
+    await look(p, code);
+    ok('no connection: says so', /Can't reach the server/.test(await error(p)));
+    await p.context().setOffline(false);
+    await p.click('.join-go');
+    ok('back online: the same button works', await p.waitForURL(/\/t\//).then(() => true, () => false));
+  };
+
+  const hangs = async () => {
+    const p = await open();
+    const calm = await slow(p, Infinity);
+    await look(p, code);
+    const t0 = Date.now();
+    ok('no answer at all: gives up and says so', /Can't reach the server/.test(await error(p)) && Date.now() - t0 < 14000, Date.now() - t0);
+    await calm();
+    await p.click('.join-go');
+    ok('and works once it is back', await p.waitForURL(/\/t\//).then(() => true, () => false));
+  };
+
+  await Promise.all([right(), wrong(), offline(), hangs()]);
+  console.log('ERRORS', errs);
+  if (errs.length) process.exitCode = 1;
+  await br.close();
+})().catch((e) => { console.log('FAIL', e.message); process.exit(1); });

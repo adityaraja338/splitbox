@@ -17,6 +17,16 @@ export function normalizeCode(input) {
   return s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
+/** Why this (normalised) code can't be opened, or ''. `missing`: it was looked up, and there's no such trip. */
+export function joinProblem(code, missing = false) {
+  if (code.length < 6) return 'That code is too short. Check it again.';
+  if (code.length > 16) return 'That isn’t a trip code. Try the trip’s link.';
+  if (!missing) return '';
+  return /[01IO]/.test(code) // our codes leave these out, since they look alike
+    ? 'No such trip. Codes never have 0, O, 1 or I.'
+    : 'No trip has that code. Check it again.';
+}
+
 /** The id in a pasted view-only link (…/v/ID), or null. */
 export const viewIdFrom = (input) => String(input || '').match(/\/v\/([A-Za-z0-9]+)/)?.[1].toUpperCase() ?? null;
 

@@ -35,6 +35,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | Script | What it checks |
 | --- | --- |
 | `account.cjs` | Optional Google login. The script plays Google (the Auth emulator takes unsigned tokens): trips on a second device, privacy against other accounts, signing out both ways, offline, deleting the account |
+| `join.cjs` | Opening a trip by its code: the loader, slow and hanging connections, offline and back, wrong codes; messages above the field and in view |
 | `glance.cjs` | The home page on a computer: the trip that's pointed at beside the list. Same balance as its own page, swaps gradually, stays up to date, fits from 840×560 up |
 | `how.cjs` | How it works (`/how-it-works`): the link in the same place on both home pages at nine sizes, the bill that comes along and fills in on scroll, back with what was typed, sideways, reduced motion |
 | `home.cjs` | Home page: names on the bill (next line, ✕, doubles), the bill lifts and comes back, the pile grows on scroll, the code field hides, taking a trip off the list + Undo, back button, sideways, computer, reduced motion |

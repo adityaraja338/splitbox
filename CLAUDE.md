@@ -183,6 +183,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   is scrolled the halves ride into the bar on the bill.
 - **The code field is at the bottom of the screen**, like on "Your trips" (`.h-more`), or right after the bill when that's longer; both in view at first on a
   412×800 phone, and the bill with its button on 360×640 (`e2e/home.cjs`). On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
+- **Opening a code** (`JoinField.jsx`, `findTrip` in api.js): the button becomes a loader, "Still looking" after 3s, gives up after 12s. Messages go
+  **above** the field: below it the keyboard covered them, and it looked as if nothing happened (`e2e/join.cjs`).
 - **One step:** the name, who's in and the currency are on the bill from the start, with one button. Opening the names while typing was disturbing on phones,
   and a second step behind an "Add people" button wasn't needed once the code field had left the bill. Nothing opens or moves while the trip's name is typed.
   Everything else is one line under the headline and two quiet

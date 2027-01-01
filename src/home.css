@@ -111,7 +111,19 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .home .join-row input::placeholder { color: color-mix(in srgb, var(--h-ink) 74%, transparent); }
 .home .join-row button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; font-weight: 750; background: var(--h-join); color: var(--h-on-join); transition: transform 0.12s; }
 .home .join-row button:active { transform: scale(0.96); }
-.home .join-error { padding: 8px 2px 0; font-size: 15px; font-weight: 600; color: var(--h-warn); }
+.home .join-go { display: grid; place-items: center; }
+.home .join-go > * { grid-area: 1 / 1; transition: opacity 0.14s, scale 0.2s var(--ease); }
+.home .join-go i { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; opacity: 0; scale: 0.5; }
+.home .busy .join-go span { opacity: 0; scale: 0.8; }
+.home .busy .join-go i { opacity: 1; scale: 1; animation: spin 0.7s linear infinite; }
+.home :is(.join-error, .join-slow) { padding: 0 2px 8px; font-size: 15px; font-weight: 600; }
+.home .join-error { color: var(--h-warn); }
+/* On the bill's page it floats over the gap above: pushed down, the field would slide behind the keyboard */
+.bill-page .join { position: relative; }
+.bill-page .join > .collapse { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 2; }
+/* a small speech bubble */
+.bill-page .join :is(.join-error, .join-slow) { width: fit-content; padding: 8px 12px; border-radius: 12px 12px 12px 4px; font-size: 14px; line-height: 1.35; text-wrap: balance; background: #d9f4ec; color: #06362f; }
+.bill-page .join .join-error { background: #ffdcd2; color: #5c1a0c; }
 
 /* ---------- The bill ---------- */
 .h-title {
