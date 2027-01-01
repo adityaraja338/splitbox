@@ -641,15 +641,15 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) scale(1); }
 .sub-line.offline-note { display: flex; align-items: center; gap: 5px; color: var(--warn-text); font-weight: 600; white-space: nowrap; }
 .toast {
   position: fixed; left: 50%; bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  display: inline-flex; align-items: center; gap: 9px; background: #101828; color: #fff; padding: 11px 16px 11px 13px;
-  border-radius: 14px; font-size: 0.88rem; font-weight: 600; z-index: 60; box-shadow: 0 16px 32px -12px rgba(16, 24, 40, 0.5);
+  display: inline-flex; align-items: center; gap: 9px; background: #101828; color: #fff; padding: 11px 18px 11px 15px;
+  border-radius: 25px; font-size: 0.88rem; font-weight: 600; z-index: 60; box-shadow: 0 16px 32px -12px rgba(16, 24, 40, 0.5);
   width: max-content; max-width: calc(100% - 32px); animation: toast-in 0.3s var(--ease) both;
 }
 .toast svg { color: #5eead4; flex: none; }
 .toast.bad svg { color: #ffb4a8; }
-.toast.has-undo { padding: 5px 6px 5px 13px; }
+.toast.has-undo { padding: 5px 7px 5px 16px; }
 .toast-undo {
-  font: inherit; font-weight: 750; color: #5eead4; background: none; border: 0; border-radius: 10px;
+  font: inherit; font-weight: 750; color: #5eead4; background: none; border: 0; border-radius: 20px; white-space: nowrap;
   min-height: 40px; padding: 0 12px; margin-left: 4px; cursor: pointer;
 }
 .toast-undo:hover { background: rgba(127, 127, 127, 0.18); }
@@ -1026,10 +1026,6 @@ html[data-nav='back'] { --slide: -18px; }
 
 .toast.closing { animation: toast-out 0.18s ease-in both; }
 .update-banner.closing { animation: drop-out 0.18s ease-in both; }
-.toast.top { top: calc(6px + env(safe-area-inset-top)); bottom: auto; min-height: 52px; animation-name: drop-in; }
-.toast.top .toast-undo { margin-left: auto; white-space: nowrap; }
-@media (max-width: 599px) { .toast.top { width: calc(100% - 16px); max-width: none; } } /* covers the bar, instead of half of it */
-.toast.top.closing { animation-name: drop-out; }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, 10px); } }
 @keyframes drop-out { to { opacity: 0; transform: translate(-50%, -10px); } }
 .filter-btn { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.12s; }

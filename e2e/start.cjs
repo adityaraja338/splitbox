@@ -38,7 +38,7 @@ const COMMIT = /documents:commit/;
       const e = q('.toast.bad:not(.closing)').getBoundingClientRect();
       return {
         name: q('.name').value, who: [...document.querySelectorAll('.pn')].map((i) => i.value).filter(Boolean).join(), ready: !q('.h-start').disabled,
-        plane: Number(getComputedStyle(q('.h-plane')).opacity), flew: Boolean(window.__flew), slow: Boolean(q('.toast.top:not(.bad)')), seen: e.top >= 0 && e.bottom <= b.top && e.left >= 0 && e.right <= innerWidth && b.bottom <= innerHeight + 1,
+        plane: Number(getComputedStyle(q('.h-plane')).opacity), flew: Boolean(window.__flew), slow: Boolean(q('.toast:not(.bad)')), seen: e.top >= 0 && (e.bottom <= b.top || e.top >= b.bottom) && e.bottom <= innerHeight && e.left >= 0 && e.right <= innerWidth && b.bottom <= innerHeight + 1,
       };
     });
     ok(`${label}: nothing typed is lost, the plane stayed on the ground, message and button in view`, s.name === 'Goa' && s.who === 'Asha,Ravi' && s.ready && s.plane === 0 && !s.flew && !s.slow && s.seen, s);
@@ -63,7 +63,7 @@ const COMMIT = /documents:commit/;
     const p = await filled({ width: 320, height: 640 });
     await p.route(SERVER, async (r) => { await wait(2200); await r.continue().catch(() => {}); });
     await start(p);
-    ok('slow: says it is still trying', await p.waitForSelector('.toast.top:not(.bad)').then(() => true, () => false));
+    ok('slow: says it is still trying', await p.waitForSelector('.toast:not(.bad)').then(() => true, () => false));
     await p.waitForTimeout(700);
     const gap = await p.evaluate(() => {
       const b = document.querySelector('.h-start');
@@ -74,6 +74,7 @@ const COMMIT = /documents:commit/;
       return word.getBoundingClientRect().left - (plane.left + plane.width / 2 + 23);
     });
     ok('slow: the plane stops before the word', gap > 0, gap);
+    ok('slow: the message is clear of the button', await p.evaluate(() => { const b = document.querySelector('.h-start')?.getBoundingClientRect(); const e = document.querySelector('.toast')?.getBoundingClientRect(); return !b || !e || e.bottom <= b.top || e.top >= b.bottom; }));
     ok('slow: the button stays in view', await p.evaluate(() => { const b = document.querySelector('.h-start'); return !b || b.getBoundingClientRect().bottom <= innerHeight + 1; }));
     ok('slow: and then the trip opens, with the plane', await opens(p) && await p.evaluate(() => Boolean(window.__flew)));
   };
@@ -117,8 +118,13 @@ const COMMIT = /documents:commit/;
     const said = await error(p);
     ok('refused: says it did not work', /That didn’t work/.test(said), said);
     await again('refused', p);
+    await start(p);
+    await error(p);
+    ok('it goes by itself after a while, like other toasts', await p.waitForSelector('.toast', { state: 'detached', timeout: 9000 }).then(() => true, () => false));
+    await start(p);
+    await error(p);
     await p.fill('.pn >> nth=1', 'Ravi K');
-    ok('changing something takes the message away', await p.waitForSelector('.toast', { state: 'detached' }).then(() => true, () => false));
+    ok('changing something takes the message away', await p.waitForSelector('.toast', { state: 'detached', timeout: 1500 }).then(() => true, () => false));
   };
 
   // Gone to another page while it was being made: don't pull them out of it

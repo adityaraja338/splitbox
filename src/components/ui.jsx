@@ -269,7 +269,7 @@ export function Segmented({ options, value, onChange, label }) {
 
 /* ---------- Feedback ---------- */
 
-/** `toast` = { message, undo? or action?: [label, fn], id, bad?, icon?, top? }. A new id restarts the animation. */
+/** `toast` = { message, undo? or action?: [label, fn], id, bad?, icon?, lift?: px from the bottom }. A new id restarts the animation. */
 export function Toast({ toast }) {
   const { mounted, closing, value } = usePresence(toast, 180);
   if (!mounted) return null;
@@ -278,7 +278,7 @@ export function Toast({ toast }) {
   const bad = value.bad ?? /fail|couldn|can't|cannot|error|part of some/i.test(message);
   const Icon = value.icon ?? (bad ? AlertCircle : CheckCircle2);
   return (
-    <div key={id} className={`toast ${value.top ? 'top' : ''} ${bad ? 'bad' : ''} ${act ? 'has-undo' : ''} ${closing ? 'closing' : ''}`} role={value.bad ? 'alert' : 'status'} inert={closing}>
+    <div key={id} style={value.lift ? { bottom: value.lift } : undefined} className={`toast ${bad ? 'bad' : ''} ${act ? 'has-undo' : ''} ${closing ? 'closing' : ''}`} role={value.bad ? 'alert' : 'status'} inert={closing}>
       <Icon size={18} />
       <span>{message}</span>
       {act && <button type="button" className="toast-undo" onClick={act}>{label}</button>}

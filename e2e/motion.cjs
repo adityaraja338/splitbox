@@ -185,7 +185,7 @@ const CHECKS = [
     await p.route(/:8080\//, () => {}); // no answer
     await p.click('.h-start');
     await p.waitForTimeout(2600);
-    // A toast at the top: comes in and goes out gradually, moving and fading
+    // A toast comes in and goes out gradually, moving and fading
     const toast = async (label, sel, tap) => {
       const seen = p.evaluate((s) => new Promise((done) => {
         const all = new Set();
@@ -203,10 +203,10 @@ const CHECKS = [
       console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}${label}: ${n} steps`);
       if (!good) process.exitCode = 1;
     };
-    await toast('slow connection, when starting a trip', '.toast.top:not(.closing)');
-    await p.waitForSelector('.toast.top.bad');
+    await toast('slow connection, when starting a trip', '.toast:not(.closing)');
+    await p.waitForSelector('.toast.bad');
     await p.waitForTimeout(500);
-    await toast('and its message leaves', '.toast.top.closing', () => p.fill('.name', 'Doubles!'));
+    await toast('and its message leaves', '.toast.closing', () => p.fill('.name', 'Doubles!'));
     await p.unrouteAll({ behavior: 'ignoreErrors' });
     await p.goto(`${BASE}/new`);
     await p.waitForSelector('[data-ready]');

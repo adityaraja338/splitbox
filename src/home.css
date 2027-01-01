@@ -293,8 +293,8 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-pin.tuck { transform: translateY(66px); }
 .h-pin.tuck .join { opacity: 0; }
 
-.bill-page ~ .toast:not(.top) { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-@media (max-width: 839px) { .bill-page ~ .toast:not(.top) { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } } /* under the code field */
+.bill-page ~ .toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 839px) { .bill-page ~ .toast { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } } /* under the code field */
 
 /* A bill turns into the trip's balance card and back, and the name glides along. Only between here and a trip
    (data-opens, transition.js), so changing tabs leaves the card alone. */

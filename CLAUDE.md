@@ -186,8 +186,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **Opening a code** (`JoinField.jsx`, `findTrip` in api.js): the button becomes a loader, "Still looking" after 3s, gives up after 12s. Messages go
   **above** the field: below it the keyboard covered them, and it looked as if nothing happened (`e2e/join.cjs`).
 - **When starting fails** (`start` in `FirstBill.jsx`, `createTrip`): offline is said at once, without the plane; "Slow connection" after 3s; gives up after
-  12s, and the plane rolls back. These are toasts at the top with "Try again" (`TROUBLE`): at the bottom they'd cover the button, the code field or end up under the
-  keyboard. They stay until something is done. **What's wrong with what was typed is said right at that field**, never in a toast. Between the currency and the button
+  12s, and the plane rolls back. These are the same toast as everywhere (`TROUBLE`), with "Try again", at the bottom for 7s; only
+  where the Start button is down there too (short phones) it sits right above it (`lift`). A bar of its own at the top was rejected: one kind of toast. **What's wrong with what was typed is said right at that field**, never in a toast. Between the currency and the button
   (pushing it down) was rejected. **The same trip tried again keeps its code and ids**: the first try may have reached the server after all, and it mustn't become two
   (`e2e/start.cjs`).
 - **Whoever starts a trip isn't asked "Who are you?"**: the first line said "Your name" (`setMe` in `FirstBill.jsx`). Only when it's left empty, and everyone who joins.
@@ -501,7 +501,7 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   | Any tabs or segmented control | `<Segmented>` in `ui.jsx`, or class `slider` with `<SlideThumb index count />` as first child: one highlight slides to the active tab, stretching on the way and squashing as it lands. What the tab changes fades in |
   | Sheet or dialog | `Modal` / `askConfirm()`; the exit is built in (`useExitAnimation`) |
   | Panel, details, form, hint, error, "show more" inside a page | `<Collapse>{open && <Panel/>}</Collapse>` in `components/motion.jsx` |
-  | Floating message or banner | `usePresence(value, ms)` + a `.closing` CSS animation (see `Toast`) |
+  | Floating message or banner | `usePresence(value, ms)` + a `.closing` CSS animation (see `Toast`). One kind of toast everywhere: dark, fully rounded, at the bottom |
   | Small badge, icon or button that pops up | the `pop-in` or `fade-in` keyframes |
   | Colour, border or pressed state | a CSS `transition` (0.12–0.2s) |
 

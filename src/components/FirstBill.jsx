@@ -22,7 +22,7 @@ const SLOW = 3000; // say that it's still trying
 const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
 const TROUBLE = {
   offline: [WifiOff, 'You’re offline'],
-  silent: [WifiOff, 'Can’t connect right now'],
+  silent: [WifiOff, 'Can’t connect'],
   refused: [CircleAlert, 'That didn’t work'],
 };
 // What was typed, while reading How it works or the privacy page
@@ -136,9 +136,21 @@ export default function FirstBill({ back, fresh, onAccount }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!busy) return undefined;
-    const t = setTimeout(() => setSlow(true), SLOW);
+    const t = setTimeout(() => { setLift(overStart()); setSlow(true); }, SLOW);
     return () => { clearTimeout(t); setSlow(false); };
   }, [busy]);
+  // The toast is at the bottom, like all others. On a short screen the Start button is there: then it's right above it
+  const [lift, setLift] = useState(0);
+  const overStart = () => {
+    const { top, bottom } = $('.h-start').getBoundingClientRect();
+    return bottom > innerHeight - 84 && top < innerHeight ? innerHeight - top + 10 : 0;
+  };
+  const fail = (what) => { setLift(overStart()); setTrouble(what); };
+  useEffect(() => {
+    if (!trouble) return undefined;
+    const t = setTimeout(() => setTrouble(null), 7000); // as long as Undo
+    return () => clearTimeout(t);
+  }, [trouble]);
   // Connected again, or they change something: what it said is old news
   useEffect(() => {
     const clear = () => setTrouble(null);
@@ -165,7 +177,8 @@ export default function FirstBill({ back, fresh, onAccount }) {
       setError({ at: id, text: `Two people are called ${same}. Add an initial.` });
       return $(`[data-id="${id}"] .pn`).focus();
     }
-    if (!navigator.onLine) return setTrouble('offline');
+    document.activeElement?.blur?.(); // closes the keyboard, which would hide the plane and what's said at the bottom
+    if (!navigator.onLine) return fail('offline');
     setBusy(true);
     halves.hop();
     try {
@@ -183,7 +196,7 @@ export default function FirstBill({ back, fresh, onAccount }) {
       liftOff(root.current.querySelector('.h-plane'));
       navigate(`/t/${code}`, { replace: back }); // going back then skips the empty bill
     } catch (err) {
-      setTrouble(!unreachable(err) ? 'refused' : navigator.onLine ? 'silent' : 'offline');
+      fail(!unreachable(err) ? 'refused' : navigator.onLine ? 'silent' : 'offline');
       setBusy(false);
     }
     return undefined;
@@ -295,8 +308,8 @@ export default function FirstBill({ back, fresh, onAccount }) {
     </div>
     <Toast
       toast={trouble
-        ? { id: trouble, top: true, icon: TROUBLE[trouble][0], bad: true, message: TROUBLE[trouble][1], action: ['Try again', () => start()] }
-        : slow && { id: 'slow', top: true, icon: Wifi, message: 'Slow connection. Still trying…' }}
+        ? { id: trouble, lift, icon: TROUBLE[trouble][0], bad: true, message: TROUBLE[trouble][1], action: ['Try again', () => start()] }
+        : slow && { id: 'slow', lift, icon: Wifi, message: 'Slow connection. Still trying…' }}
     />
     {importing && <ImportSheet onClose={() => setImporting(false)} />}
     </>
