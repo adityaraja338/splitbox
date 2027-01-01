@@ -63,8 +63,9 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
 
   const slow = []; // frames that came late, with the processor slowed down
   let total = 0;
-  const during = async (label, act) => {
-    await p.evaluate(([smooth, small, maxArea]) => {
+  // `own`: it moves by itself (requestAnimationFrame), so every frame counts, not only those with an animation of the browser's
+  const during = async (label, act, own = false) => {
+    await p.evaluate(([smooth, small, maxArea, every]) => {
       const ok = new RegExp(smooth), minor = new RegExp(small);
       window.__bad = new Set();
       window.__n = 0;
@@ -75,7 +76,7 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
       let last = 0;
       const look = (now) => {
         const list = document.getAnimations().filter((a) => a.playState === 'running');
-        if (list.length) {
+        if (list.length || every) {
           window.__frames++;
           if (last) window.__gaps.push(now - last);
           last = now;
@@ -98,7 +99,7 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
         if (performance.now() < end) requestAnimationFrame(look); else window.__done = true;
       };
       requestAnimationFrame(look);
-    }, [SMOOTH.source, SMALL.source, MAX_AREA]);
+    }, [SMOOTH.source, SMALL.source, MAX_AREA, own]);
     const before = await work();
     await act();
     await p.waitForFunction(() => window.__done, null, { polling: 100 });
@@ -260,17 +261,17 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await p.waitForSelector('.glance');
   await p.waitForTimeout(600);
   await during('another trip shown', () => p.focus('.pile > li:nth-child(2) .stub-open'));
-  // The loose things make way for the mouse, and slide behind the bill when the trip starts
+  // The small world: every part of its story, and it makes way when the trip starts
   const wave = async () => { for (let i = 0; i < 30; i++) { await p.mouse.move(100 + i * 36, 640 - (i % 15) * 34); await p.waitForTimeout(16); } };
-  await during('loose things, your trips', wave);
+  await during('the small world, your trips', wave, true);
   await p.goto(`${BASE}/new`);
-  await p.waitForSelector('.things[data-ready]');
+  await p.waitForSelector('.world[data-ready]');
   await p.waitForTimeout(600);
-  await during('loose things, the bill', wave);
+  await during('the small world, the bill', wave, true);
   // Work is counted for as long as the act takes, frames for 550ms: so in short pieces
-  for (const n of [1, 2, 3, 4]) { await during(`plane, taxi and suitcase on their way ${n}`, () => p.waitForTimeout(400)); await p.waitForTimeout(700); }
+  for (const n of ['taxi', 'plane', 'beach', 'pizza', 'night', 'home']) { await during(`the trip: ${n}`, () => p.waitForTimeout(400), true); await p.mouse.move(300, 200); await p.waitForTimeout(n === 'home' ? 100 : 3600); }
   await p.fill('.name', 'Gathered');
-  await during('things slide behind the bill', () => p.click('.h-start'));
+  await during('the world makes way', () => p.click('.h-start'));
   await p.waitForSelector('.trip-page');
   await p.route(/google\.firestore/, () => {}); // a server that never answers
   await p.goto(`${BASE}/t/ZZZZZZZZZZ`, { waitUntil: 'commit' });

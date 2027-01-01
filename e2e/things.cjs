@@ -1,5 +1,5 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
-// The loose things around the home page on a computer: clear of the words, away from the mouse, each moving its own way, still while typing, behind the bill at the start.
+// The small world on the home page on a computer: it tells a trip, stays clear of the words, stops while typing and rests. And the plane on phones.
 const { chromium } = require('playwright');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCDEFGH2${i + 2}`, name, people: ['Asha', 'Ravi'] }));
@@ -15,88 +15,121 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     await p.addInitScript(([t, m]) => { if (t) localStorage.recentTrips = JSON.stringify(t); if (m) localStorage.met = '1'; }, [trips, met]);
     await p.goto(BASE);
     await p.waitForSelector('.home[data-ready]');
-    if (width >= 840) await p.waitForSelector('.things[data-ready]');
+    if (width >= 840) await p.waitForSelector('.world[data-ready]');
+    // Reduced motion gives everything a tiny transition (styles.css), and then a position read at once is still the old one
+    if (more.reducedMotion) await p.addStyleTag({ content: '.world * { transition: none !important; }' });
     return p;
   };
-  const places = (p) => p.$$eval('.thing', (l) => l.map((t) => { const m = new DOMMatrix(getComputedStyle(t).transform); return [m.e, m.f]; }));
-  const moved = (a, b) => Math.max(...a.map(([x, y], i) => Math.hypot(b[i][0] - x, b[i][1] - y)));
-  const over = async (p, ms) => { const a = await places(p); await p.waitForTimeout(ms); return moved(a, await places(p)); };
+  // Any second of the story, drawn at once (World.jsx)
+  const tell = (p, s) => p.$eval('.world', (e, t) => e.tell(t), s);
+  // Where everything that moves is
+  const where = (p) => p.$$eval('.w-turning, .w-actor:not(.w-slice), .w-sun, .w-moon', (l) => l.map((e) => e.style.transform).join());
 
   const sizes = async () => {
-    for (const [width, height] of [[1024, 768], [1280, 620], [1366, 650], [1440, 900], [1920, 1080], [2560, 1300]]) {
+    for (const [width, height] of [[900, 700], [1024, 768], [1280, 640], [1366, 650], [1440, 900], [1920, 1080], [2560, 1300]]) {
       await Promise.all([undefined, TRIPS].map(async (trips) => {
         const p = await open({ trips, width, height, reducedMotion: 'reduce' });
         const hits = await p.evaluate(() => {
-          const words = [...document.querySelectorAll('.h-left h1, .h-left .h-sub, .h-bar h1, .h-bar .h-sub, .h-tools > *, .h-brand, .halves, .h-foot > *')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.className || e.tagName, e.matches('h1, .h-sub') ? r.getBoundingClientRect() : e.getBoundingClientRect()]; });
-          return [...document.querySelectorAll('.thing')].filter((t) => t.offsetWidth).flatMap((t) => { const b = t.getBoundingClientRect(); return words.filter(([, w]) => b.left < w.right && b.right > w.left && b.top < w.bottom && b.bottom > w.top).map(([n]) => `${t.className} on ${n}`); });
+          const words = [...document.querySelectorAll('.h-left h1, .h-left .h-sub, .h-bar h1, .h-bar .h-sub, .h-tools > *, .h-brand, .h-foot > *')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, e.matches('h1, .h-sub') ? r.getBoundingClientRect() : e.getBoundingClientRect()]; });
+          const world = document.querySelector('.world');
+          const box = world.getBoundingClientRect();
+          const code = document.querySelector('.bill-page .join-row')?.getBoundingClientRect(); // the land has faded out there (.w-land)
+          const out = new Set();
+          for (let t = 0; t < 34; t += 0.1) {
+            world.tell(t);
+            for (const i of world.querySelectorAll('img')) {
+              const b = i.getBoundingClientRect();
+              if (getComputedStyle(i).visibility === 'hidden' || b.width < 2) continue;
+              const [l, r, u, d] = [Math.max(b.left, box.left), Math.min(b.right, code && i.closest('.w-land') ? code.left + 12 : box.right), Math.max(b.top, box.top), Math.min(b.bottom, box.bottom)];
+              for (const [n, w] of words) if (l < w.right && r > w.left && u < w.bottom && d > w.top) out.add(`${i.src.match(/thing-(\w+)/)[1]} on "${n}" from ${t.toFixed(1)}`.replace(/ from .*/, ''));
+            }
+          }
+          world.tell(0);
+          return [...out];
         });
-        ok(`${width}×${height} ${trips ? 'your trips' : 'first visit'}: clear of the words`, !hits.length, hits);
+        ok(`${width}×${height} ${trips ? 'your trips' : 'first visit'}: clear of the words all along`, !hits.length, hits);
         ok(`${width}×${height}: no sideways scrolling`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        ok(`${width}×${height}: reduced motion keeps them still`, (await over(p, 300)) === 0);
+        const a = await where(p);
+        await p.waitForTimeout(900);
+        ok(`${width}×${height}: reduced motion keeps it still`, a === await where(p));
         await p.context().close();
       }));
     }
   };
 
+  const story = async () => {
+    const p = await open({ reducedMotion: 'reduce' });
+    const at = async (s) => {
+      await tell(p, s);
+      return p.evaluate(() => {
+        const box = (e) => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, top: b.top, bottom: b.bottom, w: b.width }; };
+        const one = (q) => box(document.querySelector(q));
+        return { cases: [...document.querySelectorAll('.w-case img')].map(box), cab: one('.w-cab img'), jet: one('.w-jet img'), ...Object.fromEntries(['house', 'parasol', 'stand', 'hotel'].map((n) => [n, one(`.w-place img[src*="thing-${n}"]`)])), lit: +document.querySelector('.w-lit').style.opacity, coin: getComputedStyle(document.querySelector('.w-coin')).visibility === 'visible' };
+      });
+    };
+    const near = (a, b, d) => Math.abs(a.x - b.x) < d;
+    const home = await at(0);
+    ok('it starts at home', home.cases.every((c) => near(c, home.house, 170)));
+    const ride = await at(4);
+    ok('both on the roof of the taxi', ride.cases.every((c) => near(c, ride.cab, 40) && c.y < ride.cab.top + 10));
+    ok('a coin when the ride is paid', (await at(5.5)).coin && !ride.coin);
+    const fly = await at(9.5);
+    ok('both on the plane, in the air', fly.cases.every((c) => near(c, fly.jet, 70)) && fly.jet.bottom < ride.cab.top);
+    const beach = await at(16.4);
+    ok('at the beach', beach.cases.every((c) => near(c, beach.parasol, 110)));
+    const food = await at(20);
+    ok('at the pizza stand', food.cases.every((c) => near(c, food.stand, 200)) && await p.$eval('.w-slice', (e) => getComputedStyle(e).visibility === 'visible'));
+    const bed = await at(25.6);
+    ok('asleep in the hotel, with the lights on', bed.cases.every((c) => c.w < 1) && bed.lit > 0.9 && !home.lit);
+    const end = await at(33.9);
+    ok('and home again, as it started', end.cases.every((c, i) => Math.abs(c.x - home.cases[i].x) < 2 && Math.abs(c.y - home.cases[i].y) < 2) && Math.abs(end.house.x - home.house.x) < 1, [end.cases, home.cases]);
+  };
+
   const motion = async () => {
     const p = await open();
-    // Every frame for a while: where each one is, how it's turned, and the taxi's wheels
-    const watch = (ms) => p.evaluate((time) => new Promise((res) => {
-      const out = {};
-      const end = performance.now() + time;
-      const m = (e) => new DOMMatrix(e.style.transform);
-      const f = () => {
-        for (const n of ['plane', 'taxi', 'suitcase']) {
-          const t = document.querySelector(`.is-${n}`);
-          const pose = m(t.querySelector('.pose'));
-          (out[n] ||= []).push({ x: m(t).e, seen: t.getBoundingClientRect().left < innerWidth && t.getBoundingClientRect().right > 0, turned: (Math.atan2(pose.b, pose.a) * 180) / Math.PI, wheel: n === 'taxi' ? t.querySelector('.hub img').style.transform : '' });
-        }
-        out.trail = Math.max(out.trail || 0, [...document.querySelectorAll('.puffs .plane')].filter((e) => +getComputedStyle(e).opacity > 0.2).length);
-        if (performance.now() < end) requestAnimationFrame(f); else res(out);
-      };
-      f();
-    }), ms);
-    const seen = await watch(9500);
-    const span = (n) => Math.max(...seen[n].map((s) => s.x)) - Math.min(...seen[n].map((s) => s.x));
-    ok('the plane flies out on one side and in on the other', span('plane') > 1300 && seen.plane.some((s) => !s.seen), span('plane'));
-    ok('with a dotted line behind it', seen.trail >= 5, seen.trail);
-    ok('the taxi drives across', span('taxi') > 1300, span('taxi'));
-    ok('with turning wheels', new Set(seen.taxi.map((s) => s.wheel)).size > 60);
-    ok('the suitcase leans and rolls', span('suitcase') > 60 && Math.max(...seen.suitcase.map((s) => s.turned)) > 6, span('suitcase'));
-    ok('and stands up again', Math.abs(seen.suitcase.at(-1).turned) < 1, seen.suitcase.at(-1));
-    const box = await p.locator('.at-f').boundingBox();
-    const before = await places(p);
-    const coin = await p.evaluate(() => [...document.querySelectorAll('.thing')].findIndex((t) => t.matches('.at-f')));
-    await p.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 5 });
-    // The furthest it gets: pointing also tosses it, and in the air it's out of the mouse's reach
-    let least = 1e9;
-    for (let i = 0; i < 30; i++) { least = Math.min(least, (await places(p))[coin][0]); await p.waitForTimeout(20); }
-    ok('one makes way for the mouse', least - before[coin][0] < -12, [before[coin], least]);
+    await p.waitForTimeout(3500);
+    const a = await where(p);
+    await p.waitForTimeout(500);
+    ok('it plays by itself', a !== await where(p));
     await p.click('.name');
     await p.keyboard.type('Goa');
-    await p.waitForTimeout(8000); // what was on its way gets home
-    const typing = await over(p, 800);
-    ok('still while someone types', typing < 0.5, typing);
+    await p.waitForTimeout(1500);
+    const b = await where(p);
+    await p.waitForTimeout(800);
+    ok('still while someone types', b === await where(p));
     await p.evaluate(() => document.activeElement.blur());
-    ok('and they go on after', (await over(p, 1500)) > 0.5);
-    await p.waitForTimeout(27000);
-    const rest = await over(p, 800);
-    ok('come to rest by themselves', rest < 0.1, rest);
-
+    await p.waitForTimeout(700);
+    ok('and it goes on after', b !== await where(p));
     await p.route(/google\.firestore|:8080/, (r) => setTimeout(() => r.continue().catch(() => {}), 1500)); // long enough to see it
     await p.click('.h-start');
     await p.waitForTimeout(800);
-    const out = await p.evaluate(() => { const b = document.querySelector('.bill-form').getBoundingClientRect(); return [...document.querySelectorAll('.thing img')]/* the ones in view */.filter((i) => i.offsetWidth).filter((i) => { const r = i.getBoundingClientRect(); return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom; }).length; });
-    ok('starting the trip: they are all behind the bill', out === 0, out);
+    ok('starting the trip: it makes way', await p.evaluate(() => [...document.querySelectorAll('.w-rise img')].every((i) => i.getBoundingClientRect().top >= innerHeight)));
     ok('the trip opens', await p.waitForSelector('.trip-page').then(() => true, () => false));
   };
 
+  const rest = async () => {
+    const p = await open();
+    const home = await where(p);
+    await p.waitForTimeout(5000);
+    const away = await where(p);
+    // One trip, and nobody has touched anything. A busy computer takes longer over it
+    const back = await p.waitForFunction((h) => [...document.querySelectorAll('.w-turning, .w-actor:not(.w-slice), .w-sun, .w-moon')].map((e) => e.style.transform).join() === h, home, { timeout: 50000, polling: 200 }).then(() => true, () => false);
+    const a = await where(p);
+    await p.waitForTimeout(700);
+    ok('nobody there: it rests at home after one trip', back && away !== home && a === await where(p), [home, a]);
+    await p.mouse.move(300, 300);
+    await p.waitForTimeout(1600);
+    ok('and sets off again when someone is', a !== await where(p));
+  };
+
   const first = async () => {
-    const p = await open({ met: false });
-    const far = () => p.$$eval('.fly', (l) => Math.max(...l.map((i) => { const m = new DOMMatrix(getComputedStyle(i).transform); return Math.hypot(m.e, m.f); })));
-    ok('the very first visit: they come out from behind the bill', (await far()) > 200);
-    await p.waitForTimeout(2200);
-    ok('to their places', (await far()) === 0, await far());
+    const p = await (await br.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await p.addInitScript(() => { window.__y = []; const f = () => { const e = document.querySelector('.w-rise'); if (e) window.__y.push(new DOMMatrix(getComputedStyle(e).transform).f); requestAnimationFrame(f); }; f(); });
+    await p.goto(BASE);
+    await p.waitForSelector('.world[data-ready]');
+    await p.waitForTimeout(1200);
+    const y = await p.evaluate(() => window.__y);
+    ok('the very first visit: it comes up, gradually', y[0] > 300 && y.at(-1) === 0 && new Set(y.map(Math.round)).size > 8, [y[0], y.at(-1)]);
   };
 
   // On phones one plane, when a trip starts
@@ -111,7 +144,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
         const f = () => { const i = document.querySelector('.takeoff img'); if (i) { const m = new DOMMatrix(getComputedStyle(i).transform); window.__way.push([Math.round(m.e), Math.round(m.f)]); } requestAnimationFrame(f); };
         f();
       });
-      const none = !(await p.$('.things')) && !got.length;
+      const none = !(await p.$('.world')) && !got.length;
       await p.fill('.name', 'Goa');
       await p.fill('.pn >> nth=0', 'Asha');
       await p.waitForTimeout(600);
@@ -122,7 +155,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     };
     const planes = (p) => p.evaluate(() => window.__planes);
     const a = await go();
-    ok('phones: no loose things, and no pictures before a trip has a name', a.none, a.got);
+    ok('phones: no world, and no pictures before a trip has a name', a.none, a.got);
     // Straight through the plane itself, in the air
     const through = await a.p.evaluate(() => new Promise((r) => { const f = () => { const i = document.querySelector('.takeoff img')?.getBoundingClientRect(); if (!i || i.left < 100 || document.querySelector('html[data-nav]')) return requestAnimationFrame(f); return r(!document.elementFromPoint(i.left + i.width / 2, i.top + i.height / 2)?.closest('.takeoff')); }; f(); }));
     ok('phones: taps go through it', through);
@@ -148,7 +181,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     ok('a trip that could not start: no plane', !(await planes(failed.p)));
   };
 
-  await Promise.all([sizes(), motion(), first(), takeoff()]);
+  await Promise.all([sizes(), story(), motion(), rest(), first(), takeoff()]);
   ok('no errors', !errs.length, errs);
   await br.close();
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

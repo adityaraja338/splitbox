@@ -1,8 +1,9 @@
-"""Draws the things that float around the home page on computers, in the style of the logo (../logo/render.py).
+"""Draws the small world on the home page (components/World.jsx) and the plane on phones, in the style of the logo (../logo/render.py).
 
   python3 -m venv /tmp/logo && /tmp/logo/bin/pip install bpy pillow
-  /tmp/logo/bin/python scripts/things/render.py src/images/things [taxi coffee ...]
-One file each, about 10 seconds: taxi, suitcase, coffee, coin, pizza, plane, hub (of the taxi's wheels).
+  /tmp/logo/bin/python scripts/things/render.py src/images/things [house cab ...]
+One file each, about 10 seconds: see WORLD below, and coin, pizza, plane (phones), hub (of the taxi's wheels).
+Where the wheels' middles are is printed, for .w-hub in home.css.
 """
 import bpy, math, os, sys, tempfile
 from mathutils import Vector
@@ -115,7 +116,7 @@ def ring(R, r, m, loc=(0, 0, 0), rot=(0, 0, 0)):
 
 
 # Things stand on the ground: x = right, y = away, z = up
-def taxi():
+def cab():
     y, d, g = mat(YELLOW), mat(DARK, .5), mat('#17594e', .12, 0, .8)
     box((1.66, .8, .4), y, (0, 0, -.06), .13)
     box((.98, .72, .42), y, (-.06, 0, .28), .12, top=.76)
@@ -129,7 +130,7 @@ def taxi():
     box((.04, .56, .24), g, (.385, 0, .27), .04, (0, -14, 0), .85)
     box((.07, .34, .07), d, (.82, 0, -.14), .03)
     box((.3, .17, .13), mat(MINT), (-.06, 0, .55), .05)
-    return 13, -20
+    return 9, 0
 
 
 def hub():
@@ -140,31 +141,6 @@ def hub():
         cyl(.17, .06, mat('#1d4a42', .6), (.46 * math.sin(a), -.09, .46 * math.cos(a)), .02, (90, 0, 0))
     cyl(.15, .08, mat(YELLOW), (0, -.1, 0), .03, (90, 0, 0))
     return 0, 0
-
-def suitcase():
-    c, k, d = mat(CORAL), mat('#e8624a'), mat(DARK, .5)
-    box((1.06, .46, 1.18), c, (0, 0, -.1), .15)
-    for x in (-.3, 0, .3):
-        box((.075, .5, .86), k, (x, 0, -.1), .035)
-    for x in (-.2, .2):
-        cyl(.03, .3, mat('#d7e6e2', .25, .6), (x, .06, .58), 0)
-    box((.52, .1, .1), d, (0, .06, .74), .045)
-    for x in (-.36, .36):
-        for y in (-.13, .13):
-            cyl(.075, .08, d, (x, y, -.74), .02, (0, 90, 0))
-    box((.3, .03, .2), mat(MINT), (.15, -.245, .16), .014, (0, 12, 0))
-    return 20, 28
-
-
-def coffee():
-    cyl(.36, 1.05, mat(WHITE, .5, 0, .1), (0, 0, -.1), .03, r2=.5)
-    cyl(.4, .44, mat(MINT, .45), (0, 0, -.1), .015, r2=.462)
-    d = mat(TEAL, .35)
-    cyl(.53, .1, d, (0, 0, .45), .035)
-    cyl(.47, .13, d, (0, 0, .54), .04, r2=.44)
-    box((.15, .06, .03), mat(DARK, .6), (0, -.3, .605), .012)
-    return 26, 0
-
 
 def coin():
     g, k = mat('#ffc93a', .28, .55, .4), mat('#f0a51c', .35, .5, .3)
@@ -207,6 +183,188 @@ def plane():
     return 42, 36
 
 
+# The small world (components/World.jsx): everything seen from the side, standing on the ground
+def jet():
+    plane()
+    return 14, 14
+
+
+def house():
+    w, r, d = mat(CREAM, .5), mat(CORAL, .45), mat(TEAL)
+    box((1.1, .9, .8), w, (0, 0, -.5), .05)
+    flat([(-.55, 0), (.55, 0), (0, .52)], .88, w, (0, 0, -.12), .02, (90, 0, 0))
+    for s in (-1, 1):
+        box((.95, 1.12, .12), r, (s * .36, 0, .17), .05, (0, s * 42, 0))
+    box((.18, .18, .42), r, (.34, .1, .42), .03)
+    box((.28, .06, .5), d, (-.2, -.45, -.64), .03)
+    ball(.03, mat(YELLOW), (-.11, -.49, -.64))
+    box((.3, .05, .28), mat(MINT), (.26, -.45, -.46), .03)
+    box((.36, .1, .05), mat(WHITE), (.26, -.47, -.62), .02)
+    return 12, -16
+
+
+def tower():
+    w = mat(WHITE, .45)
+    cyl(.2, 1.3, w, (0, 0, -.3), .03, r2=.15)
+    cyl(.24, .09, mat(CORAL), (0, 0, -.28), .03)
+    cyl(.2, .12, mat(TEAL), (0, 0, .34), .03, r2=.38)
+    cyl(.35, .28, mat('#17594e', .12, 0, .8), (0, 0, .53), .03, r2=.43)
+    cyl(.48, .1, mat(MINT), (0, 0, .72), .04, r2=.4)
+    cyl(.02, .25, w, (0, 0, .88), 0)
+    ball(.045, mat(CORAL), (0, 0, 1))
+    box((.8, .6, .34), w, (.34, .1, -.8), .06)
+    for x in (.24, .44, .64):
+        box((.13, .04, .14), mat('#17594e', .12, 0, .8), (x, -.2, -.78), .02)
+    return 11, -10
+
+
+def palm():
+    b = mat('#c98a4b', .6)
+    spot = lambda k: (-.3 + .42 * k * k, 0, -.98 + 1.5 * k)
+    for i in range(9):
+        k = i / 8
+        cyl(.1 - .03 * k, .2, b, spot(k), .03, (0, 18 * k, 0), r2=.115 - .03 * k)
+    x, _, z = spot(1)
+    g = [mat('#1fa97c', .45), mat('#35c795', .45)]
+    for i in range(8):
+        a = math.radians(45 * i + 12)
+        for j in range(13):
+            u = (j + 1) / 13
+            ball(.1 * math.sin(math.pi * (.2 + .72 * u)) + .05, g[i % 2], (x + math.cos(a) * u * .74, math.sin(a) * u * .74, z + .16 + .26 * u - .68 * u * u), (1.35, .75, .32), (0, math.degrees(.5 * u), math.degrees(a)))
+    for a in (200, 290, 340):
+        ball(.085, mat('#8d5a2f', .5), (x + .12 * math.cos(math.radians(a)), .12 * math.sin(math.radians(a)), z + .02))
+    return 10, 0
+
+
+def parasol():
+    cyl(.028, 1.55, mat(WHITE), (0, 0, -.2), 0)
+    m = [mat(CORAL, .5), mat(CREAM, .5)]
+    for i in range(10):
+        a, b = math.radians(36 * i), math.radians(36 * i + 36)
+        rows = []
+        for j in range(9):
+            q = math.radians(4 + 68 * j / 8)
+            for s in range(5):
+                c = a + (b - a) * s / 4
+                rows.append((.82 * math.sin(q) * math.cos(c), .82 * math.sin(q) * math.sin(c), .62 * math.cos(q)))
+        o = mesh(rows, [(j * 5 + s, j * 5 + s + 1, j * 5 + s + 6, j * 5 + s + 5) for j in range(8) for s in range(4)])
+        done(o, m[i % 2], (0, 0, .05), (0, 0, 0), 0).modifiers.new('t', 'SOLIDIFY').thickness = .03
+    ball(.05, m[0], (0, 0, .7))
+    box((.95, .36, .07), mat(MINT), (.28, .1, -.78), .03)
+    box((.5, .36, .07), mat(MINT), (-.3, .1, -.6), .03, (0, 42, 0))
+    for x in (-.05, .62):
+        box((.05, .3, .2), mat(WHITE), (x, .1, -.9), .015)
+    return 12, -12
+
+
+def stand():
+    w = mat(CREAM, .5)
+    box((1.3, .6, .62), mat(TEAL), (0, 0, -.67), .05)
+    box((1.42, .74, .08), w, (0, 0, -.34), .03)
+    for x in (-.58, .58):
+        cyl(.035, .85, w, (x, -.2, .05), 0)
+    box((1.25, .05, .8), mat('#0a5e50'), (0, .28, .05), .02)
+    for i in range(6):
+        box((.245, .86, .09), mat((CORAL, WHITE)[i % 2], .5), (-.6125 + .245 * i, -.1, .52), .035, (16, 0, 0))
+        cyl(.1225, .05, mat((CORAL, WHITE)[i % 2], .5), (-.6125 + .245 * i, -.52, .36), .01, (90, 0, 0))
+    cyl(.3, .07, mat('#e79a45', .55), (-.25, -.06, .8), .03, (78, 0, 0))
+    cyl(.25, .07, mat('#ffcf5c', .45), (-.25, -.075, .8), .02, (78, 0, 0))
+    for a in range(5):
+        cyl(.05, .04, mat('#f0604a', .4), (-.25 + .15 * math.cos(a * 1.257), -.12, .8 + .15 * math.sin(a * 1.257)), .01, (78, 0, 0))
+    cyl(.085, .24, mat(WHITE), (.3, -.1, -.18), .02, r2=.11)
+    cyl(.115, .04, mat(CORAL), (.3, -.1, -.05), .01)
+    return 11, -12
+
+
+def hotel(lit=False):
+    w = mat('#12806d', .5)
+    box((.95, .7, 1.7), w, (0, 0, -.13), .07)
+    box((1.05, .8, .1), mat(MINT), (0, 0, .75), .035)
+    box((.44, .1, .26), mat(CORAL), (0, -.2, .93), .05)
+    for x in (-.09, .09):  # an H, for hotel
+        box((.045, .03, .16), mat(WHITE), (x, -.26, .93), .01)
+    box((.17, .03, .045), mat(WHITE), (0, -.26, .93), .01)
+    g = mat('#ffd35a' if lit else '#bfeee2', .3)
+    if lit:
+        b = g.node_tree.nodes['Principled BSDF'].inputs
+        b['Emission Color'].default_value, b['Emission Strength'].default_value = lin('#ffc93a'), .75
+    for z in (.46, .08, -.3):
+        for x in (-.28, 0, .28):
+            box((.17, .05, .22), g, (x, -.35, z), .025)
+    box((.3, .06, .36), mat(CREAM), (0, -.35, -.8), .03)
+    box((.5, .24, .06), mat(CORAL), (0, -.42, -.56), .025)
+    return 11, -12
+
+
+def hotel_lit():
+    return hotel(True)
+
+
+def tree():
+    cyl(.07, .6, mat('#b97a45', .6), (0, 0, -.7), .02)
+    g = mat('#1fa97c', .6)
+    ball(.5, g, (0, 0, 0), (1, 1, 1.12))
+    ball(.3, mat('#35c795', .6), (.3, -.12, -.16))
+    return 10, 0
+
+
+def pine():
+    cyl(.07, .4, mat('#b97a45', .6), (0, 0, -.8), .02)
+    for z, r in ((-.35, .46), (.02, .37), (.36, .27)):
+        cyl(r, .56, mat('#12806d', .6), (0, 0, z), .04, r2=.03)
+    return 10, 0
+
+
+def cloud():
+    w = mat(WHITE, .7, 0, 0)
+    for x, z, r in ((-.55, -.1, .3), (-.15, .12, .42), (.3, .02, .36), (.64, -.13, .25), (0, -.14, .32)):
+        ball(r, w, (x, 0, z), (1, .8, .95))
+    return 10, 0
+
+
+def sun():
+    ball(.56, mat('#ffc93a', .4), (0, 0, 0), (1, .5, 1))
+    for i in range(10):
+        a = math.radians(36 * i)
+        box((.1, .1, .22), mat('#ffb52e', .4), (.8 * math.sin(a), 0, .8 * math.cos(a)), .045, (0, math.degrees(a), 0))
+    return 0, 0
+
+
+def moon():
+    n, r = 40, .8
+    out = [(r * math.cos(t), r * math.sin(t)) for t in (math.radians(50 + 260 * i / n) for i in range(n + 1))]
+    x, y = out[0]
+    c = x + .22
+    q, h = math.hypot(x - c, y), math.atan2(y, x - c)
+    inn = [(c + q * math.cos(t), q * math.sin(t)) for t in (-h + (2 * h - 2 * math.pi) * i / n for i in range(n + 1))]
+    flat(out + inn[1:-1], .26, mat('#fff1c2', .5), (0, 0, 0), .05, (90, 0, 0))
+    return 0, 0
+
+
+def case(col, dark):
+    c, k, d = mat(col, .45), mat(dark, .5), mat(DARK, .5)
+    box((.98, .46, 1.18), c, (0, 0, -.1), .15)
+    for x in (-.27, 0, .27):
+        box((.07, .5, .86), k, (x, 0, -.1), .035)
+    for x in (-.19, .19):
+        cyl(.03, .3, mat('#d7e6e2', .25, .6), (x, .06, .58), 0)
+    box((.5, .1, .1), d, (0, .06, .74), .045)
+    for x in (-.33, .33):
+        cyl(.085, .08, d, (x, -.1, -.74), .02, (0, 90, 0))
+    return 10, 14
+
+
+def case_white():
+    return case('#fffaf0', '#e9dfca')
+
+
+def case_mint():
+    return case('#5eead4', '#3fd0ba')
+
+
+WORLD = ('cab', 'jet', 'house', 'tower', 'palm', 'parasol', 'stand', 'hotel', 'hotel_lit', 'tree', 'pine', 'cloud', 'sun', 'moon', 'case_white', 'case_mint')
+
+
 def draw(name, out, res=480):
     from PIL import Image
     scene(res)
@@ -224,7 +382,7 @@ def draw(name, out, res=480):
     else:
         a.rotation_euler = (0, 0, math.radians(turn))
         b.rotation_euler = (math.radians(tilt - 90), 0, 0)
-    if name == 'taxi':  # where the wheels' middles are, for home.css
+    if name == 'cab':  # where the wheels' middles are, for home.css
         bpy.context.view_layer.update()
         spots = [b.matrix_world @ a.matrix_basis @ Vector((x, -.44, -.25)) for x in (-.5, .5)]
     png = os.path.join(tempfile.mkdtemp(), name + '.png')
@@ -233,10 +391,10 @@ def draw(name, out, res=480):
     im = Image.open(png)
     whole, crop = im.width, im.getbbox()
     im = im.crop(crop)
-    if name == 'taxi':
+    if name == 'cab':
         for v in spots:
             print('wheel at', [round(100 * ((q * whole) - c) / n, 1) for q, c, n in ((.5 + v.x / 2.3, crop[0], im.width), (.5 - v.y / 2.3, crop[1], im.height))])
-    if name not in ('taxi', 'suitcase'):  # those two stand on the ground, so theirs ends where they do
+    if name not in WORLD:  # the world's stand on the ground, so their pictures end where they do
         side = max(im.size)
         sq = Image.new('RGBA', (side, side))
         sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
@@ -250,5 +408,5 @@ def draw(name, out, res=480):
 
 if __name__ == '__main__':
     os.makedirs(sys.argv[1], exist_ok=True)
-    for n in sys.argv[2:] or ('taxi', 'suitcase', 'coffee', 'coin', 'pizza', 'plane', 'hub'):
+    for n in sys.argv[2:] or WORLD + ('coin', 'pizza', 'plane', 'hub'):
         draw(n, os.path.abspath(sys.argv[1]))

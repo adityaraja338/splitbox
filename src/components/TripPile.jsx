@@ -13,7 +13,7 @@ import { HowLink } from './HowItWorks.jsx';
 import { Brand, calm, useStatusBar } from './HomeParts.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
-import Things from './Things.jsx';
+import World from './World.jsx';
 import TripGlance from './TripGlance.jsx';
 
 let listAt = 0; // on a computer the list scrolls on its own: where it was, for coming back
@@ -32,7 +32,7 @@ export function RemovedToast({ undo, setUndo, show }) {
 /** The trips on this device as a pile of torn bills. Scrolling lets the pile grow and the headline shrink into the bar. */
 export default function TripPile({ recent, show, onAccount }) {
   const root = useRef(null);
-  useHalves(root);
+  const halves = useHalves(root);
   useStatusBar();
   const [editing, setEditing] = useState(false);
   const [leaving, setLeaving] = useState([]); // codes of the ones folding up
@@ -137,7 +137,7 @@ export default function TripPile({ recent, show, onAccount }) {
 
   return (
     <>
-    <Things back />
+    <World back onPaid={halves.hop} />
     <div className="home pile-page" ref={root}>
       <div className="h-cover" />
       <header className="h-bar">

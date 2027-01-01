@@ -2,7 +2,7 @@ import plane from './images/things/thing-plane.webp';
 import { TAKEOFF, takeoff } from './moves.js';
 import { whenMoving } from './transition.js';
 
-// On phones the Start button is a runway (computers have Things.jsx): while the trip is being made a little plane rolls along
+// On phones the Start button is a runway (computers have World.jsx): while the trip is being made a little plane rolls along
 // it (.h-plane, home.css), and when it's there the plane lifts off. On a quick connection the trip opens once it's well in the
 // air: opening at once hid the take-off. Loading counts as part of that time, so a slow trip never waits any longer for the plane.
 const STEPS = 30;

@@ -412,42 +412,70 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .h-left .h-sub { font-size: 23px; }
 }
 
-/* ---------- Loose things around the page (computers) ---------- */
-/* Things.jsx moves them. Their places keep clear of the words: sizes and distances go by --u, 1px on a 1440×900 screen */
-.things { --u: clamp(0.62px, min(0.0694vw, 0.111svh), 1.4px); --half: min(50vw, 860px); --words: calc(102px + var(--bill-at)); position: absolute; inset: 0; height: 100svh; overflow: hidden; pointer-events: none; opacity: 0; }
-.things[data-ready] { opacity: 1; }
-.thing { position: absolute; width: calc(var(--size) * var(--u)); margin-left: calc(var(--size) * var(--u) / -2); will-change: transform; }
-.pose { position: relative; will-change: transform; }
-.pose > img { display: block; width: 100%; height: auto; }
-.is-suitcase .pose { transform-origin: 50% 96%; }
-.is-taxi .fly { rotate: -4deg; } /* the picture stands a little downhill */
-/* The shadow of what stands on the ground */
-.shade { position: absolute; left: 2%; right: 2%; bottom: -5%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 40, 32, 0.3), rgba(0, 40, 32, 0)); }
-.is-taxi .shade { rotate: 4deg; bottom: -6%; height: 24%; }
-.is-suitcase .shade { bottom: -4%; height: 11%; left: -8%; right: -8%; }
-/* The turning middles of the taxi's wheels (render.py says where they are), seen from the same side as the taxi */
-.hub { position: absolute; width: 11.5%; aspect-ratio: 1; transform: translate(-50%, -50%) matrix(0.94, 0.077, 0, 0.974, 0, 0); }
-.hub img { display: block; width: 100%; height: auto; will-change: transform; }
-.hub-1 { left: 15.6%; top: 77.5%; }
-.hub-2 { left: 67.7%; top: 84%; }
-/* What they leave behind */
-.puffs i { position: absolute; left: 0; top: 0; opacity: 0; }
-.puffs .plane { width: 15px; height: 4px; margin: -2px 0 0 -7px; border-radius: 2px; background: color-mix(in srgb, var(--h-ink) 42%, transparent); }
-.puffs .taxi { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: color-mix(in srgb, var(--h-ink) 26%, transparent); }
-.puffs .coffee { width: 15px; height: 24px; margin: -12px 0 0 -7px; border-radius: 50%; background: color-mix(in srgb, #fff 75%, transparent); }
-.at-a, .at-b { top: calc(var(--words) - (var(--size) + var(--over)) * var(--u) - 16px); } /* above the headline */
-.at-a { --size: 180; --over: 14; left: calc(50% - var(--half) * 0.17); }
-.at-b { --size: 112; --over: 36; left: calc(50% - var(--half) * 0.88); }
-.at-c { --size: 190; left: calc(50% - var(--half) * 0.32); bottom: 2.6svh; }
-.at-d { --size: 106; left: calc(50% - var(--half) * 0.8); bottom: 8svh; }
-.at-e { --size: 130; left: calc(50% + var(--half) * 0.92); top: calc(var(--words) + 80 * var(--u)); }
-.at-f { --size: 84; left: calc(50% - var(--half) * 0.02); top: calc(var(--words) + 230 * var(--u)); }
-.at-g { --size: 54; left: calc(50% + var(--half) * 0.86); top: calc(var(--words) - 160 * var(--u)); }
-@media (max-height: 640px) { .at-c, .at-d { display: none; } } /* no room under the headline */
-.at-p { --size: 136; left: calc(50% - var(--half) * 0.13); top: 9.5svh; }
-.at-q { --size: 62; left: calc(50% + var(--half) * 0.1); top: calc(212px + clamp(0px, (100svh - 860px) * 0.35, 150px) - var(--size) * var(--u) * 1.58); } /* on the edge of the trip's bill */
-.at-r { --size: 96; left: calc(50% - var(--half) * 0.89); top: 48svh; }
-.at-s { --size: 60; left: calc(50% + var(--half) * 0.86); top: 17svh; }
+/* ---------- The small world (computers, first visit) ---------- */
+/* World.jsx moves it, story.js says how. Everything in it is sized by --u, 1px on a 1440x900 screen */
+.world { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 348px) / 330), 1.4px); /* no higher than the words */ --half: min(50vw, 860px); position: absolute; inset: 0; height: 100svh; overflow: hidden; pointer-events: none; }
+/* The land fades out before the code field and the links (.h-wide has the same sums) */
+.w-land { --page: min(100%, 1200px); --edge: (50% - var(--page) / 2 + 64px + (var(--page) - 198px) * 0.5238); position: absolute; inset: 0; -webkit-mask: linear-gradient(90deg, #000 calc(var(--edge) - 70px), transparent calc(var(--edge) + 12px)); mask: linear-gradient(90deg, #000 calc(var(--edge) - 70px), transparent calc(var(--edge) + 12px)); }
+.w-rise { position: absolute; left: calc(50% - var(--half) * 0.5); bottom: calc(132 * var(--u)); opacity: 0; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; }
+.world.rising:not([data-ready]) .w-rise { transform: translateY(420px); }
+.world[data-ready] .w-rise { opacity: 1; }
+.world.away .w-rise { transform: translateY(420px); transition: transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.4); }
+.w-sky, .w-coin { opacity: 0; transition: opacity 0.4s; }
+.world[data-ready] :is(.w-sky, .w-coin) { opacity: 1; }
+.world.away :is(.w-sky, .w-coin) { opacity: 0; transition-duration: 0.2s; }
+.w-top { position: relative; width: calc(100 * var(--u)); height: 0; margin-left: 0; }
+.w-top > * { position: absolute; left: 0; top: 0; }
+.w-turning, .w-actor, .w-sun, .w-moon, .w-coin, .w-hub, .w-lit { will-change: transform; }
+.w-turning { width: 0; height: 0; transform-origin: 0 calc(600 * var(--u)); }
+.w-ground, .w-shade, .w-dark { position: absolute; left: calc(-600 * var(--u)); top: 0; width: calc(1200 * var(--u)); height: calc(1200 * var(--u)); border-radius: 50%; }
+.w-shade { background: radial-gradient(circle at 42% 8%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 34%), radial-gradient(closest-side, rgba(0, 70, 56, 0) 84%, rgba(0, 70, 56, 0.16)); }
+.w-dusk { position: absolute; inset: 0; opacity: 0; will-change: opacity; background: radial-gradient(ellipse 62% 78% at 26% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
+.w-dark { background: rgba(4, 46, 52, 0.42); opacity: 0; will-change: opacity; }
+.w-lit { will-change: opacity; }
+.g-land { fill: #57d3a4; }
+.g-sea { fill: #4fc4d8; }
+.g-sand { fill: #ffe3a8; }
+.g-road { fill: none; stroke: #2b7f6d; stroke-width: 18; }
+.g-line { fill: none; stroke: #c9f5e4; stroke-width: 2.5; stroke-dasharray: 15 17; }
+.w-place { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 calc(600 * var(--u)); }
+.w-place img { position: absolute; width: calc(var(--w) * var(--u)); max-width: none; left: calc(var(--w) * var(--u) / -2); bottom: calc((var(--h) - 3) * var(--u)); opacity: 1; }
+.w-place .w-lit { opacity: 0; }
+.w-actor { width: 0; height: 0; }
+.w-actor > img { position: absolute; max-width: none; width: calc(var(--w) * var(--u)); left: calc(var(--w) * var(--u) / -2); bottom: calc(-3 * var(--u)); }
+.w-cab { --w: 128; }
+.w-jet { --w: 176; }
+.w-case { --w: 34; }
+.w-slice { --w: 40; }
+.w-actor > .w-hub { width: calc(15 * var(--u)); height: calc(15 * var(--u)); left: calc(-44.9 * var(--u)); bottom: calc(4.2 * var(--u)); }
+.w-actor > .w-hub.two { left: calc(29.5 * var(--u)); }
+.w-sun, .w-moon { position: absolute; left: 0; top: 0; max-width: none; }
+.w-sun { width: calc(104 * var(--u)); margin: calc(-52 * var(--u)) 0 0 calc(-52 * var(--u)); }
+.w-moon { width: calc(70 * var(--u)); margin: calc(-43 * var(--u)) 0 0 calc(-35 * var(--u)); }
+.w-coin { position: absolute; left: 0; top: 0; visibility: hidden; }
+.w-coin img { display: block; width: var(--coin); margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); max-width: none; }
+.world { --coin: calc(34 * var(--u)); }
+/* On "Your trips": a box that ends at the top of the trip's bill, left of the halves (.glance has the same sums) */
+.world.small {
+  --u: 0.5px; --coin: 20px; --page: min(100%, 1200px); --gap: clamp(32px, 5vw, 64px); --wide: ((var(--page) - 128px - var(--gap)) * 0.56);
+  inset: auto; left: calc(50% + var(--page) / 2 - 64px - var(--wide) - 30px); width: calc(var(--wide) - 276px + 40px);
+  top: 64px; height: calc(149px + clamp(0px, (100svh - 860px) * 0.35, 150px));
+  -webkit-mask: linear-gradient(90deg, transparent, #000 44px); mask: linear-gradient(90deg, transparent, #000 44px);
+}
+.small .w-rise { left: 128px; bottom: 27px; }
+.small .w-land { -webkit-mask: none; mask: none; }
+.small .w-dusk { display: none; }
+.small .w-sun { width: 40px; margin: -20px 0 0 -20px; }
+.small .w-moon { width: 28px; margin: -17px 0 0 -14px; }
+
+@media (min-width: 1680px) and (min-height: 900px) {
+  .world:not(.small) { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 385px) / 330), 1.4px); }
+  .world.small { --page: min(100%, 1400px); --u: 0.85px; --coin: 28px; }
+  .small .w-rise { left: 200px; bottom: 42px; }
+  .small .w-sun { width: 64px; margin: -32px 0 0 -32px; }
+  .small .w-moon { width: 44px; margin: -27px 0 0 -22px; }
+  .w-land { --page: min(100%, 1400px); }
+}
 
 /* ---------- The trip at a glance (computers) ---------- */
 .glance { color: var(--stub-2-ink); --bill-rule: rgba(6, 51, 44, 0.24); background: var(--stub-2); border-radius: 18px 18px 0 0; -webkit-mask: var(--torn); mask: var(--torn); }
