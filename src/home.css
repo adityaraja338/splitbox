@@ -455,26 +455,48 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .w-coin { position: absolute; left: 0; top: 0; visibility: hidden; }
 .w-coin img { display: block; width: var(--coin); margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); max-width: none; }
 .world { --coin: calc(34 * var(--u)); }
+@media (max-height: 1239.9px) {
 /* On "Your trips": a box that ends at the top of the trip's bill, left of the halves (.glance has the same sums) */
 .world.small {
   --u: 0.5px; --coin: 20px; --page: min(100%, 1200px); --gap: clamp(32px, 5vw, 64px); --wide: ((var(--page) - 128px - var(--gap)) * 0.56);
   inset: auto; left: calc(50% + var(--page) / 2 - 64px - var(--wide) - 30px); width: calc(var(--wide) - 276px + 40px);
   top: 64px; height: calc(149px + clamp(0px, (100svh - 860px) * 0.35, 150px));
-  -webkit-mask: linear-gradient(90deg, transparent, #000 44px); mask: linear-gradient(90deg, transparent, #000 44px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 64px); mask: linear-gradient(90deg, transparent, #000 64px);
 }
 .small .w-rise { left: 128px; bottom: 27px; }
 .small .w-land { -webkit-mask: none; mask: none; }
 .small .w-dusk { display: none; }
 .small .w-sun { width: 40px; margin: -20px 0 0 -20px; }
 .small .w-moon { width: 28px; margin: -17px 0 0 -14px; }
-
+}
 @media (min-width: 1680px) and (min-height: 900px) {
   .world:not(.small) { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 385px) / 330), 1.4px); }
+  .w-land { --page: min(100%, 1400px); }
+}
+@media (min-width: 1680px) and (min-height: 900px) and (max-height: 1239.9px) {
   .world.small { --page: min(100%, 1400px); --u: 0.85px; --coin: 28px; }
   .small .w-rise { left: 200px; bottom: 42px; }
   .small .w-sun { width: 64px; margin: -32px 0 0 -32px; }
   .small .w-moon { width: 44px; margin: -27px 0 0 -22px; }
-  .w-land { --page: min(100%, 1400px); }
+}
+/* Tall windows (a phone showing the desktop site, a screen on its side): room below, so it's big and in the middle there, on both
+   pages. What's above it is centred in what's left; the list ends where the world begins. First visit: only where a longer bill still fits */
+@media (min-width: 840px) and (min-height: 1240px) {
+  .world.small, .pile-page { --u: clamp(0.6px, min(0.1vw, (100svh - 892px) / 330), 1.4px); }
+  .pile-page { --low: max(0px, (100svh - 860px - 330 * var(--u)) / 2); }
+  .pile-page .h-sheet { bottom: calc(330 * var(--u)); }
+  .pile-page .h-pin { background: none; } /* it would show as a box at night */
+  .pile-page .h-pin::before { display: none; }
+  .small .w-rise { left: 50%; --middle: 1; }
+  .small .w-dusk { background: radial-gradient(ellipse 60% 46% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
+  .small .w-land { -webkit-mask: none; mask: none; }
+}
+@media (min-width: 840px) and (min-height: 1500px) and (orientation: portrait) {
+  :root { --bill-at: clamp(190px, 18svh, 380px); }
+  .world:not(.small) { --u: clamp(0.6px, 0.1vw, 1.4px); }
+  .w-rise { left: 50%; --middle: 1; }
+  .w-dusk { background: radial-gradient(ellipse 60% 46% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
+  .w-land { -webkit-mask: none; mask: none; }
 }
 
 /* ---------- The trip at a glance (computers) ---------- */

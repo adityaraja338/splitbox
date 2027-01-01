@@ -207,7 +207,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   coin: settled. Loose things moving at random (taxi, coffee, coins…) were there before: "nice, but they don't convey any message". So anything added must be a step in the story.
   - What happens when is in `src/story.js` (pure, unit-tested; 34s, the end is the start). Everything is drawn from that one time `t`, so `.world`'s `tell(seconds)`
     shows any moment (the checks use it). No words or signs in it.
-  - On "Your trips" it's smaller, behind the trip's bill, with 12s at home between two trips since that page is seen often.
+  - On "Your trips" it's smaller, behind the trip's bill, with 12s at home between two trips since that page is seen often. **In tall windows (from 1240px, such as
+    a phone showing the desktop site) it's big, at the bottom in the middle**: squeezed in beside the halves with half a page empty below "feels in a weird position".
   - It stops where it is while someone types, and rests at home once nobody has moved the mouse for 20s. Reduced motion: still, at home. Starting a trip: it sinks away.
   - It must stay clear of the words and links at every size and every moment (`e2e/things.cjs`): `--u` keeps it under the headline, `.w-land` fades out before the code field.
   - Pictures: `scripts/things/render.py` (Blender); phones only load the plane, and the service worker doesn't save them.

@@ -26,14 +26,15 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
   const where = (p) => p.$$eval('.w-turning, .w-actor:not(.w-slice), .w-sun, .w-moon', (l) => l.map((e) => e.style.transform).join());
 
   const sizes = async () => {
-    for (const [width, height] of [[900, 700], [1024, 768], [1280, 640], [1366, 650], [1440, 900], [1920, 1080], [2560, 1300]]) {
+    for (const [width, height] of [[900, 700], [1024, 768], [1280, 640], [1366, 650], [1440, 900], [1920, 1080], [2560, 1300], [980, 1240], [980, 1930]]) {
       await Promise.all([undefined, TRIPS].map(async (trips) => {
         const p = await open({ trips, width, height, reducedMotion: 'reduce' });
         const hits = await p.evaluate(() => {
-          const words = [...document.querySelectorAll('.h-left h1, .h-left .h-sub, .h-bar h1, .h-bar .h-sub, .h-tools > *, .h-brand, .h-foot > *')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, e.matches('h1, .h-sub') ? r.getBoundingClientRect() : e.getBoundingClientRect()]; });
+          const words = [...document.querySelectorAll('.h-left h1, .h-left .h-sub, .h-bar h1, .h-bar .h-sub, .h-tools > *, .h-brand, .h-foot > *, .h-sheet button, .h-sheet input')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, e.matches('h1, .h-sub') ? r.getBoundingClientRect() : e.getBoundingClientRect()]; });
           const world = document.querySelector('.world');
           const box = world.getBoundingClientRect();
-          const code = document.querySelector('.bill-page .join-row')?.getBoundingClientRect(); // the land has faded out there (.w-land)
+          const faded = getComputedStyle(document.querySelector('.w-land')).maskImage !== 'none';
+          const code = faded && document.querySelector('.bill-page .join-row')?.getBoundingClientRect(); // the land has faded out there (.w-land)
           const out = new Set();
           for (let t = 0; t < 34; t += 0.1) {
             world.tell(t);
@@ -181,7 +182,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     ok('a trip that could not start: no plane', !(await planes(failed.p)));
   };
 
-  await Promise.all([sizes(), story(), motion(), rest(), first(), takeoff()]);
+  await Promise.all([sizes().then(takeoff), story(), motion(), rest(), first()]); // the plane is quick, so not beside all those sizes
   ok('no errors', !errs.length, errs);
   await br.close();
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

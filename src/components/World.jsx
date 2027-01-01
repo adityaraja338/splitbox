@@ -35,7 +35,7 @@ const arc = (a, b, r) => `M${spot(a, r)}A${r} ${r} 0 0 1 ${spot((a + b) / 2, r)}
 
 /**
  * Computers: a small round world that tells a trip without words (story.js says what happens when). Under the headline on a
- * first visit; `back`: smaller, behind the trip's bill on "Your trips". `opening`: it comes up on the very first visit.
+ * first visit; `back`: on "Your trips", smaller and behind the trip's bill unless the window is tall. `opening`: it comes up on the very first visit.
  * `gather`: the trip is being started, so it makes way. `onPaid`: a coin has reached the bill.
  */
 export default function World(props) {
@@ -60,8 +60,10 @@ function Trip({ back, opening, gather, onPaid }) {
       const u = parseFloat(getComputedStyle(one('top')).width) / 100;
       const top = one('top').getBoundingClientRect();
       const box = el.getBoundingClientRect();
-      const bill = !back && document.querySelector('.bill-form')?.getBoundingClientRect();
-      size = { u, top: [top.left - box.left, top.top - box.top], page: box.width, high: box.height, bill: bill ? [bill.left - box.left, bill.top - box.top, bill.width, bill.height] : null };
+      // On "Your trips" it's a small box on top of the bill, or in a tall window at the bottom of the page (home.css)
+      const bill = (!back || box.height > window.innerHeight * 0.7) && document.querySelector(back ? '.glance' : '.bill-form')?.getBoundingClientRect();
+      const middle = Boolean(bill) && getComputedStyle(one('rise')).getPropertyValue('--middle') === '1';
+      size = { u, middle, top: [top.left - box.left, top.top - box.top], page: box.width, high: box.height, bill: bill ? [bill.left - box.left, bill.top - box.top, bill.width, bill.height] : null };
     };
     // From the top of the world, in px: at an angle from the top, h above the ground
     const on = (at, h) => [(RADIUS + h) * Math.sin(rad(at)) * size.u, (RADIUS - (RADIUS + h) * Math.cos(rad(at))) * size.u];
@@ -69,9 +71,9 @@ function Trip({ back, opening, gather, onPaid }) {
       const [x, y] = on(at, h);
       node.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(at + r).toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
     };
-    // From the left to behind the bill (or the halves)
+    // From the left to behind the bill (or the halves). In the middle of a tall window: right over the world, or they'd float far above it
     const sky = (node, k) => {
-      const [far, y, arch] = size.bill ? [size.bill[0] + size.bill[2] / 2, size.bill[1] * 0.62, size.bill[1] * 0.16] : [size.page * 1.15, size.high * 0.34, size.high * 0.12];
+      const [far, y, arch] = size.middle ? [size.page * 1.1, size.high - 262 * size.u, 30 * size.u] : size.bill ? [size.bill[0] + size.bill[2] / 2, size.bill[1] * 0.62, size.bill[1] * 0.16] : [size.page * 1.15, size.high - 196 * size.u, 36 * size.u];
       node.style.transform = `translate3d(${(k * far).toFixed(2)}px, ${(y - Math.sin(Math.PI * clamp(k)) * arch).toFixed(2)}px, 0)`;
     };
 
@@ -166,6 +168,10 @@ function Trip({ back, opening, gather, onPaid }) {
       setTimeout(wake, opening ? 1300 : 500);
     });
     window.addEventListener('resize', resize);
+    // Names make the bill longer, and the font arriving moves it
+    const sizes = new ResizeObserver(resize);
+    const paper = document.querySelector(back ? '.glance' : '.bill-form');
+    if (paper) sizes.observe(paper);
     document.addEventListener('pointermove', wake, { passive: true });
     document.addEventListener('focusout', onLeft);
     document.addEventListener('visibilitychange', wake);
@@ -173,6 +179,7 @@ function Trip({ back, opening, gather, onPaid }) {
       gone = true;
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
+      sizes.disconnect();
       document.removeEventListener('pointermove', wake);
       document.removeEventListener('focusout', onLeft);
       document.removeEventListener('visibilitychange', wake);
