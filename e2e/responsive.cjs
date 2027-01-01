@@ -51,6 +51,7 @@ const only = process.argv[2]; // optional: screenshot only this width
         const vw = document.documentElement.clientWidth;
         const bad = [];
         for (const el of document.querySelectorAll('body *')) {
+          if (el.closest('.world')) continue; // a round world that turns, cut off at the page's edges on purpose
           const r = el.getBoundingClientRect();
           if (r.width && (r.right > vw + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed') {
             // ignore children of horizontally scrollable containers
@@ -59,6 +60,7 @@ const only = process.argv[2]; // optional: screenshot only this width
             if (!scroller) bad.push(`${el.tagName.toLowerCase()}.${el.className} r=${Math.round(r.right)}`);
           }
         }
+        if (document.documentElement.scrollWidth > vw) bad.unshift('the page itself');
         return { scrollW: document.documentElement.scrollWidth, vw, bad: bad.slice(0, 5) };
       });
       report.push(`${w} ${name}: scrollW=${overflow.scrollW} vw=${overflow.vw} ${overflow.bad.length ? 'OVERFLOW ' + overflow.bad.join(', ') : 'ok'}`);
