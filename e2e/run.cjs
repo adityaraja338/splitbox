@@ -27,6 +27,7 @@ const SUITE = [
   'payers.cjs', // several people paying one expense
   'view-link.cjs', // view-only link: live, read-only (also against direct database calls), can be turned off
   'history.cjs', // edit history + restore, forged records refused, Invite asks which link
+  'start.cjs', // starting a trip: every way it can fail
   'join.cjs', // opening a trip by its code: the loader, and every way it can fail
   'glance.cjs', // the home page on a computer: the trip beside the list
   'things.cjs', // the loose things around the home page on a computer, and the plane on phones

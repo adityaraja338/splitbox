@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, FileUp } from 'lucide-react';
 import { importTrip } from '../api.js';
-import { formatMoney, isSettled } from '../logic.js';
+import { formatMoney, isSettled, unreachable } from '../logic.js';
 import { navigate } from '../router.js';
 import { setSeen } from '../storage.js';
 import { groupName, planImport, readSplitwise, symbolOf } from '../splitwise.js';
@@ -53,7 +53,7 @@ export default function ImportSheet({ onClose }) {
       setSeen(code, 0); // made here: whatever others add is new
       navigate(`/t/${code}`);
     } catch (err) {
-      setError(/offline|unavailable|network/i.test(err.message || '')
+      setError(unreachable(err)
         ? "Can't reach the server. Check your internet connection and try again."
         : `Couldn't bring the group over: ${err.message}`);
       setBusy(false);

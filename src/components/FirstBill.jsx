@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronLeft, X } from 'lucide-react';
+import { ChevronLeft, CircleAlert, Wifi, WifiOff, X } from 'lucide-react';
 import { createTrip, prepareTrip } from '../api.js';
 import { forgetScroll, navigate } from '../router.js';
 import { getMet, rememberTrip, setMe, setMet, setSeen } from '../storage.js';
 import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
-import { CURRENCIES, colorAt } from './ui.jsx';
+import { CURRENCIES, Toast, colorAt } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import { Halves, useHalves } from './Halves.jsx';
 import Things from './Things.jsx';
@@ -15,10 +15,16 @@ import { InstallCard } from './Pwa.jsx';
 import { AccountButton } from './Account.jsx';
 import { HowLink, PrivacyLink } from './HowItWorks.jsx';
 import { liftOff, loadPlane } from '../takeoff.js';
-import { newId } from '../logic.js';
+import { generateCode, newId, unreachable } from '../logic.js';
 import { HEADLINE, HOW_PATH, SUB } from '../about.js';
 
+const SLOW = 3000; // say that it's still trying
 const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
+const TROUBLE = {
+  offline: [WifiOff, 'You’re offline'],
+  silent: [WifiOff, 'Can’t connect right now'],
+  refused: [CircleAlert, 'That didn’t work'],
+};
 // What was typed, while reading How it works or the privacy page
 let draft = null;
 const WIDE = '(min-width: 840px) and (min-height: 560px), (min-width: 600px) and (max-height: 559px)'; // headline beside the bill; otherwise it's above it, and scrolls into the bar
@@ -44,7 +50,8 @@ export default function FirstBill({ back, fresh, onAccount }) {
     return () => { if ([HOW_PATH, '/privacy'].includes(location.pathname)) draft = typed.current; };
   }, []);
   const [missing, setMissing] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null); // { at: 'name' or a line's id, text }: shown at that field
+  const [trouble, setTrouble] = useState(null); // 'offline' | 'silent' | 'refused': not about what was typed, so a toast
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const live = rows.filter((r) => !r.gone);
@@ -88,7 +95,8 @@ export default function FirstBill({ back, fresh, onAccount }) {
   }, []);
 
   const type = (id, value) => {
-    setError('');
+    setError(null);
+    setTrouble(null);
     setRows((now) => tidyRows(now.map((r) => (r.id === id ? { ...r, name: value } : r)), id));
   };
   const leave = () => setTimeout(() => setRows((now) => tidyRows(now, focused())), 120);
@@ -97,7 +105,8 @@ export default function FirstBill({ back, fresh, onAccount }) {
     const list = inputs();
     const next = list[i + 1] || list[i - 1];
     const was = document.activeElement;
-    setError('');
+    setError(null);
+    setTrouble(null);
     if (i === 0) {
       if (was === e.currentTarget) list[0].focus({ preventScroll: true });
     } else if (was === list[i]) next.focus({ preventScroll: true }); // typing goes on, the keyboard stays open
@@ -122,36 +131,59 @@ export default function FirstBill({ back, fresh, onAccount }) {
   const named = Boolean(name.trim());
   useEffect(() => { if (named && !plane) loadPlane().then(setPlane); }, [named]);
 
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return undefined;
+    const t = setTimeout(() => setSlow(true), SLOW);
+    return () => { clearTimeout(t); setSlow(false); };
+  }, [busy]);
+  // Connected again, or they change something: what it said is old news
+  useEffect(() => {
+    const clear = () => setTrouble(null);
+    window.addEventListener('online', clear);
+    return () => window.removeEventListener('online', clear);
+  }, []);
+  const tried = useRef({}); // the last try: the same trip again keeps its code, in case that one got through after all
+
   async function start(e) {
-    e.preventDefault();
-    setError('');
+    e?.preventDefault();
+    setError(null);
+    setTrouble(null);
     const title = $('.name');
     if (!name.trim()) {
       setMissing(true);
-      setError('Give the trip a name first.');
+      setError({ at: 'name', text: 'Give the trip a name first.' });
       title.focus();
       return undefined;
     }
     const people = namesOf(rows);
     const same = twice(people);
-    if (same) return setError(`Two people are called ${same}. Add an initial to tell them apart.`);
+    if (same) {
+      const { id } = live.filter((r) => r.name.trim().toLowerCase() === same.toLowerCase())[1];
+      setError({ at: id, text: `Two people are called ${same}. Add an initial.` });
+      return $(`[data-id="${id}"] .pn`).focus();
+    }
+    if (!navigator.onLine) return setTrouble('offline');
     setBusy(true);
     halves.hop();
     try {
-      const list = people.map((n) => ({ id: newId(), name: n }));
-      const code = await createTrip({ name, currency, people: list });
+      const trip = JSON.stringify([name.trim(), currency, people]);
+      if (tried.current.trip !== trip) tried.current = { trip, code: generateCode(), list: people.map((n) => ({ id: newId(), name: n })) };
+      const { list } = tried.current;
+      const code = await createTrip({ name, currency, people: list, code: tried.current.code });
       setSeen(code, 0); // a trip made here: whatever others add is new
       rememberTrip(code, name.trim(), { people }); // its name shows while it loads
       // The first line is "Your name", so there's nothing to ask. Left empty: the trip asks who they are
       if (rows.find((r) => !r.gone).name.trim()) setMe(code, list[0].id);
       await prepareTrip(code, { fresh: true });
+      if (!here.current) return undefined; // they went elsewhere meanwhile: it's in their list
       title.classList.add('trip-name'); // glides to the top of the trip
       liftOff(root.current.querySelector('.h-plane'));
       navigate(`/t/${code}`, { replace: back }); // going back then skips the empty bill
     } catch (err) {
-      setError(/offline|unavailable|network/i.test(err.message || '')
-        ? "Can't reach the server. Check your internet connection and try again."
-        : err.message || 'Something went wrong');
+      setTrouble(!unreachable(err) ? 'refused' : navigator.onLine ? 'silent' : 'offline');
       setBusy(false);
     }
     return undefined;
@@ -182,7 +214,7 @@ export default function FirstBill({ back, fresh, onAccount }) {
             <input
               className="name"
               value={name}
-              onChange={(e) => { setName(e.target.value); if (missing && e.target.value.trim()) { setMissing(false); setError(''); } }}
+              onChange={(e) => { setName(e.target.value); setTrouble(null); if (missing && e.target.value.trim()) { setMissing(false); setError(null); } }}
               onKeyDown={enter}
               placeholder="Name your trip"
               aria-label="Trip name"
@@ -191,6 +223,7 @@ export default function FirstBill({ back, fresh, onAccount }) {
               enterKeyHint="next"
               maxLength={80}
             />
+            <Collapse>{error?.at === 'name' && <p className="bill-error" role="alert">{error.text}</p>}</Collapse>
             <hr className="cut" />
             <ul className="people-rows" aria-label="Who’s in?">
               {rows.map((r) => {
@@ -198,33 +231,37 @@ export default function FirstBill({ back, fresh, onAccount }) {
                 const typed = r.name.trim();
                 return (
                   <li key={r.id} data-id={r.id} className={`collapse ${r.added ? 'animate' : ''} ${r.gone ? 'closing' : ''} ${typed ? 'has' : ''}`} inert={r.gone}>
-                    <div className="collapse-in bill-row">
-                      <span className="dot" aria-hidden="true"><b style={{ backgroundColor: colorAt(Math.max(i, 0)) }}>{[...typed][0]?.toUpperCase()}</b></span>
-                      <input
-                        className="pn"
-                        value={r.name}
-                        onChange={(e) => type(r.id, e.target.value)}
-                        onKeyDown={enter}
-                        onBlur={leave}
-                        placeholder={HINTS[Math.min(Math.max(i, 0), 2)]}
-                        aria-label={i > 0 ? `Person ${i + 1}` : 'Your name'}
-                        autoComplete="off"
-                        enterKeyHint="next"
-                        maxLength={40}
-                      />
-                      <span className="pn-end">
-                        <button
-                          type="button"
-                          className="pn-x"
-                          tabIndex={typed ? 0 : -1}
-                          aria-label={`${i > 0 ? 'Remove' : 'Clear'} ${typed}`}
-                          // Don't take the focus from the field being typed in: the keyboard would close
-                          onMouseDown={(e) => document.activeElement?.matches('.pn') && e.preventDefault()}
-                          onClick={(e) => remove(e, r, i)}
-                        >
-                          <X size={20} />
-                        </button>
-                      </span>
+                    <div className="collapse-in">
+                      <div className="bill-row">
+                        <span className="dot" aria-hidden="true"><b style={{ backgroundColor: colorAt(Math.max(i, 0)) }}>{[...typed][0]?.toUpperCase()}</b></span>
+                        <input
+                          className="pn"
+                          value={r.name}
+                          onChange={(e) => type(r.id, e.target.value)}
+                          onKeyDown={enter}
+                          onBlur={leave}
+                          placeholder={HINTS[Math.min(Math.max(i, 0), 2)]}
+                          aria-label={i > 0 ? `Person ${i + 1}` : 'Your name'}
+                          aria-invalid={error?.at === r.id || undefined}
+                          autoComplete="off"
+                          enterKeyHint="next"
+                          maxLength={40}
+                        />
+                        <span className="pn-end">
+                          <button
+                            type="button"
+                            className="pn-x"
+                            tabIndex={typed ? 0 : -1}
+                            aria-label={`${i > 0 ? 'Remove' : 'Clear'} ${typed}`}
+                            // Don't take the focus from the field being typed in: the keyboard would close
+                            onMouseDown={(e) => document.activeElement?.matches('.pn') && e.preventDefault()}
+                            onClick={(e) => remove(e, r, i)}
+                          >
+                            <X size={20} />
+                          </button>
+                        </span>
+                      </div>
+                      <Collapse>{error?.at === r.id && <p className="bill-error" role="alert">{error.text}</p>}</Collapse>
                     </div>
                   </li>
                 );
@@ -234,11 +271,10 @@ export default function FirstBill({ back, fresh, onAccount }) {
               <hr className="cut" />
               <label className="bill-currency">
                 <span>Currency</span>
-                <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                <select value={currency} onChange={(e) => { setCurrency(e.target.value); setTrouble(null); }}>
                   {CURRENCIES.map(([sym, label]) => <option key={label} value={sym}>{label}</option>)}
                 </select>
               </label>
-              <Collapse>{error && <p className="bill-error" role="alert">{error}</p>}</Collapse>
               <button className="h-go h-start" disabled={busy}>{plane && <img className="h-plane" src={plane} alt="" />}{busy ? 'Starting…' : 'Start the trip'}</button>
             </div>
           </form>
@@ -257,6 +293,11 @@ export default function FirstBill({ back, fresh, onAccount }) {
       {/* Last: the browser offers installing a moment after load, which would push things down */}
       <InstallCard />
     </div>
+    <Toast
+      toast={trouble
+        ? { id: trouble, top: true, icon: TROUBLE[trouble][0], bad: true, message: TROUBLE[trouble][1], action: ['Try again', () => start()] }
+        : slow && { id: 'slow', top: true, icon: Wifi, message: 'Slow connection. Still trying…' }}
+    />
     {importing && <ImportSheet onClose={() => setImporting(false)} />}
     </>
   );

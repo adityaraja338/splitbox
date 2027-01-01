@@ -27,6 +27,9 @@ export function joinProblem(code, missing = false) {
     : 'No trip has that code. Check it again.';
 }
 
+/** Did this go wrong because the server couldn't be reached? Firebase says it in several ways. */
+export const unreachable = (err) => /offline|unavailable|network|connection failed|deadline/i.test(`${err?.code ?? ''} ${err?.message ?? ''}`);
+
 /** The id in a pasted view-only link (…/v/ID), or null. */
 export const viewIdFrom = (input) => String(input || '').match(/\/v\/([A-Za-z0-9]+)/)?.[1].toUpperCase() ?? null;
 

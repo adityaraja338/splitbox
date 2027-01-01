@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   parseAmount, isSum, resolveSum, formatMoney, distribute, expenseShares, validateExpense,
-  computeBalances, suggestSettlements, normalizeCode, joinProblem, generateCode,
+  computeBalances, suggestSettlements, normalizeCode, joinProblem, unreachable, generateCode,
   splitDeleted, canRestore, isPersonUsed, tripPeople,
   entryPeople, expensePayers, payerFields, payerLabel, budgetStatus,
 } from './logic.js';
@@ -79,6 +79,8 @@ describe('codes', () => {
   it('normalizes links', () => {
     expect(normalizeCode('https://x.web.app/t/ab12cd34')).toBe('AB12CD34');
     expect(normalizeCode(' ab12-cd34 ')).toBe('AB12CD34');
+    expect(['unavailable', 'Connection failed.', 'Firebase: Error (auth/network-request-failed).'].map((m) => unreachable(new Error(m)))).toEqual([true, true, true]);
+    expect(unreachable({ code: 'permission-denied', message: 'Missing or insufficient permissions.' })).toBe(false);
     expect(generateCode()).toMatch(/^[2-9A-Z]{10}$/);
     expect(normalizeCode('https://splitbox.web.app/t/abcd2345')).toBe('ABCD2345'); // old 8-char links still work
   });

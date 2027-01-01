@@ -77,6 +77,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await p.click('.h-start');
     await wait(p);
     ok('two of the same name: says which', /Two people are called Zoya/.test(await p.innerText('.bill-error')));
+    ok('right under the second one, with the cursor there', await p.evaluate(() => { const e = document.querySelector('.bill-error'); const i = e.closest('li').querySelector('.pn'); return i === document.activeElement && i.value.toLowerCase() === 'zoya' && i.matches('[aria-invalid="true"]'); }));
 
     // The page is never taller than what's on it: room made for the keyboard once left an empty space that came and went
     for (const [w, h] of [[412, 870], [390, 780], [360, 640]]) {

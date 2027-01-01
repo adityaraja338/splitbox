@@ -1026,6 +1026,10 @@ html[data-nav='back'] { --slide: -18px; }
 
 .toast.closing { animation: toast-out 0.18s ease-in both; }
 .update-banner.closing { animation: drop-out 0.18s ease-in both; }
+.toast.top { top: calc(6px + env(safe-area-inset-top)); bottom: auto; min-height: 52px; animation-name: drop-in; }
+.toast.top .toast-undo { margin-left: auto; white-space: nowrap; }
+@media (max-width: 599px) { .toast.top { width: calc(100% - 16px); max-width: none; } } /* covers the bar, instead of half of it */
+.toast.top.closing { animation-name: drop-out; }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, 10px); } }
 @keyframes drop-out { to { opacity: 0; transform: translate(-50%, -10px); } }
 .filter-btn { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.12s; }

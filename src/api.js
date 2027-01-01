@@ -12,16 +12,27 @@ import { VIEW_VERSION, packView, unpackView } from './view.js';
 const tripRef = (code) => doc(db, 'trips', code);
 const entriesRef = (code) => collection(db, 'trips', code, 'entries');
 
-/** `people`: names, or { id, name } where the ids are already in use (importTrip). */
-export async function createTrip({ name, currency, people }) {
+const GIVE_UP = 12000;
+
+/**
+ * `people`: names, or { id, name } where the ids are already in use. Gives up when the server stays silent, but it may still
+ * hear about it later: to try again, pass the same `code` and people, and it can't become two trips.
+ */
+export function createTrip(trip) {
+  let timer = 0;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('unavailable')), GIVE_UP); });
+  return Promise.race([makeTrip(trip), late]).finally(() => clearTimeout(timer));
+}
+
+async function makeTrip({ name, currency, people, code: wanted }) {
   await ensureUser();
   // Retry in the (astronomically unlikely) event of a code collision.
   for (let i = 0; i < 5; i++) {
-    const code = generateCode();
+    const code = (i === 0 && wanted) || generateCode();
     const ref = tripRef(code);
     const created = await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
-      if (snap.exists()) return false;
+      if (snap.exists()) return code === wanted && snap.data().createdUid === currentUid(); // an earlier try did get through
       tx.set(ref, {
         name: name.trim(),
         currency,
@@ -35,7 +46,6 @@ export async function createTrip({ name, currency, people }) {
   }
   throw new Error('Could not create trip, please try again');
 }
-
 
 /** Listen to a trip or view; if the server stays silent, something is done about it (connection.js). */
 function listen(ref, onSnap, onError) {

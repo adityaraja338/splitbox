@@ -144,7 +144,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     await noPicture.click('.h-start');
     ok('no picture: the trip opens all the same', await noPicture.waitForSelector('.me-chip').then(() => true, () => false));
     const failed = await go({}, (p) => p.context().setOffline(true));
-    await failed.p.waitForSelector('.bill-error', { timeout: 20000 });
+    await failed.p.waitForSelector('.toast.bad');
     ok('a trip that could not start: no plane', !(await planes(failed.p)));
   };
 

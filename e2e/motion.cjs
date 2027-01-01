@@ -181,6 +181,39 @@ const CHECKS = [
     await p.fill('.pn', 'Asha');
     await home('next name line', '.people-rows > li:nth-child(3)', async () => p.fill('[aria-label="Person 2"]', 'asha'), true);
     await home('same name twice', '.bill-error', '.h-start', true);
+    await p.fill('[aria-label="Person 2"]', 'Ravi');
+    await p.route(/:8080\//, () => {}); // no answer
+    await p.click('.h-start');
+    await p.waitForTimeout(2600);
+    // A toast at the top: comes in and goes out gradually, moving and fading
+    const toast = async (label, sel, tap) => {
+      const seen = p.evaluate((s) => new Promise((done) => {
+        const all = new Set();
+        const end = performance.now() + 1500;
+        const f = () => {
+          const el = document.querySelector(s);
+          if (el) all.add(Number(getComputedStyle(el).opacity).toFixed(2));
+          if (performance.now() < end) requestAnimationFrame(f); else done(all.size);
+        };
+        f();
+      }), sel);
+      await tap?.();
+      const n = await seen;
+      const good = reducedMotion === 'reduce' || n > 3;
+      console.log(good ? 'ok  ' : 'FAIL', `${reducedMotion === 'reduce' ? 'reduced motion: ' : ''}${label}: ${n} steps`);
+      if (!good) process.exitCode = 1;
+    };
+    await toast('slow connection, when starting a trip', '.toast.top:not(.closing)');
+    await p.waitForSelector('.toast.top.bad');
+    await p.waitForTimeout(500);
+    await toast('and its message leaves', '.toast.top.closing', () => p.fill('.name', 'Doubles!'));
+    await p.unrouteAll({ behavior: 'ignoreErrors' });
+    await p.goto(`${BASE}/new`);
+    await p.waitForSelector('[data-ready]');
+    await p.fill('.name', 'Doubles');
+    await p.fill('.pn', 'Asha');
+    await p.fill('[aria-label="Person 2"]', 'asha');
+    await p.waitForTimeout(400);
     await p.evaluate(() => { document.querySelector('.people-rows > li:nth-child(2)').id = 'gone'; });
     await home('name line removed', '#gone', '#gone .pn-x', false);
     await p.goto(BASE);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { findTrip, prepareTrip } from '../api.js';
-import { joinProblem, normalizeCode, viewIdFrom } from '../logic.js';
+import { joinProblem, normalizeCode, unreachable, viewIdFrom } from '../logic.js';
 import { navigate } from '../router.js';
 import { Collapse } from './motion.jsx';
 
@@ -43,7 +43,7 @@ export default function JoinField() {
       }
       setError(joinProblem(c, true));
     } catch (err) {
-      setError(/offline|unavailable|network/i.test(`${err.code} ${err.message}`)
+      setError(unreachable(err)
         ? "Can't reach the server. Check your internet."
         : "That didn't work. Try again in a moment.");
     }

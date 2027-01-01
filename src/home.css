@@ -176,14 +176,16 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-start { position: relative; margin-top: 18px; }
 /* The button as a runway (takeoff.js): the plane rolls along it while the trip is being made. Level: the picture points up by 24° */
 .h-plane { position: absolute; left: 12px; top: 50%; width: 46px; margin-top: -25px; opacity: 0; transform: translateX(-10px) rotate(24deg) scale(0.6); transition: opacity 0.14s, transform 0.2s var(--ease); pointer-events: none; }
-.h-start:disabled .h-plane { opacity: 1; transform: translateX(36px) rotate(24deg); transition: opacity 0.16s, transform 5s cubic-bezier(0.1, 0.6, 0.3, 1); }
+/* It stops before the word */
+.h-start:disabled .h-plane { opacity: 1; transform: translateX(clamp(14px, 14vw - 25px, 36px)) rotate(24deg); transition: opacity 0.16s, transform 5s cubic-bezier(0.1, 0.6, 0.3, 1); }
 .bill-form .h-start { transition: transform 0.12s, background-color 0.16s, color 0.16s; }
 .bill-form .h-start:disabled { opacity: 1; background-color: #06362f; color: #e4f6f0 !important; } /* dark, so the white plane stands out */
 @media (min-width: 840px) and (min-height: 560px), (prefers-reduced-motion: reduce) { .h-plane { display: none; } }
 .home .bill-currency select { width: auto; field-sizing: content; max-width: 130px; min-height: 44px; border: 0; background-color: transparent; box-shadow: none; padding: 0 24px 0 8px; background-position: right 2px center; color: var(--bill-ink); font-weight: 650; font-size: 16px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c1e2da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .home .bill-currency select:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--bill-ink) 45%, transparent); outline-offset: 0; }
 .bill-currency option { color: var(--text); background: var(--card); }
-.home .bill-error { padding: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--bill-warn); }
+.home .bill-error { padding: 2px 0 8px; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--bill-warn); }
+.home .people-rows .bill-error { padding: 0 0 8px 42px; } /* under the name */
 .bill-form .h-go { background: #ffffff; color: #0b6153 !important; }
 .h-foot { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 6px 0 calc(16px + env(safe-area-inset-bottom, 0px)); font-size: 15px; color: var(--h-soft); }
 .home .h-foot > .h-link { margin: 0; min-height: 44px; padding: 0; font-weight: 600 !important; color: inherit; }
@@ -291,8 +293,8 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-pin.tuck { transform: translateY(66px); }
 .h-pin.tuck .join { opacity: 0; }
 
-.bill-page ~ .toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-@media (max-width: 839px) { .bill-page ~ .toast { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } } /* under the code field */
+.bill-page ~ .toast:not(.top) { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 839px) { .bill-page ~ .toast:not(.top) { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } } /* under the code field */
 
 /* A bill turns into the trip's balance card and back, and the name glides along. Only between here and a trip
    (data-opens, transition.js), so changing tabs leaves the card alone. */

@@ -185,6 +185,11 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   412×800 phone, and the bill with its button on 360×640 (`e2e/home.cjs`). On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
 - **Opening a code** (`JoinField.jsx`, `findTrip` in api.js): the button becomes a loader, "Still looking" after 3s, gives up after 12s. Messages go
   **above** the field: below it the keyboard covered them, and it looked as if nothing happened (`e2e/join.cjs`).
+- **When starting fails** (`start` in `FirstBill.jsx`, `createTrip`): offline is said at once, without the plane; "Slow connection" after 3s; gives up after
+  12s, and the plane rolls back. These are toasts at the top with "Try again" (`TROUBLE`): at the bottom they'd cover the button, the code field or end up under the
+  keyboard. They stay until something is done. **What's wrong with what was typed is said right at that field**, never in a toast. Between the currency and the button
+  (pushing it down) was rejected. **The same trip tried again keeps its code and ids**: the first try may have reached the server after all, and it mustn't become two
+  (`e2e/start.cjs`).
 - **Whoever starts a trip isn't asked "Who are you?"**: the first line said "Your name" (`setMe` in `FirstBill.jsx`). Only when it's left empty, and everyone who joins.
 - **One step:** the name, who's in and the currency are on the bill from the start, with one button. Opening the names while typing was disturbing on phones,
   and a second step behind an "Add people" button wasn't needed once the code field had left the bill. Nothing opens or moves while the trip's name is typed.
