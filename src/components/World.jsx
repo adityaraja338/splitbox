@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { COINS, COIN_LASTS, LASTS, PLACES, RADIUS, SETTLED, moon, moving, night, plane, slice, suitcase, sun, taxi, view } from '../story.js';
+import { COINS, COIN_LASTS, LASTS, PLACES, RADIUS, SETTLED, STOPS, moon, moving, night, plane, slice, suitcase, sun, taxi, view } from '../story.js';
 import { useMedia } from '../useMedia.js';
 import cabPic from '../images/things/thing-cab.webp';
 import jetPic from '../images/things/thing-jet.webp';
@@ -22,7 +22,8 @@ import pizzaPic from '../images/things/thing-pizza.webp';
 import hub from '../images/things/thing-hub.webp';
 
 const PICTURES = { house, tower, palm, parasol, stand, hotel, tree, pine, cloud };
-const PAUSE = 12; // seconds at home between two trips on "Your trips", which is seen often
+const PAUSE = { first: 5, back: 12 }; // seconds at home between two trips; longer on "Your trips", which is seen often
+const TRIPS = 3; // then they stay home until the page is opened again
 const REST_AFTER = 20000; // this long after the last touch the trip ends at home and isn't started again
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rad = (d) => (d * Math.PI) / 180;
@@ -135,26 +136,30 @@ function Trip({ back, opening, gather, onPaid }) {
     let frame = 0;
     let until = performance.now() + REST_AFTER;
     const typing = () => document.activeElement?.matches('input, select');
+    let trips = 0;
+    const stand = (at) => { t = at; speed = 0; frame = 0; draw(Math.max(0, t)); };
     const step = (time) => {
       const dt = Math.min(0.1, (time - last) / 1000 || 0.016);
       last = time;
-      // Someone types: it stops where it is. Nobody here: it goes on until they're home
-      const go = !typing() && (time < until || t > 0);
-      speed += ((go ? 1 : 0) - speed) * Math.min(1, dt * 5);
-      if (!go && speed < 0.01) { speed = 0; frame = 0; return; }
+      if (t <= 0 && (typing() || time >= until)) { stand(0); return; } // at home, and no reason to leave
+      speed += (1 - speed) * Math.min(1, dt * 5);
       const was = t;
       t += dt * speed;
       if (COINS.some((c) => was < c.t + COIN_LASTS && t >= c.t + COIN_LASTS)) paid.current?.();
+      // Someone types: on to the next calm moment and no further, or a suitcase would hang in the air
+      const calm = typing() && STOPS.find((s) => was < s && t >= s);
+      if (calm) { stand(calm); return; }
       if (t >= LASTS) {
-        t = back ? -PAUSE : 0; // below 0: waiting at home
-        if (time >= until) { speed = 0; frame = 0; draw(0); return; } // nobody here: until someone is
+        trips += 1;
+        if (trips === TRIPS || time >= until) { stand(0); return; }
+        t = -PAUSE[back ? 'back' : 'first']; // below 0: waiting at home
       }
       draw(Math.max(0, t));
       frame = document.hidden ? 0 : requestAnimationFrame(step);
     };
     const wake = () => {
       until = performance.now() + REST_AFTER;
-      if (!frame && !still() && !gone && el.dataset.ready === '') { last = 0; frame = requestAnimationFrame(step); }
+      if (!frame && !still() && !gone && !typing() && trips < TRIPS && el.dataset.ready === '') { last = 0; frame = requestAnimationFrame(step); }
     };
     const onLeft = () => setTimeout(() => { if (!typing()) wake(); }, 0);
     const resize = () => { measure(); draw(Math.max(0, t)); };
@@ -173,6 +178,7 @@ function Trip({ back, opening, gather, onPaid }) {
     const paper = document.querySelector(back ? '.glance' : '.bill-form');
     if (paper) sizes.observe(paper);
     document.addEventListener('pointermove', wake, { passive: true });
+    document.addEventListener('pointerdown', wake, { passive: true }); // a tap doesn't move
     document.addEventListener('focusout', onLeft);
     document.addEventListener('visibilitychange', wake);
     return () => {
@@ -181,6 +187,7 @@ function Trip({ back, opening, gather, onPaid }) {
       window.removeEventListener('resize', resize);
       sizes.disconnect();
       document.removeEventListener('pointermove', wake);
+      document.removeEventListener('pointerdown', wake);
       document.removeEventListener('focusout', onLeft);
       document.removeEventListener('visibilitychange', wake);
     };

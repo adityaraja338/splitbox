@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COINS, COIN_LASTS, LASTS, PLACES, SETTLED, moon, night, plane, suitcase, sun, taxi, view } from './story.js';
+import { COINS, COIN_LASTS, LASTS, PLACES, SETTLED, STOPS, moon, night, plane, slice, suitcase, sun, taxi, view } from './story.js';
 
 const times = Array.from({ length: LASTS * 50 }, (_, i) => i / 50);
 const all = (t) => [view(t), night(t), ...[0, 1].flatMap((i) => { const c = suitcase(i, t); return [c.at, c.h, c.r, c.s * 50]; })];
@@ -34,6 +34,20 @@ describe('the trip on the small world', () => {
     COINS.slice(1).forEach((c, i) => expect(c.t).toBeGreaterThan(COINS[i].t + COIN_LASTS));
     expect(SETTLED[0]).toBeGreaterThanOrEqual(COINS.at(-1).t + COIN_LASTS - 0.2);
     expect(COINS.filter((c) => c.by === 0).length).toBe(COINS.filter((c) => c.by === 1).length + 1);
+  });
+
+  it('stops for typing where nobody is in the air, and soon', () => {
+    for (const s of STOPS) {
+      for (const i of [0, 1]) {
+        const [a, b] = [suitcase(i, s), suitcase(i, s + 0.02)];
+        expect(Math.hypot((a.at - b.at) * 10, a.h - b.h, a.r - b.r), `suitcase ${i} at ${s}`).toBeLessThan(1);
+        expect(a.s).toBe(1);
+        expect(slice(i, s).s).toBe(0);
+      }
+      expect(plane(s).h).toBeCloseTo(0);
+      expect(COINS.some((c) => s > c.t && s < c.t + COIN_LASTS), `a coin at ${s}`).toBe(false);
+    }
+    [...STOPS, LASTS].forEach((s, i) => expect(s - (STOPS[i - 1] ?? 0)).toBeLessThanOrEqual(5.51));
   });
 
   it('places are in order round the world', () => {

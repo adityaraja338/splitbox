@@ -107,3 +107,6 @@ export function slice(i, t) {
 export const sun = (t) => (t < 24 ? mix(0.22, 1, part(t, 0, 23.6)) : mix(-0.25, 0.22, ease(part(t, 26, LASTS))));
 export const moon = (t) => mix(-0.25, 1, part(t, 21, 29.5));
 export const night = (t) => ease(part(t, 22, 24)) * (1 - ease(part(t, 26, 27.6)));
+
+/** Calm moments, when everyone sits or stands: it stops at the next one when someone starts typing. At most 5.5s apart. */
+export const STOPS = [2.26, 5, 6.5, 12, 15.2, 16.4, 19.2, 23.8, 27.4, 30.6, 33.5];

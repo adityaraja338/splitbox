@@ -94,12 +94,12 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     ok('it plays by itself', a !== await where(p));
     await p.click('.name');
     await p.keyboard.type('Goa');
-    await p.waitForTimeout(1500);
+    await p.waitForTimeout(7500); // on to the next calm moment, 5.5s at most
     const b = await where(p);
     await p.waitForTimeout(800);
     ok('still while someone types', b === await where(p));
     await p.evaluate(() => document.activeElement.blur());
-    await p.waitForTimeout(700);
+    await p.waitForTimeout(1500);
     ok('and it goes on after', b !== await where(p));
     await p.route(/google\.firestore|:8080/, (r) => setTimeout(() => r.continue().catch(() => {}), 1500)); // long enough to see it
     await p.click('.h-start');
@@ -121,6 +121,43 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     await p.mouse.move(300, 300);
     await p.waitForTimeout(1600);
     ok('and sets off again when someone is', a !== await where(p));
+  };
+
+  // With the page's clock in our hands: minutes go by in seconds
+  const often = async () => {
+    await Promise.all([[undefined, 5], [TRIPS, 12]].map(async ([trips, pause]) => {
+      const p = await (await br.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+      p.setDefaultTimeout(10000);
+      await p.addInitScript((t) => { if (t) localStorage.recentTrips = JSON.stringify(t); localStorage.met = '1'; }, trips);
+      await p.clock.install();
+      await p.goto(BASE);
+      await p.waitForSelector('.world[data-ready]');
+      const turned = () => p.$eval('.w-turning', (e) => -parseFloat(e.style.transform.slice(7)));
+      // Every second: how far round. Home again = a trip
+      let [n, was, home, waits] = [0, 0, 0, []];
+      for (let s = 0; s < 200; s++) {
+        await p.clock.runFor(1000);
+        if (s % 9 === 0) { await p.mouse.move(600 + (s % 5), 90); }
+        const now = await turned();
+        if (now % 360 === 0) home++; else { if (was % 360 === 0 && n) waits.push(home); home = 0; }
+        if (now % 360 === 0 && was % 360 !== 0) n++;
+        was = now;
+      }
+      const name = trips ? 'your trips' : 'first visit';
+      ok(`${name}: three trips, then home for good`, n === 3 && was % 360 === 0, [n, was]);
+      // Home from 30.6s of the story until 2.3s of the next
+      ok(`${name}: ${pause}s at home in between`, waits.length === 2 && waits.every((w) => Math.abs(w - pause - 5.7) < 2), waits);
+      await p.context().close();
+    }));
+    const p = await open({ width: 980, height: 1240, hasTouch: true });
+    await p.clock.install();
+    await p.reload();
+    await p.waitForSelector('.world[data-ready]');
+    for (let s = 0; s < 45; s++) await p.clock.runFor(1000);
+    const a = await where(p);
+    await p.touchscreen.tap(300, 1000);
+    await p.clock.runFor(3500);
+    ok('a tap counts as being there', a !== await where(p));
   };
 
   const first = async () => {
@@ -182,7 +219,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     ok('a trip that could not start: no plane', !(await planes(failed.p)));
   };
 
-  await Promise.all([sizes().then(takeoff), story(), motion(), rest(), first()]); // the plane is quick, so not beside all those sizes
+  await Promise.all([sizes().then(takeoff), story(), motion(), rest(), first(), often()]); // the plane is quick, so not beside all those sizes
   ok('no errors', !errs.length, errs);
   await br.close();
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

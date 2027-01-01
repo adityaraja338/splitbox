@@ -207,9 +207,11 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   coin: settled. Loose things moving at random (taxi, coffee, coins…) were there before: "nice, but they don't convey any message". So anything added must be a step in the story.
   - What happens when is in `src/story.js` (pure, unit-tested; 34s, the end is the start). Everything is drawn from that one time `t`, so `.world`'s `tell(seconds)`
     shows any moment (the checks use it). No words or signs in it.
-  - On "Your trips" it's smaller, behind the trip's bill, with 12s at home between two trips since that page is seen often. **In tall windows (from 1240px, such as
+  - On "Your trips" it's smaller, behind the trip's bill. **In tall windows (from 1240px, such as
     a phone showing the desktop site) it's big, at the bottom in the middle**: squeezed in beside the halves with half a page empty below "feels in a weird position".
-  - It stops where it is while someone types, and rests at home once nobody has moved the mouse for 20s. Reduced motion: still, at home. Starting a trip: it sinks away.
+  - At home for 5s between two trips (12s on "Your trips", seen often), at most 3 trips (`TRIPS`), then it stays home until the page is opened again.
+  - When someone types it goes on to the next calm moment (`STOPS`, 5.5s at most) and waits there: freezing at once left suitcases hanging in the air. It rests at
+    home once nobody has moved the mouse or tapped for 20s. Reduced motion: still, at home. Starting a trip: it sinks away.
   - It must stay clear of the words and links at every size and every moment (`e2e/things.cjs`): `--u` keeps it under the headline, `.w-land` fades out before the code field.
   - Pictures: `scripts/things/render.py` (Blender); phones only load the plane, and the service worker doesn't save them.
 - **The plane on phones (`src/takeoff.js`)**: Start the trip is its runway. It rolls along the button (`.h-plane`) while the trip is being made, then
