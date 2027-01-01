@@ -211,7 +211,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **The plane on phones (`src/takeoff.js`)**: Start the trip is its runway. It rolls along the button (`.h-plane`) while the trip is being made, then
   lifts off from there and flies out at the top right while the trip opens (1.4s, once).
   That's all phones get of the loose things, since there's no room for more. It has its own layer in the page change (`view-transition-name: takeoff`), and
-  nothing waits for it: no picture yet (loaded once the trip has a name), reduced motion or a failed start = no plane. Not on "Your trips".
+  nothing waits for it: no picture yet (loaded once the trip has a name, or a code is being typed), reduced motion or a failed start = no plane.
+  **The code field does the same** (`.join-run` in `JoinField.jsx`): the whole field is the runway while the trip is looked up. Opening a trip from "Your trips" has none: that's done often.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
 - On a first visit on a computer, and on a phone held sideways, the headline is on the left and the bill with the halves and the code field on the right.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at

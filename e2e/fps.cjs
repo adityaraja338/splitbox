@@ -220,6 +220,19 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('the plane takes off', async () => { await p.click('.h-start'); await p.waitForSelector('.takeoff'); });
   await during('the plane flies on', () => p.waitForTimeout(300));
   await p.waitForSelector('.takeoff', { state: 'detached' });
+  // The same from the code field
+  const made = p.url().split('/t/')[1];
+  await p.goto(BASE);
+  await p.waitForSelector('[data-ready]');
+  await p.fill('.join-row input', made);
+  await p.waitForSelector('.join-run .h-plane', { state: 'attached' });
+  await p.waitForTimeout(500);
+  await p.route(/:8080/, (r) => setTimeout(() => r.continue().catch(() => {}), 300)); // long enough to see the runway
+  await during('the code field becomes a runway', async () => { await p.click('.join-go'); await p.waitForTimeout(200); });
+  await during('the plane takes off from it', () => p.waitForSelector('.takeoff'));
+  await during('and flies on', () => p.waitForTimeout(300));
+  await p.unrouteAll({ behavior: 'ignoreErrors' });
+  await p.waitForSelector('.takeoff', { state: 'detached' });
   // Home: the pile
   await p.evaluate(() => { localStorage.recentTrips = JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ code: `ABCDEFGH${22 + i}`, name: `Trip number ${i}`, people: ['Asha', 'Ravi'] }))); localStorage.removeItem('met'); });
   await p.goto(BASE);

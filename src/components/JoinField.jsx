@@ -2,18 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { findTrip, prepareTrip } from '../api.js';
 import { joinProblem, normalizeCode, unreachable, viewIdFrom } from '../logic.js';
 import { navigate } from '../router.js';
+import { liftOff, loadPlane } from '../takeoff.js';
 import { Collapse } from './motion.jsx';
 
 const SLOW = 3000; // say that it's still looking
 
 /**
- * Open a trip someone shared: its code, or a pasted link. The button turns into a loader while it's looked up.
+ * Open a trip someone shared: its code, or a pasted link. While it's looked up the button is a loader; on phones the whole field
+ * is a runway, like the Start button, and the plane lifts off as the trip opens (takeoff.js).
  * What went wrong is said above the field: below it, a phone's keyboard would cover it.
  */
 export default function JoinField() {
   const field = useRef(null);
   const here = useRef(true);
   const [code, setCode] = useState('');
+  const runway = useRef(null);
+  const [plane, setPlane] = useState(null); // its picture
+  const typed = Boolean(code);
+  useEffect(() => { if (typed && !plane) loadPlane().then(setPlane); }, [typed]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -38,7 +44,9 @@ export default function JoinField() {
     try {
       if (await findTrip(c)) {
         await prepareTrip(c);
-        if (here.current) navigate(`/t/${c}`); // not if they went elsewhere meanwhile
+        if (!here.current) return undefined; // they went elsewhere meanwhile
+        liftOff(runway.current);
+        navigate(`/t/${c}`);
         return undefined; // the loader stays until the trip is there
       }
       setError(joinProblem(c, true));
@@ -72,6 +80,7 @@ export default function JoinField() {
           aria-describedby={error ? 'join-error' : undefined}
         />
         <button className="join-go" disabled={!code.trim()} aria-busy={busy} aria-label={busy ? 'Looking for the trip' : undefined}><span>Open</span><i aria-hidden="true" /></button>
+        {plane && <span className="join-run" aria-hidden="true"><img className="h-plane" ref={runway} src={plane} alt="" />Opening…</span>}
       </div>
     </form>
   );

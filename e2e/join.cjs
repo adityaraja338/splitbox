@@ -43,7 +43,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   const right = async () => {
     const p = await open();
     const before = await state(p);
-    const calm = await slow(p, 1500);
+    const calm = await slow(p, 2200); // two answers: well past the 3s after which it says so
     await look(p, code.toLowerCase());
     await p.waitForTimeout(300);
     const now = await state(p);
@@ -101,6 +101,53 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     ok('and works once it is back', await p.waitForURL(/\/t\//).then(() => true, () => false));
   };
 
+  // On phones the field is a runway while it looks, like the Start button; on a computer, or with reduced motion, only the loader
+  const plane = async () => {
+    const watch = (p) => p.evaluate(() => {
+      window.__flew = 0;
+      window.__run = new Set();
+      new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.className === 'takeoff') window.__flew++; }))).observe(document.body, { childList: true });
+      const f = () => { const r = document.querySelector('.join-run'); if (r) window.__run.add(Number(getComputedStyle(r).opacity).toFixed(2)); requestAnimationFrame(f); };
+      f();
+    });
+    const run = (p) => p.evaluate(() => { const r = document.querySelector('.join-run'); return r && getComputedStyle(r).display !== 'none' ? { shown: Number(getComputedStyle(r).opacity), plane: Number(getComputedStyle(r.querySelector('.h-plane')).opacity) } : null; });
+    const trips = [{ code: 'ABCDEFGH22', name: 'Flat', people: ['Asha'] }];
+    for (const more of [{}, { width: 320, height: 640, trips }]) {
+      const label = more.trips ? '320 with trips' : '412';
+      const p = await open(more);
+      await p.fill('.join-row input', code);
+      await p.waitForSelector('.join-run .h-plane', { state: 'attached' });
+      await p.waitForTimeout(300);
+      await watch(p);
+      const before = await run(p);
+      await slow(p, 700);
+      await p.click('.join-go');
+      await p.waitForTimeout(450);
+      const now = await run(p);
+      ok(`${label}: the field is the runway, with the plane on it`, before.shown === 0 && now.shown === 1 && now.plane === 1, [before, now]);
+      ok(`${label}: it fades in`, await p.evaluate(() => window.__run.size) > 3);
+      await p.waitForURL(/\/t\//);
+      ok(`${label}: one plane lifts off as the trip opens`, await p.waitForFunction(() => window.__flew === 1, null, { timeout: 3000 }).then(() => true, () => false));
+      await p.click('.pick:has-text("Asha")');
+      ok(`${label}: "Who are you?" can be answered meanwhile`, await p.waitForSelector('.me-chip:has-text("Asha")').then(() => true, () => false));
+      ok(`${label}: and it's gone after`, await p.waitForSelector('.takeoff', { state: 'detached', timeout: 5000 }).then(() => true, () => false));
+    }
+    const none = await open();
+    await none.fill('.join-row input', 'ZZZZZZZZZZ');
+    await none.waitForSelector('.join-run .h-plane', { state: 'attached' });
+    await watch(none);
+    await none.click('.join-go');
+    await error(none);
+    const after = await run(none);
+    ok('no such trip: the plane stays on the ground, and the code is there to correct', after.shown === 0 && after.plane === 0 && await none.inputValue('.join-row input') === 'ZZZZZZZZZZ' && !(await none.evaluate(() => window.__flew)), after);
+    const pc = await open({ width: 1280 });
+    await watch(pc);
+    await look(pc, code);
+    await pc.waitForURL(/\/t\//);
+    await pc.waitForTimeout(600);
+    ok('on a computer: no plane', !(await pc.evaluate(() => window.__flew)));
+  };
+
   // All windows share one connection: one that's stuck in the first mustn't keep the second waiting
   const another = async () => {
     const p = await open();
@@ -116,7 +163,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     console.log(`     after ${Date.now() - t0}ms`);
   };
 
-  await Promise.all([right(), wrong(), offline(), hangs(), another()]);
+  await Promise.all([right(), wrong(), offline(), hangs(), another(), plane()]);
   console.log('ERRORS', errs);
   if (errs.length) process.exitCode = 1;
   await br.close();

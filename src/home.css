@@ -104,7 +104,7 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-cap .halves { position: absolute; right: 4px; bottom: 0; width: 224px; height: 98px; transform-origin: 100% 100%; clip-path: inset(-60px -30px 0 -30px); }
 
 /* ---------- Code field ---------- */
-.home .join-row { display: flex; align-items: center; gap: 8px; min-height: 56px; border-radius: 14px; padding: 6px 6px 6px 16px; background: var(--h-field); transition: box-shadow 0.15s; }
+.home .join-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: 56px; border-radius: 14px; padding: 6px 6px 6px 16px; background: var(--h-field); transition: box-shadow 0.15s; }
 .home .join-row:focus-within { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--h-ink) 45%, transparent); } /* quiet: a bright one was rejected */
 .home .join-row input, .home .join-row input:focus { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; color: var(--h-ink); font-size: 16px; min-height: 44px; text-overflow: ellipsis; }
 .home .join-row.typed input { text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--mono); }
@@ -174,13 +174,17 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-end { background: var(--bill); padding-bottom: 18px; }
 .bill-currency { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; margin-bottom: -8px; font-size: 16px; font-weight: 600; color: var(--bill-hint); }
 .h-start { position: relative; margin-top: 18px; }
+/* The code field as a runway: over the field, which keeps the cursor and the keyboard */
+.join-run { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: #06362f; color: #e4f6f0; font-weight: 750; font-size: 17px; opacity: 0; transition: opacity 0.16s; pointer-events: none; }
+.busy .join-run { opacity: 1; }
+@starting-style { .busy .join-run { opacity: 0; } } /* the picture came while it was already looking */
 /* The button as a runway (takeoff.js): the plane rolls along it while the trip is being made. Level: the picture points up by 24° */
 .h-plane { position: absolute; left: 12px; top: 50%; width: 46px; margin-top: -25px; opacity: 0; transform: translateX(-10px) rotate(24deg) scale(0.6); transition: opacity 0.14s, transform 0.2s var(--ease); pointer-events: none; }
 /* It stops before the word */
-.h-start:disabled .h-plane { opacity: 1; transform: translateX(clamp(14px, 14vw - 25px, 36px)) rotate(24deg); transition: opacity 0.16s, transform 5s cubic-bezier(0.1, 0.6, 0.3, 1); }
+:is(.h-start:disabled, .busy) .h-plane { opacity: 1; transform: translateX(clamp(14px, 14vw - 25px, 36px)) rotate(24deg); transition: opacity 0.16s, transform 5s cubic-bezier(0.1, 0.6, 0.3, 1); }
 .bill-form .h-start { transition: transform 0.12s, background-color 0.16s, color 0.16s; }
 .bill-form .h-start:disabled { opacity: 1; background-color: #06362f; color: #e4f6f0 !important; } /* dark, so the white plane stands out */
-@media (min-width: 840px) and (min-height: 560px), (prefers-reduced-motion: reduce) { .h-plane { display: none; } }
+@media (min-width: 840px) and (min-height: 560px), (prefers-reduced-motion: reduce) { .h-plane, .join-run { display: none; } }
 .home .bill-currency select { width: auto; field-sizing: content; max-width: 130px; min-height: 44px; border: 0; background-color: transparent; box-shadow: none; padding: 0 24px 0 8px; background-position: right 2px center; color: var(--bill-ink); font-weight: 650; font-size: 16px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c1e2da' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .home .bill-currency select:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--bill-ink) 45%, transparent); outline-offset: 0; }
 .bill-currency option { color: var(--text); background: var(--card); }
