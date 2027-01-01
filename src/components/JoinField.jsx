@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { findTrip, prepareTrip } from '../api.js';
+import { findTrip, loadAhead, prepareTrip } from '../api.js';
 import { joinProblem, normalizeCode, unreachable, viewIdFrom } from '../logic.js';
 import { navigate } from '../router.js';
 import { liftOff, loadPlane } from '../takeoff.js';
@@ -41,11 +41,15 @@ export default function JoinField() {
     const wrong = joinProblem(c);
     if (wrong) return setError(wrong);
     setBusy(true);
+    const since = Date.now();
     try {
       if (await findTrip(c)) {
         await prepareTrip(c);
+        const ahead = loadAhead(c);
+        await liftOff(runway.current, since);
+        setTimeout(ahead.stop, 1000);
         if (!here.current) return undefined; // they went elsewhere meanwhile
-        liftOff(runway.current);
+        ahead.ready();
         navigate(`/t/${c}`);
         return undefined; // the loader stays until the trip is there
       }

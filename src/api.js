@@ -105,6 +105,19 @@ let reading = null; // { code, at, found }
  */
 export const prepareTrip = (code, options) => tripOnDevice(code, options).then((found) => { prepared = found; });
 
+/**
+ * Load a trip while the plane takes off (takeoff.js), so its page opens complete. The page listens to the same things, so nothing is
+ * read twice as long as this goes on until it's there: call `ready()` right before opening it, and `stop()` a moment after.
+ */
+export function loadAhead(code) {
+  const got = {};
+  const stops = [
+    watchTrip(code, (trip) => { got.trip = trip; }, () => {}),
+    watchEntries(code, (list, { fromCache }) => { if (list.length || !fromCache) got.entries = list; }, () => {}),
+  ];
+  return { ready: () => { if (got.trip && got.entries) prepared = { code, ...got }; }, stop: () => stops.forEach((fn) => fn()) };
+}
+
 /** The reading itself: { code, trip, entries }, or null. */
 export function tripOnDevice(code, { view = false, fresh = false, ms = 250 } = {}) {
   if (reading?.code === code && !fresh && Date.now() - reading.at < 1000) return reading.found;

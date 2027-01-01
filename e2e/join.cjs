@@ -127,11 +127,32 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
       ok(`${label}: the field is the runway, with the plane on it`, before.shown === 0 && now.shown === 1 && now.plane === 1, [before, now]);
       ok(`${label}: it fades in`, await p.evaluate(() => window.__run.size) > 3);
       await p.waitForURL(/\/t\//);
-      ok(`${label}: one plane lifts off as the trip opens`, await p.waitForFunction(() => window.__flew === 1, null, { timeout: 3000 }).then(() => true, () => false));
+      ok(`${label}: one plane lifts off`, await p.evaluate(() => window.__flew) === 1);
       await p.click('.pick:has-text("Asha")');
       ok(`${label}: "Who are you?" can be answered meanwhile`, await p.waitForSelector('.me-chip:has-text("Asha")').then(() => true, () => false));
       ok(`${label}: and it's gone after`, await p.waitForSelector('.takeoff', { state: 'detached', timeout: 5000 }).then(() => true, () => false));
     }
+    // How long from the tap until the trip opens, and how long the plane was in the air by then
+    const times = async (ms) => {
+      const p = await open();
+      await p.fill('.join-row input', code);
+      await p.waitForSelector('.join-run .h-plane', { state: 'attached' });
+      await p.waitForTimeout(500);
+      if (ms) await slow(p, ms);
+      await p.evaluate(() => {
+        document.querySelector('.join-go').addEventListener('click', () => { window.__tap = performance.now(); });
+        new MutationObserver(() => { if (!window.__up && document.querySelector('.takeoff')) window.__up = performance.now(); }).observe(document.body, { childList: true });
+        const push = history.pushState;
+        history.pushState = function pushState(...a) { window.__open ??= performance.now(); return push.apply(this, a); };
+      });
+      await p.click('.join-go');
+      await p.waitForURL(/\/t\//);
+      await p.waitForSelector('.takeoff', { state: 'attached' });
+      return p.evaluate(() => ({ open: Math.round(window.__open - window.__tap), air: Math.round(window.__open - window.__up) }));
+    };
+    const [quick, late] = await Promise.all([times(0), times(1100)]);
+    ok('a quick trip: opens once the plane is well in the air', quick.open >= 1250 && quick.open < 1700 && quick.air > 400, quick);
+    ok('a slow one: opens the moment it is there, nothing added for the plane', late.open > 1900 && late.air < 150, late);
     const none = await open();
     await none.fill('.join-row input', 'ZZZZZZZZZZ');
     await none.waitForSelector('.join-run .h-plane', { state: 'attached' });

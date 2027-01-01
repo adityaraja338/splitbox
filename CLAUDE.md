@@ -209,9 +209,11 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   bill"). "Your trips" is seen often, so it has only four, with longer pauses. At rest they must stay clear of the words at every size
   (`e2e/things.cjs`). Pictures: `scripts/things/render.py` (Blender); phones only load the plane, and the service worker doesn't save them.
 - **The plane on phones (`src/takeoff.js`)**: Start the trip is its runway. It rolls along the button (`.h-plane`) while the trip is being made, then
-  lifts off from there and flies out at the top right while the trip opens (1.4s, once).
+  lifts off from there and flies out at the top right (1.4s, once). **A quick trip waits for it on purpose**: counted from the tap, it lifts off after
+  0.6s at the earliest and the trip opens after 1.3s (`LIFT`, `OPEN`); at once hid the take-off. Loading counts as part of that: when it takes longer, the trip opens the
+  moment it's there. Never add the plane's time to a slow load. Meanwhile `loadAhead()` loads a trip opened by its code, so it opens complete.
   That's all phones get of the loose things, since there's no room for more. It has its own layer in the page change (`view-transition-name: takeoff`), and
-  nothing waits for it: no picture yet (loaded once the trip has a name, or a code is being typed), reduced motion or a failed start = no plane.
+  without a plane nothing waits: no picture yet (loaded once the trip has a name, or a code is being typed), reduced motion or a failed start = no plane.
   **The code field does the same** (`.join-run` in `JoinField.jsx`): the whole field is the runway while the trip is looked up. Opening a trip from "Your trips" has none: that's done often.
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
 - On a first visit on a computer, and on a phone held sideways, the headline is on the left and the bill with the halves and the code field on the right.

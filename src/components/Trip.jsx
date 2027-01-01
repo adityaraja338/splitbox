@@ -196,7 +196,8 @@ export default function Trip({ code, readOnly = false }) {
 
   // Ask who you are on first visit (once people exist)
   useEffect(() => {
-    if (trip && people.length && !meValid && !readOnly) setPicking(true);
+    if (!trip || !people.length || meValid || readOnly) return undefined;
+    return afterTransition(() => setPicking(true)); // once the page is there
   }, [trip, people.length, meValid, readOnly]);
 
   const setMe = (id) => {

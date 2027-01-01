@@ -180,6 +180,7 @@ export default function FirstBill({ back, fresh, onAccount }) {
     document.activeElement?.blur?.(); // closes the keyboard, which would hide the plane and what's said at the bottom
     if (!navigator.onLine) return fail('offline');
     setBusy(true);
+    const since = Date.now();
     halves.hop();
     try {
       const trip = JSON.stringify([name.trim(), currency, people]);
@@ -191,9 +192,9 @@ export default function FirstBill({ back, fresh, onAccount }) {
       // The first line is "Your name", so there's nothing to ask. Left empty: the trip asks who they are
       if (rows.find((r) => !r.gone).name.trim()) setMe(code, list[0].id);
       await prepareTrip(code, { fresh: true });
+      await liftOff(root.current?.querySelector('.h-plane'), since);
       if (!here.current) return undefined; // they went elsewhere meanwhile: it's in their list
       title.classList.add('trip-name'); // glides to the top of the trip
-      liftOff(root.current.querySelector('.h-plane'));
       navigate(`/t/${code}`, { replace: back }); // going back then skips the empty bill
     } catch (err) {
       fail(!unreachable(err) ? 'refused' : navigator.onLine ? 'silent' : 'offline');
