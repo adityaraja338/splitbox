@@ -396,6 +396,8 @@ deleted entries. `<Trip readOnly>` renders it: any new control that writes must 
 - A cache-only snapshot of a missing trip means "can't reach the server", not "trip not found"
   (`watchTrip` passes `fromCache`). Don't regress this: it once showed "Trip not found" on a bad
   mobile network.
+- **All windows on a device share one Firestore connection** (the installed app, tabs). One window with a stuck connection used to leave the others
+  waiting forever. `src/connection.js`: no answer after 2s = the others let go, after 6.5s = its own starts again.
 - **Exact/Shares editing:** typed values never move; everyone else is automatic and splits the rest
   equally, also after reopening or changing the total. Only the list of typed people is saved
   (`split.manual`); each mode has its own typed values in the form and only the active mode is

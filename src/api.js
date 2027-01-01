@@ -3,6 +3,7 @@ import {
   onSnapshot, getDocFromCache, getDocsFromCache, runTransaction, writeBatch, serverTimestamp, deleteField, query, orderBy, limit,
 } from 'firebase/firestore';
 import { db, ensureUser, currentUid } from './firebase.js';
+import { expectAnswer } from './connection.js';
 import { generateCode, newId, tripPeople } from './logic.js';
 import { content } from './history.js';
 import { POT_ID } from './pot.js';
@@ -36,17 +37,22 @@ export async function createTrip({ name, currency, people }) {
 }
 
 
+/** Listen to a trip or view; if the server stays silent, something is done about it (connection.js). */
+function listen(ref, onSnap, onError) {
+  const answered = expectAnswer();
+  const stop = onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
+    if (!snap.metadata.fromCache) answered();
+    onSnap(snap);
+  }, (err) => { answered(); onError(err); });
+  return () => { answered(); stop(); };
+}
+
 /**
  * onData(trip, { fromCache }): trip is null when the document doesn't exist.
  * A missing trip with fromCache=true means "couldn't reach the server yet", not "not found".
  */
 export function watchTrip(code, onData, onError) {
-  return onSnapshot(
-    tripRef(code),
-    { includeMetadataChanges: true },
-    (snap) => onData(snap.exists() ? { code, ...snap.data() } : null, { fromCache: snap.metadata.fromCache }),
-    onError,
-  );
+  return listen(tripRef(code), (snap) => onData(snap.exists() ? { code, ...snap.data() } : null, { fromCache: snap.metadata.fromCache }), onError);
 }
 
 export function watchEntries(code, onData, onError) {
@@ -364,15 +370,10 @@ export async function removeViewLink(code, viewId) {
 
 /** What someone with a view-only link sees. onData(trip | null, entries, { fromCache }) */
 export function watchView(viewId, onData, onError) {
-  return onSnapshot(
-    viewRef(viewId),
-    { includeMetadataChanges: true },
-    (snap) => {
-      const view = snap.exists() ? unpackView(snap.data()) : null;
-      onData(view?.trip ?? null, view?.entries ?? [], { fromCache: snap.metadata.fromCache });
-    },
-    onError,
-  );
+  return listen(viewRef(viewId), (snap) => {
+    const view = snap.exists() ? unpackView(snap.data()) : null;
+    onData(view?.trip ?? null, view?.entries ?? [], { fromCache: snap.metadata.fromCache });
+  }, onError);
 }
 
 /**

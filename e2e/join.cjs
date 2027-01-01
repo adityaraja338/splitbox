@@ -101,7 +101,22 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     ok('and works once it is back', await p.waitForURL(/\/t\//).then(() => true, () => false));
   };
 
-  await Promise.all([right(), wrong(), offline(), hangs()]);
+  // All windows share one connection: one that's stuck in the first mustn't keep the second waiting
+  const another = async () => {
+    const p = await open();
+    await slow(p, Infinity);
+    await p.goto(`${BASE}/t/ABCDEFGH22`);
+    await p.waitForTimeout(3000);
+    const q = await p.context().newPage();
+    await q.goto(BASE);
+    await q.waitForSelector('.home[data-ready]');
+    await look(q, code);
+    const t0 = Date.now();
+    ok('another window is stuck: this one still opens the trip', await q.waitForSelector('.modal .pick, .hero-card').then(() => true, () => false), Date.now() - t0);
+    console.log(`     after ${Date.now() - t0}ms`);
+  };
+
+  await Promise.all([right(), wrong(), offline(), hangs(), another()]);
   console.log('ERRORS', errs);
   if (errs.length) process.exitCode = 1;
   await br.close();
