@@ -8,8 +8,8 @@
 1. Firebase console → Authentication → Sign-in method → Google → Enable. Public name "Splitbox", and a support email. Anonymous stays on.
 2. Google Cloud console → APIs & Services → Credentials → OAuth 2.0 Client IDs → "Web client (auto created by Google Service)" →
    **Authorized redirect URIs** → add `https://<site>/signed-in`. It can take a few minutes to work.
-3. Put the client ID (public, ends in `.apps.googleusercontent.com`) in `VITE_GOOGLE_CLIENT_ID`: `.env.staging` for the test site, the default
-   in `src/firebase.js` for the live one. The client **secret** isn't used; don't copy it anywhere.
+3. Put the client ID (public, ends in `.apps.googleusercontent.com`) in `VITE_GOOGLE_CLIENT_ID`: `.env.staging` for the test site, a new
+   `.env.production` for the live one. The lines about signing in on How it works and Privacy then appear by themselves. The client **secret** isn't used; don't copy it anywhere.
 
 | | Google enabled | Address added | Client ID in the code |
 | --- | --- | --- | --- |

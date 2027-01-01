@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { HOW_PATH, HOW_TITLE, INTRO, QUESTIONS, STEPS } from '../about.js';
+import { HOW_PATH, HOW_TITLE, INTRO, STEPS, questions } from '../about.js';
+import { GOOGLE_CLIENT_ID } from '../firebase.js';
 import { back, navigate } from '../router.js';
 import { getRecent } from '../storage.js';
 import { afterTransition } from '../transition.js';
@@ -104,7 +105,7 @@ export default function HowItWorks() {
         <section className="how-more">
           <h2>Good to know</h2>
           <dl>
-            {QUESTIONS.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
+            {questions(Boolean(GOOGLE_CLIENT_ID)).map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
           </dl>
           <button type="button" className="h-go" onClick={start}>Start a trip</button>
           <PrivacyLink>What’s saved, and who can see it</PrivacyLink>

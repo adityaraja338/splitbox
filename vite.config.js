@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -17,13 +17,13 @@ const versionFile = () => ({
 });
 
 // What search engines read without running the app (src/about.js)
-const words = () => ({
+const words = (login) => ({
   name: 'splitbox-words',
   transformIndexHtml: (html) => html
     .replace('<div id="root">', () => `<div id="root">${homeHtml()}`)
     .replace('</head>', () => `  <script type="application/ld+json">${aboutData(html.match(/name="description" content="([^"]+)"/)[1])}</script>\n  </head>`),
   // /how-it-works is the same app, but search engines get its own page (firebase.json)
-  writeBundle({ dir }) { writeFileSync(join(dir, 'how-it-works.html'), howPage(readFileSync(join(dir, 'index.html'), 'utf8'))); },
+  writeBundle({ dir }) { writeFileSync(join(dir, 'how-it-works.html'), howPage(readFileSync(join(dir, 'index.html'), 'utf8'), login)); },
 });
 
 // The test site: easy to tell from the real one, and not in search engines
@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     versionFile(),
-    words(),
+    words(Boolean(loadEnv(mode, process.cwd()).VITE_GOOGLE_CLIENT_ID)),
     mode === 'staging' && testSite(),
     VitePWA({
       strategies: 'injectManifest',

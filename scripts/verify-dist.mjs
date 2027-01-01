@@ -19,6 +19,6 @@ const how = readFileSync('dist/how-it-works.html', 'utf8');
 if (!page.includes('href="/how-it-works"') || !how.includes('<h1>How it works</h1>') || !how.includes('splitbox.web.app/how-it-works') || !page.includes('application/ld+json')) fail('dist/index.html or how-it-works.html is missing the text for search engines (vite.config.js).');
 if ((wanted === 'splitter-61a04') === page.includes('noindex') || page.includes('noindex') !== how.includes('noindex')) fail('Only the test site may be hidden from search engines (vite.config.js).');
 if (!page.includes('google-site-verification')) fail('dist/index.html is missing the Google Search Console tag (index.html).');
-if (/sign in with Google/.test(page + how) && !code.includes('.apps.googleusercontent.com')) fail('The page promises signing in with Google, but this build has no Google client (src/firebase.js).');
+if (/sign in with Google/.test(page + how) !== code.includes('.apps.googleusercontent.com')) fail('The pages must mention signing in with Google exactly when this build has it (VITE_GOOGLE_CLIENT_ID, in .env.production or .env.staging).');
 for (const f of ['robots.txt', 'sitemap.xml']) readFileSync(join('dist', f));
 console.log(`✔ dist uses the Firebase project ${wanted}`);

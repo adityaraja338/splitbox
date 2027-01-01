@@ -361,7 +361,8 @@ Optional. It saves the list of trips on the device, and who you are in each, to 
 - Signing out asks whether the trips stay on the device. Deleting the account asks Google again first.
 - Google refuses to sign in inside other apps' browsers (`inOtherApp`): the sheet explains and offers to copy the address.
 - **Every line on `/privacy` must stay true**: update it when something new is saved or another service is used.
-- No client ID (`GOOGLE_CLIENT_ID`) = no login anywhere. `verify-dist` refuses a live build that promises login without one.
+- No client ID (`VITE_GOOGLE_CLIENT_ID`, in `.env.staging` or `.env.production`) = no login anywhere, and How it works and `/privacy` don't mention it
+  (`questions`, `privacyParts` in `about.js`). `verify-dist` refuses a build where the two don't match. Live has none yet.
 
 ## View-only links
 

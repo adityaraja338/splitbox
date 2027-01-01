@@ -33,7 +33,7 @@ export const isConfigured = Boolean(config.projectId);
 const RECAPTCHA_SITE_KEY = env.VITE_RECAPTCHA_SITE_KEY ?? '6LcjSC0uAAAAAG1h5NpWSu2LTV20BXykI_ZrQ0MU';
 
 // Google login (account.js): the web client Firebase made for this project. Public by design; its secret isn't used.
-// Empty = no login. Only the addresses added to it in the Google Cloud console work: https://<site>/signed-in
+// Comes from .env.staging or .env.production. Empty = no login, and the words leave it out (about.js). Only the addresses added to it in the Google Cloud console work: https://<site>/signed-in
 export const GOOGLE_CLIENT_ID = env.VITE_GOOGLE_CLIENT_ID || (useEmulator ? 'emulator' : '');
 
 const app = initializeApp(config);
