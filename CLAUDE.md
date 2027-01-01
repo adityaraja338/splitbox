@@ -494,6 +494,22 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
 
 - Design tokens (colours, radii, shadows, motion) are CSS variables at the top of `src/styles.css`,
   with a dark-mode block. Use them; don't hard-code colours.
+- **Corners: decided with the owner (Jan 2027), so don't guess.** Things you read or fill in have soft corners; small and
+  floating controls are fully round.
+
+  | What | Corners |
+  | --- | --- |
+  | Cards, sheets, dialogs, the week strip | soft: `--r` or `--r-lg` |
+  | Text fields, big buttons (`.btn`, Start the trip), the code field, icon tiles, tabs inside a page (`<Segmented>`) | soft: 10–16px |
+  | **Toasts** and the Update banner | soft (14–16px), never a pill: they're messages to read, and can wrap to two lines |
+  | **Phone's bottom bar**, its highlight, the balance strip, the + button | fully round: they float over the page and stay there |
+  | Small buttons and chips (Invite, You are…, Settle up, `.small-btn`, `.chip`), small labels (+₹5,200), switches, progress bars | fully round |
+  | Avatars, and round buttons with only an icon that float or add something | circle |
+
+  - The bottom bar, balance strip and + always change together, never one alone: they fold into one row. Soft corners for them were shown
+    side by side and not chosen.
+  - Something inside another with soft corners gets a smaller radius (the outer one minus the gap), so the curves run parallel.
+  - Something new takes the row it fits best. Don't add another radius or style.
 - **MANDATORY: everything that appears, disappears or changes place is animated, both in AND
   out.** This applies to every new page, panel, sheet, message, list or button. A bare
   `{open && <Panel/>}` that snaps is a bug. Use the existing pieces, don't invent new ones:
