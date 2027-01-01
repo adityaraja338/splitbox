@@ -34,7 +34,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.click('text=Start the trip');
   await a.waitForURL(/\/t\/[A-Z0-9]+$/);
   const url = a.url();
-  await a.click('.pick:has-text("Alice")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Alice") >> visible=true');
 
   await a.click('text=Add the first expense');
   await a.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Dinner');

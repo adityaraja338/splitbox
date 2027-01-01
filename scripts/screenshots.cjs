@@ -28,8 +28,7 @@ const MASK_CSS = `
   await p.fill('input[aria-label="Person 2"]', people[1]);
   for (const n of people.slice(2)) { await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type(n); }
   await p.click('text=Start the trip');
-  await p.waitForSelector('text=Who are you?');
-  await p.click('.pick:has-text("Aarav")');
+  await p.waitForSelector(':is(.me-chip, .side-me):has-text("Aarav") >> visible=true');
 
   const day = (off) => { const d = new Date(); d.setDate(d.getDate() - off); return d.toLocaleDateString('en-CA'); };
   const add = async ({ title, amount, payer, date, mode, parts, exclude = [] }) => {

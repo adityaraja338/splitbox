@@ -33,7 +33,7 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:s
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('text=Start the trip');
-  await a.click('.pick:has-text("Asha")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const code = a.url().split('/t/')[1];
   await a.click('text=Add the first expense');
   await a.fill('.modal input[aria-label="Amount"]', '500');

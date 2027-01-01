@@ -27,7 +27,7 @@ const EXTRA = Number(process.env.EXTRA || 0); // more expenses, to look at a lon
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('मीरा');
   await p.click('text=Start the trip');
-  await p.click('.pick:has-text("Asha")');
+  await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const add = async (title, amt, payer, without = []) => {
     await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
     await p.fill('.modal input[aria-label="Amount"]', amt);

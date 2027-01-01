@@ -14,8 +14,7 @@ const { chromium } = require('playwright');
   await p.fill('input[aria-label="Your name"]', 'Aarav');
   await p.fill('input[aria-label="Person 2"]', 'Meera');
   await p.click('text=Start the trip');
-  await p.waitForSelector('text=Who are you?');
-  await p.click('.pick:has-text("Aarav")');
+  await p.waitForSelector(':is(.me-chip, .side-me):has-text("Aarav") >> visible=true');
   await p.waitForSelector('.modal', { state: 'detached' });
   const tripUrl = p.url();
   const onTrip = async (step) => {

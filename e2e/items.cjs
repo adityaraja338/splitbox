@@ -42,7 +42,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('.people-rows li:not(.closing):last-child .pn'); await a.fill('input[aria-label="Person 3"]', 'Meera');
   await a.click('text=Start the trip');
-  await a.click('.pick:has-text("Asha")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const code = a.url().split('/t/')[1];
 
   await a.click('button:has-text("Add the first expense")');

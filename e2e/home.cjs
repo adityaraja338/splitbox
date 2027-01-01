@@ -111,13 +111,28 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
       await k.context().close();
     }
 
+    // The first line is "Your name": only without it does the trip ask who you are
+    const w = await open();
+    await w.fill('.name', 'Nameless');
+    await w.fill('.pn >> nth=1', 'Ravi');
+    await w.click('.h-start');
+    ok('no name on the first line: asks who you are', await w.waitForSelector('.pick:has-text("Ravi")').then(() => true, () => false));
+    const known = await open();
+    await known.fill('.name', 'Known');
+    await known.fill('.pn >> nth=0', 'Asha');
+    await known.fill('.pn >> nth=1', 'Ravi');
+    await known.click('.h-start');
+    await known.waitForSelector('.me-chip:has-text("You are Asha")');
+    await wait(known, 1200);
+    ok('with a name there: no question', !(await known.$('.modal')));
+
     const f = await open({ height: 664 });
     await f.fill('.name', 'First');
     await f.click('.pn >> nth=0');
     await add(f, PEOPLE.slice(0, 6));
     await wait(f, 500);
     await f.click('.h-start');
-    await f.click('.pick:has-text("Asha")');
+    await f.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
     await f.waitForSelector('.modal', { state: 'detached' });
     await f.click('.appbar .back');
     await f.waitForSelector('.pile');
@@ -175,8 +190,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await p.fill('[aria-label="Your name"]', 'Asha');
     await wait(p, 300);
     await p.click('text=Start the trip');
-    await p.waitForSelector('text=Who are you?');
-    await p.click('.pick:has-text("Asha")');
+    await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
     await p.waitForSelector('.modal', { state: 'detached' });
     await wait(p, 600);
     await p.goBack();

@@ -26,7 +26,7 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('text=Start the trip');
-  await p.click('.pick:has-text("Asha")');
+  await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   await p.waitForSelector('.modal', { state: 'detached' });
   const tripCode = p.url().split('/t/')[1];
   const add = async (title, amount) => {

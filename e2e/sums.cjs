@@ -25,7 +25,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('text=Start the trip');
-  await p.click('.pick:has-text("Asha")');
+  await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   await p.click('button:has-text("Add the first expense")');
   await p.waitForTimeout(300);
   ok('keys are there while the amount is focused', await p.locator('.amount-hero .sum-keys').isVisible());

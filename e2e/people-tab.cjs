@@ -18,7 +18,7 @@ const S = SHOTS;
     await p.fill('input[aria-label="Person 2"]', 'Meera');
     await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('Kabir');
     await p.click('text=Start the trip');
-    await p.waitForSelector('text=Who are you?'); await p.click('.pick:has-text("Aarav")');
+    await p.waitForSelector(':is(.me-chip, .side-me):has-text("Aarav") >> visible=true');
     const add = async (t, a, payer, exclude = []) => {
       await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
       await p.fill('input[placeholder="Dinner, taxi, hotel…"]', t);

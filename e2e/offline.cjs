@@ -16,7 +16,7 @@ const S = SHOTS;
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('text=Start the trip');
-  await a.waitForSelector('text=Who are you?'); await a.click('.pick:has-text("Asha")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const url = a.url();
   console.log('online load OK; banner shown online?', !!(await a.$('.offline-note')));
   await a.waitForTimeout(3500);

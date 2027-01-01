@@ -19,7 +19,7 @@ const LIMIT = 0.01; // Google calls a page "good" below 0.1
   await s.fill('input[aria-label="Person 2"]', 'Ravi');
   await s.click('.people-rows li:not(.closing):last-child .pn'); await s.keyboard.type('Meera');
   await s.click('text=Start the trip');
-  await s.click('.pick:has-text("Asha")');
+  await s.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   for (const [t, a, who] of [['Hotel', '9000', 'Asha'], ['Cab', '2400', 'Ravi'], ['Lunch', '900', 'Asha'], ['Momos', '300', 'Meera'], ['Permits', '1200', 'Asha'], ['Fuel', '1500', 'Ravi'], ['Chai', '90', 'Asha'], ['Dinner', '1800', 'Meera']]) {
     await s.click((await s.$('.fab')) ? '.fab' : 'text=Add the first expense');
     await s.fill('.modal input[aria-label="Amount"]', a);

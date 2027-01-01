@@ -51,7 +51,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   for (const [i, n] of [[3, 'Meera'], [4, 'Kabir']]) { await a.click('.people-rows li:not(.closing):last-child .pn'); await a.fill(`input[aria-label="Person ${i}"]`, n); }
   await a.click('text=Start the trip');
-  await a.click('.pick:has-text("Asha")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const code = a.url().split('/t/')[1];
   await add(a, '4000', 'Hotel', 'Meera');
   await add(a, '400', 'Taxi', 'Ravi');

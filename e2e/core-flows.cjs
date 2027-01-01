@@ -30,8 +30,7 @@ const BASE = process.env.E2E_BASE || (process.env.E2E_BASE || 'http://127.0.0.1:
   await a.waitForURL(/\/t\/[A-Z0-9]+$/);
   const url = a.url();
   console.log('trip url', url);
-  await a.waitForSelector('text=Who are you?');
-  await a.click('.pick:has-text("Alice")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Alice") >> visible=true');
 
   // Expense 1: dinner 3000 equal, paid by Alice
   await a.click('text=Add the first expense');

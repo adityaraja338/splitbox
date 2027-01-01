@@ -32,7 +32,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('.people-rows li:not(.closing):last-child .pn'); await p.keyboard.type('Meera');
   await p.click('text=Start the trip');
-  await p.click('.pick:has-text("Asha")');
+  await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   await p.click('text=Add the first expense');
   await p.fill('.modal input[aria-label="Amount"]', '900');
   await p.fill('input[placeholder="Dinner, taxi, hotel…"]', 'Hotel');

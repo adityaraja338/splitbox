@@ -45,8 +45,7 @@ const setVisibility = (p, state) => p.evaluate((st) => {
   await p.fill('input[aria-label="Your name"]', 'Asha');
   await p.fill('input[aria-label="Person 2"]', 'Ravi');
   await p.click('text=Start the trip');
-  await p.waitForSelector('text=Who are you?');
-  await p.click('.pick:has-text("Asha")');
+  await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const tripUrl = p.url();
 
   // 2) App left open during a deploy -> Update button appears; nothing reloads by itself

@@ -185,6 +185,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   412×800 phone, and the bill with its button on 360×640 (`e2e/home.cjs`). On computers it's right under the bill. Fields here have a quiet focus outline; a bright one was rejected.
 - **Opening a code** (`JoinField.jsx`, `findTrip` in api.js): the button becomes a loader, "Still looking" after 3s, gives up after 12s. Messages go
   **above** the field: below it the keyboard covered them, and it looked as if nothing happened (`e2e/join.cjs`).
+- **Whoever starts a trip isn't asked "Who are you?"**: the first line said "Your name" (`setMe` in `FirstBill.jsx`). Only when it's left empty, and everyone who joins.
 - **One step:** the name, who's in and the currency are on the bill from the start, with one button. Opening the names while typing was disturbing on phones,
   and a second step behind an "Add people" button wasn't needed once the code field had left the bill. Nothing opens or moves while the trip's name is typed.
   Everything else is one line under the headline and two quiet
@@ -202,7 +203,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   someone types or after 20s without the mouse. Very first visit: they come out from behind the bill; Start the trip: they slide behind it ("Put it all on one
   bill"). "Your trips" is seen often, so it has only four, with longer pauses. At rest they must stay clear of the words at every size
   (`e2e/things.cjs`). Pictures: `scripts/things/render.py` (Blender); phones only load the plane, and the service worker doesn't save them.
-- **The plane on phones (`src/takeoff.js`)**: once a trip has been made it takes off from the bill and flies over the top while the trip opens (1.3s, once).
+- **The plane on phones (`src/takeoff.js`)**: Start the trip is its runway. It rolls along the button (`.h-plane`) while the trip is being made, then
+  lifts off from there and flies out at the top right while the trip opens (1.4s, once).
   That's all phones get of the loose things, since there's no room for more. It has its own layer in the page change (`view-transition-name: takeoff`), and
   nothing waits for it: no picture yet (loaded once the trip has a name), reduced motion or a failed start = no plane. Not on "Your trips".
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.

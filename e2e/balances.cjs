@@ -18,7 +18,7 @@ const txt = (p, sel) => p.$$eval(sel, els => els.map(e => e.innerText.replace(/\
   await a.fill('input[aria-label="Person 2"]', 'Bob');
   await a.click('.people-rows li:not(.closing):last-child .pn'); await a.keyboard.type('Carol');
   await a.click('text=Start the trip');
-  await a.waitForSelector('text=Who are you?'); await a.click('.pick:has-text("Alice")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Alice") >> visible=true');
   const add = async (p, title, amt, payer, parts) => {
     await p.click(await p.$('.fab') ? '.fab' : 'text=Add the first expense');
     await p.fill('input[placeholder="Dinner, taxi, hotel…"]', title);

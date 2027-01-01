@@ -48,7 +48,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     await c.press('input[aria-label="Trip name"]', 'Enter');
     await c.fill('input[aria-label="Your name"]', 'Asha');
     await c.click('text=Start the trip');
-    await c.click('.pick:has-text("Asha")');
+    await c.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
     await tab(c, 'Balances');
     await c.click('.pot-start');
     await c.fill('input[aria-label="Amount each"]', '100');
@@ -67,7 +67,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('.people-rows li:not(.closing):last-child .pn'); await a.fill('input[aria-label="Person 3"]', 'Meera');
   await a.click('text=Start the trip');
-  await a.click('.pick:has-text("Asha")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const code = a.url().split('/t/')[1];
 
   await a.click('button:has-text("Add the first expense")');

@@ -51,7 +51,7 @@ const DAY = 86400000;
   await past.fill('input[aria-label="Your name"]', 'Asha');
   await past.fill('input[aria-label="Person 2"]', 'Ravi');
   await past.click('text=Start the trip');
-  await past.click('.pick:has-text("Asha")');
+  await past.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const code = past.url().split('/t/')[1];
   await past.click('button:has-text("Add the first expense")');
   await past.fill('.modal input[aria-label="Amount"]', '9000');

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, X } from 'lucide-react';
 import { createTrip, prepareTrip } from '../api.js';
 import { forgetScroll, navigate } from '../router.js';
-import { getMet, rememberTrip, setMet, setSeen } from '../storage.js';
+import { getMet, rememberTrip, setMe, setMet, setSeen } from '../storage.js';
 import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
 import { CURRENCIES, colorAt } from './ui.jsx';
 import { Collapse } from './motion.jsx';
@@ -14,7 +14,8 @@ import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
 import { AccountButton } from './Account.jsx';
 import { HowLink, PrivacyLink } from './HowItWorks.jsx';
-import { flyPlane, readyPlane } from '../takeoff.js';
+import { liftOff, loadPlane } from '../takeoff.js';
+import { newId } from '../logic.js';
 import { HEADLINE, HOW_PATH, SUB } from '../about.js';
 
 const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
@@ -117,8 +118,9 @@ export default function FirstBill({ back, fresh, onAccount }) {
     return undefined;
   }
 
+  const [plane, setPlane] = useState(null); // its picture
   const named = Boolean(name.trim());
-  useEffect(() => { if (named) readyPlane(); }, [named]);
+  useEffect(() => { if (named && !plane) loadPlane().then(setPlane); }, [named]);
 
   async function start(e) {
     e.preventDefault();
@@ -136,12 +138,15 @@ export default function FirstBill({ back, fresh, onAccount }) {
     setBusy(true);
     halves.hop();
     try {
-      const code = await createTrip({ name, currency, people });
+      const list = people.map((n) => ({ id: newId(), name: n }));
+      const code = await createTrip({ name, currency, people: list });
       setSeen(code, 0); // a trip made here: whatever others add is new
       rememberTrip(code, name.trim(), { people }); // its name shows while it loads
+      // The first line is "Your name", so there's nothing to ask. Left empty: the trip asks who they are
+      if (rows.find((r) => !r.gone).name.trim()) setMe(code, list[0].id);
       await prepareTrip(code, { fresh: true });
       title.classList.add('trip-name'); // glides to the top of the trip
-      flyPlane(root.current.querySelector('.bill-form'));
+      liftOff(root.current.querySelector('.h-plane'));
       navigate(`/t/${code}`, { replace: back }); // going back then skips the empty bill
     } catch (err) {
       setError(/offline|unavailable|network/i.test(err.message || '')
@@ -234,7 +239,7 @@ export default function FirstBill({ back, fresh, onAccount }) {
                 </select>
               </label>
               <Collapse>{error && <p className="bill-error" role="alert">{error}</p>}</Collapse>
-              <button className="h-go h-start" disabled={busy}>{busy ? 'Starting…' : 'Start the trip'}</button>
+              <button className="h-go h-start" disabled={busy}>{plane && <img className="h-plane" src={plane} alt="" />}{busy ? 'Starting…' : 'Start the trip'}</button>
             </div>
           </form>
 

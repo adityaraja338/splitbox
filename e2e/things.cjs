@@ -116,8 +116,9 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
       await p.fill('.pn >> nth=0', 'Asha');
       await p.waitForTimeout(600);
       await before?.(p);
+      const start = await p.locator('.h-start').boundingBox();
       await p.click('.h-start');
-      return { p, got, none };
+      return { p, got, none, start };
     };
     const planes = (p) => p.evaluate(() => window.__planes);
     const a = await go();
@@ -125,20 +126,23 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     // Straight through the plane itself, in the air
     const through = await a.p.evaluate(() => new Promise((r) => { const f = () => { const i = document.querySelector('.takeoff img')?.getBoundingClientRect(); if (!i || i.left < 100 || document.querySelector('html[data-nav]')) return requestAnimationFrame(f); return r(!document.elementFromPoint(i.left + i.width / 2, i.top + i.height / 2)?.closest('.takeoff')); }; f(); }));
     ok('phones: taps go through it', through);
-    await a.p.click('.pick:has-text("Asha")');
+    await a.p.click('.me-chip');
+    ok('phones: and so does a tap', await a.p.waitForSelector('.pick').then(() => true, () => false));
     await a.p.waitForSelector('.takeoff', { state: 'detached' });
     const way = await a.p.evaluate(() => window.__way);
     ok('phones: one plane, and no other picture', await planes(a.p) === 1 && a.got.join() === 'plane', a.got);
-    ok('it goes out at the top right', new Set(way.map(String)).size > 15 && way[0][0] < 150 && way.at(-1)[0] > 440 && way.at(-1)[1] < way[0][1] - 100, [way.length, way[0], way.at(-1)]);
+    ok('it goes out at the top right', new Set(way.map(String)).size > 15 && way.at(-1)[0] > 440 && way.at(-1)[1] < way[0][1] - 300, [way.length, way[0], way.at(-1)]);
+    const from = way[0];
+    ok('it lifts off from the button', from[0] > a.start.x && from[0] < a.start.x + a.start.width / 2 && Math.abs(from[1] - a.start.y - a.start.height / 2) < 8, [from, a.start]);
     const calm = await go({ reducedMotion: 'reduce' });
-    await calm.p.waitForSelector('.pick');
+    await calm.p.waitForSelector('.me-chip');
     ok('reduced motion: no plane', !(await planes(calm.p)));
     const noPicture = await open({ width: 412, height: 800, isMobile: true, hasTouch: true });
     await noPicture.route(/thing-plane/, (r) => r.abort());
     await noPicture.fill('.name', 'Goa');
     await noPicture.fill('.pn >> nth=0', 'Asha');
     await noPicture.click('.h-start');
-    ok('no picture: the trip opens all the same', await noPicture.waitForSelector('.pick').then(() => true, () => false));
+    ok('no picture: the trip opens all the same', await noPicture.waitForSelector('.me-chip').then(() => true, () => false));
     const failed = await go({}, (p) => p.context().setOffline(true));
     await failed.p.waitForSelector('.bill-error', { timeout: 20000 });
     ok('a trip that could not start: no plane', !(await planes(failed.p)));

@@ -49,7 +49,7 @@ const CHECKS = [
       await p.fill('input[aria-label="Your name"]', 'Asha');
       await p.fill('input[aria-label="Person 2"]', 'Ravi');
       await p.click('text=Start the trip');
-      await p.click('.pick:has-text("Asha")');
+      await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
       for (let i = 1; i <= 6; i++) {
         await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
         await p.fill('.modal input[aria-label="Amount"]', `${i}00`);

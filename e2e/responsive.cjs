@@ -28,8 +28,7 @@ const only = process.argv[2]; // optional: screenshot only this width
     await p.fill(`.people-rows li:nth-child(${i + 1}) input`, names[i]);
   }
   await p.click('text=Start the trip');
-  await p.waitForSelector('text=Who are you?');
-  await p.click(`.pick:has-text("${names[0]}")`);
+  await p.waitForSelector(`:is(.me-chip, .side-me):has-text("${names[0]}") >> visible=true`);
   const add = async (title, amt, payer) => {
     await p.click((await p.$('.fab')) ? '.fab' : 'text=Add the first expense');
     await p.fill('input[placeholder="Dinner, taxi, hotel…"]', title);

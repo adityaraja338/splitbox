@@ -42,7 +42,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.fill('input[aria-label="Your name"]', 'Asha');
   await a.fill('input[aria-label="Person 2"]', 'Ravi');
   await a.click('text=Start the trip');
-  await a.click('.pick:has-text("Asha")');
+  await a.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
   const add = async (title, amount) => {
     await openTab(a, 'Expenses');
     await a.click('.fab, button:has-text("Add the first expense")');

@@ -61,22 +61,22 @@ export const MOVES = {
   coffee: () => ({ lasts: 3, at: (k) => ({ x: 0, y: 0, r: Math.sin(k * TAU * 2) * 4 * (1 - k), go: 1 }) }),
 };
 
-export const TAKEOFF = 1300; // ms
+export const TAKEOFF = 1400; // ms
 /**
- * On phones, when a trip starts: up from behind the bill (`top` = its top edge) at the left, and out of the page at the top right.
- * (k) => where its middle is on the screen, `way`: which way it goes, `r`: how the picture is turned, `size`, `seen`.
+ * On phones, when a trip starts: off the button (`from` = where the plane is on it, `size` = how big compared to in the air),
+ * flat at first, then climbing, and out of the page on the right.
+ * (k) => where its middle is on the screen, `way`: which way it goes, `r`: how the picture is turned, `size`.
  */
-export function takeoff({ page, w, top }) {
+export function takeoff({ page, w, from: [x0, y0], size }) {
   const spot = (k) => {
-    const u = 0.35 * k + 0.65 * k * k; // gathers speed
-    return [mix(page * 0.16, page + w, u), mix(top, Math.min(top * 0.3, w * 0.75), Math.sin((u * Math.PI) / 2))];
+    const u = 0.3 * k + 0.7 * k * k; // gathers speed
+    return [mix(x0, page + w, u), mix(y0, y0 * 0.1, u ** 1.5)];
   };
   return (k) => {
     const [x, y] = spot(k);
     const [x1, y1] = spot(Math.max(0, k - 0.01));
     const [x2, y2] = spot(Math.min(1, k + 0.01));
-    const way = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
-    const near = ease(Math.min(1, k / 0.3));
-    return { x, y, way, r: way + 24, size: mix(0.45, 1, near), seen: Math.min(1, k / 0.1) };
+    const way = k === 0 ? 0 : (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+    return { x, y, way, r: way + 24, size: mix(size, 1, ease(Math.min(1, k / 0.55))) };
   };
 }

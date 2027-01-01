@@ -38,7 +38,7 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     await p.click('.pn');
     for (const n of people) { await p.keyboard.type(n); await p.keyboard.press('Enter'); await p.waitForTimeout(80); }
     await p.click('.h-start');
-    await p.click('.pick >> nth=0');
+    await p.waitForSelector(':is(.me-chip, .side-me) >> visible=true');
     await p.waitForSelector('.modal', { state: 'detached' });
     const code = p.url().split('/').pop();
     await p.click('[aria-label="All trips"]:visible, button:has-text("All trips"):visible');
