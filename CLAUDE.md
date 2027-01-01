@@ -201,7 +201,10 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   suitcase leans and rolls, coins and pizza are tossed, the coffee steams; only bobbing in place was called boring. Pointing at one sets it off. No new move starts while
   someone types or after 20s without the mouse. Very first visit: they come out from behind the bill; Start the trip: they slide behind it ("Put it all on one
   bill"). "Your trips" is seen often, so it has only four, with longer pauses. At rest they must stay clear of the words at every size
-  (`e2e/things.cjs`). Pictures: `scripts/things/render.py` (Blender); phones never load them and the service worker doesn't save them.
+  (`e2e/things.cjs`). Pictures: `scripts/things/render.py` (Blender); phones only load the plane, and the service worker doesn't save them.
+- **The plane on phones (`src/takeoff.js`)**: once a trip has been made it takes off from the bill and flies over the top while the trip opens (1.3s, once).
+  That's all phones get of the loose things, since there's no room for more. It has its own layer in the page change (`view-transition-name: takeoff`), and
+  nothing waits for it: no picture yet (loaded once the trip has a name), reduced motion or a failed start = no plane. Not on "Your trips".
 - Trips opened before Dec 2026 show their code until opened once: only then does the phone know who's in them.
 - On a first visit on a computer, and on a phone held sideways, the headline is on the left and the bill with the halves and the code field on the right.
 - **The halves:** eyes and mouth are CSS on top of the pictures (`src/images/half-*.webp`), so they can move. They look at

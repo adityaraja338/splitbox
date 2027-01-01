@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOVES, drive } from './moves.js';
+import { MOVES, drive, takeoff } from './moves.js';
 
 const at = { cx: 400, cy: 160, w: 180, page: 1440, run: 200 };
 describe('moves of the loose things', () => {
@@ -34,4 +34,18 @@ describe('moves of the loose things', () => {
     expect(MOVES.suitcase({ ...at, away: true }).at(0).x).toBeCloseTo(200);
     expect(MOVES.suitcase({ ...at, away: true }).at(1).x).toBeCloseTo(0);
   });
+});
+
+describe('takeoff', () => {
+  for (const [page, top] of [[320, 220], [412, 308], [412, 60], [844, 60]]) {
+    it(`climbs from the bill and leaves at the top right (${page} wide, bill at ${top})`, () => {
+      const at = takeoff({ page, w: 90, top });
+      const all = Array.from({ length: 101 }, (_, i) => at(i / 100));
+      all.slice(1).forEach((p, i) => { expect(p.x).toBeGreaterThan(all[i].x); expect(p.y).toBeLessThanOrEqual(all[i].y); });
+      expect(all[0].seen).toBe(0);
+      expect(all[0].y).toBe(top);
+      expect(all.at(-1).x - 45).toBeGreaterThan(page); // gone
+      expect(all.at(-1).y).toBeGreaterThan(0);
+    });
+  }
 });

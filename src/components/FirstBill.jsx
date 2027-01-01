@@ -14,6 +14,7 @@ import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
 import { AccountButton } from './Account.jsx';
 import { HowLink, PrivacyLink } from './HowItWorks.jsx';
+import { flyPlane, readyPlane } from '../takeoff.js';
 import { HEADLINE, HOW_PATH, SUB } from '../about.js';
 
 const HINTS = ['Your name', 'Who’s with you?', 'Anyone else?'];
@@ -116,6 +117,9 @@ export default function FirstBill({ back, fresh, onAccount }) {
     return undefined;
   }
 
+  const named = Boolean(name.trim());
+  useEffect(() => { if (named) readyPlane(); }, [named]);
+
   async function start(e) {
     e.preventDefault();
     setError('');
@@ -137,6 +141,7 @@ export default function FirstBill({ back, fresh, onAccount }) {
       rememberTrip(code, name.trim(), { people }); // its name shows while it loads
       await prepareTrip(code, { fresh: true });
       title.classList.add('trip-name'); // glides to the top of the trip
+      flyPlane(root.current.querySelector('.bill-form'));
       navigate(`/t/${code}`, { replace: back }); // going back then skips the empty bill
     } catch (err) {
       setError(/offline|unavailable|network/i.test(err.message || '')

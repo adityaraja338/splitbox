@@ -29,7 +29,7 @@ const SUITE = [
   'history.cjs', // edit history + restore, forged records refused, Invite asks which link
   'join.cjs', // opening a trip by its code: the loader, and every way it can fail
   'glance.cjs', // the home page on a computer: the trip beside the list
-  'things.cjs', // the loose things around the home page on a computer
+  'things.cjs', // the loose things around the home page on a computer, and the plane on phones
   'how.cjs', // How it works on its own page: the links to it, the bill that fills in, back with what was typed
   'account.cjs', // optional Google login: trips on another device, privacy, signing out, deleting the account
   'shared.cjs', // couples and families with one shared balance

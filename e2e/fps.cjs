@@ -216,6 +216,10 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await scroll(600);
   await p.waitForTimeout(300);
   await during('scrolled back up', async () => { for (let i = 0; i < 20; i++) { await scroll(-20); await p.waitForTimeout(16); } });
+  // A trip starts: the plane takes off while the trip opens
+  await during('the plane takes off', async () => { await p.click('.h-start'); await p.waitForSelector('.takeoff'); });
+  await during('the plane flies on', () => p.waitForTimeout(300));
+  await p.waitForSelector('.takeoff', { state: 'detached' });
   // Home: the pile
   await p.evaluate(() => { localStorage.recentTrips = JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ code: `ABCDEFGH${22 + i}`, name: `Trip number ${i}`, people: ['Asha', 'Ravi'] }))); localStorage.removeItem('met'); });
   await p.goto(BASE);

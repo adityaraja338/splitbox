@@ -44,6 +44,11 @@ export function transition(kind, update, scrollTop = 0, carries = null) {
   return undefined;
 }
 
+/** Call `fn` when the change under way starts to move (until then the screen stands still), or now if there is none. */
+export function whenMoving(fn) {
+  if (current) current.ready.then(fn, fn); else fn();
+}
+
 export const inTransition = () => current !== null;
 
 /**

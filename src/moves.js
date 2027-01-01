@@ -60,3 +60,23 @@ export const MOVES = {
   pizza: (t) => ({ lasts: 1.4, at: (k) => ({ x: 0, y: -4 * k * (1 - k) * t.w * 0.9, r: ease(k) * 360, go: 0 }) }),
   coffee: () => ({ lasts: 3, at: (k) => ({ x: 0, y: 0, r: Math.sin(k * TAU * 2) * 4 * (1 - k), go: 1 }) }),
 };
+
+export const TAKEOFF = 1300; // ms
+/**
+ * On phones, when a trip starts: up from behind the bill (`top` = its top edge) at the left, and out of the page at the top right.
+ * (k) => where its middle is on the screen, `way`: which way it goes, `r`: how the picture is turned, `size`, `seen`.
+ */
+export function takeoff({ page, w, top }) {
+  const spot = (k) => {
+    const u = 0.35 * k + 0.65 * k * k; // gathers speed
+    return [mix(page * 0.16, page + w, u), mix(top, Math.min(top * 0.3, w * 0.75), Math.sin((u * Math.PI) / 2))];
+  };
+  return (k) => {
+    const [x, y] = spot(k);
+    const [x1, y1] = spot(Math.max(0, k - 0.01));
+    const [x2, y2] = spot(Math.min(1, k + 0.01));
+    const way = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+    const near = ease(Math.min(1, k / 0.3));
+    return { x, y, way, r: way + 24, size: mix(0.45, 1, near), seen: Math.min(1, k / 0.1) };
+  };
+}

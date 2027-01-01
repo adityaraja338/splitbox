@@ -97,11 +97,54 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     ok('the very first visit: they come out from behind the bill', (await far()) > 200);
     await p.waitForTimeout(2200);
     ok('to their places', (await far()) === 0, await far());
-    const phone = await open({ width: 412, height: 800, isMobile: true, hasTouch: true });
-    ok('not on phones', !(await phone.$('.things')));
   };
 
-  await Promise.all([sizes(), motion(), first()]);
+  // On phones one plane, when a trip starts
+  const takeoff = async () => {
+    const go = async (more = {}, before) => {
+      const p = await open({ width: 412, height: 800, isMobile: true, hasTouch: true, ...more });
+      const got = [];
+      p.on('request', (r) => { if (/thing-\w+[.-].*webp/.test(r.url()) && r.resourceType() === 'image') got.push(r.url().match(/thing-(\w+)/)[1]); });
+      await p.evaluate(() => {
+        window.__way = []; window.__planes = 0;
+        new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.className === 'takeoff') { window.__planes++; window.__t = performance.now(); } }))).observe(document.body, { childList: true });
+        const f = () => { const i = document.querySelector('.takeoff img'); if (i) { const m = new DOMMatrix(getComputedStyle(i).transform); window.__way.push([Math.round(m.e), Math.round(m.f)]); } requestAnimationFrame(f); };
+        f();
+      });
+      const none = !(await p.$('.things')) && !got.length;
+      await p.fill('.name', 'Goa');
+      await p.fill('.pn >> nth=0', 'Asha');
+      await p.waitForTimeout(600);
+      await before?.(p);
+      await p.click('.h-start');
+      return { p, got, none };
+    };
+    const planes = (p) => p.evaluate(() => window.__planes);
+    const a = await go();
+    ok('phones: no loose things, and no pictures before a trip has a name', a.none, a.got);
+    // Straight through the plane itself, in the air
+    const through = await a.p.evaluate(() => new Promise((r) => { const f = () => { const i = document.querySelector('.takeoff img')?.getBoundingClientRect(); if (!i || i.left < 100 || document.querySelector('html[data-nav]')) return requestAnimationFrame(f); return r(!document.elementFromPoint(i.left + i.width / 2, i.top + i.height / 2)?.closest('.takeoff')); }; f(); }));
+    ok('phones: taps go through it', through);
+    await a.p.click('.pick:has-text("Asha")');
+    await a.p.waitForSelector('.takeoff', { state: 'detached' });
+    const way = await a.p.evaluate(() => window.__way);
+    ok('phones: one plane, and no other picture', await planes(a.p) === 1 && a.got.join() === 'plane', a.got);
+    ok('it goes out at the top right', new Set(way.map(String)).size > 15 && way[0][0] < 150 && way.at(-1)[0] > 440 && way.at(-1)[1] < way[0][1] - 100, [way.length, way[0], way.at(-1)]);
+    const calm = await go({ reducedMotion: 'reduce' });
+    await calm.p.waitForSelector('.pick');
+    ok('reduced motion: no plane', !(await planes(calm.p)));
+    const noPicture = await open({ width: 412, height: 800, isMobile: true, hasTouch: true });
+    await noPicture.route(/thing-plane/, (r) => r.abort());
+    await noPicture.fill('.name', 'Goa');
+    await noPicture.fill('.pn >> nth=0', 'Asha');
+    await noPicture.click('.h-start');
+    ok('no picture: the trip opens all the same', await noPicture.waitForSelector('.pick').then(() => true, () => false));
+    const failed = await go({}, (p) => p.context().setOffline(true));
+    await failed.p.waitForSelector('.bill-error', { timeout: 20000 });
+    ok('a trip that could not start: no plane', !(await planes(failed.p)));
+  };
+
+  await Promise.all([sizes(), motion(), first(), takeoff()]);
   ok('no errors', !errs.length, errs);
   await br.close();
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });
