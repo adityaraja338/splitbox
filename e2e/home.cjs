@@ -221,10 +221,31 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     const few = await open({ trips: TRIPS.slice(0, 2) });
     ok('everything fits: nothing scrolls', await few.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
     await few.click('text=Edit this list');
-    for (const n of ['Goa trip', 'Flat 302']) { await few.click(`[aria-label="Remove ${n} from this list"]`); await wait(few, 500); }
+    for (const n of ['Goa trip', 'Flat 302']) { await few.evaluate(() => { // every frame: is it gone for good, or does it flash back?
+      window.__back = false;
+      const li = document.querySelector('.pile > li:not(.pile-end)');
+      let low = 1e9;
+      const f = () => { if (!li.isConnected) return; const h = li.offsetHeight; if (h > low + 4) window.__back = true; low = Math.min(low, h); requestAnimationFrame(f); };
+      f();
+      const start = document.startViewTransition;
+      window.__moves ||= [];
+      if (!window.__wrapped) { window.__wrapped = true; document.startViewTransition = function (fn) { const t0 = performance.now(); const vt = start.call(document, fn); vt.ready.then(() => { const names = document.getAnimations().map((a) => a.effect?.pseudoElement || ''); window.__moves.push({ pair: names.some((x) => x.includes('the-pair')), t0 }); }, () => window.__moves.push({ skipped: true })); return vt; }; }
+    }); await few.click(`[aria-label="Remove ${n} from this list"]`); await wait(few, 500); ok(`${n} doesn't flash back`, !(await few.evaluate(() => window.__back))); }
+    const moves = () => few.evaluate(() => window.__moves);
+    ok('the page changes smoothly, the halves come along', (await moves()).length === 1 && (await moves())[0].pair, await moves());
+    await wait(few, 500);
+    ok('the message is clear of the code field', await few.evaluate(() => document.querySelector('.toast').getBoundingClientRect().top >= document.querySelector('.join-row').getBoundingClientRect().bottom));
     ok('the last one gone: the first-visit bill, with Undo', !!(await few.$('.bill-form')) && await few.isVisible('.toast-undo'));
     await few.click('.toast-undo');
     ok('Undo brings the list back', await few.waitForSelector('.pile').then(() => true));
+    await wait(few, 600);
+    ok('just as smoothly', (await moves()).length === 2 && (await moves())[1].pair, await moves());
+    const fast = await open({ trips: TRIPS.slice(0, 4) });
+    await fast.click('text=Edit this list');
+    await fast.evaluate(() => { const x = [...document.querySelectorAll('.stub-x')]; x[0].click(); setTimeout(() => x[1].click(), 90); });
+    await wait(fast, 700);
+    const left = await fast.$$eval('.stub-name', (e) => e.map((n) => n.textContent));
+    ok('two taken off quickly: both stay gone', same(left, ['Manali in June', 'Office lunches']), left);
   };
 
   const others = async () => {

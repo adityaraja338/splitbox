@@ -274,6 +274,7 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .h-pin.tuck .join { opacity: 0; }
 
 .bill-page ~ .toast { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 839px) { .bill-page ~ .toast { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); } } /* under the code field */
 
 /* A bill turns into the trip's balance card and back, and the name glides along. Only between here and a trip
    (data-opens, transition.js), so changing tabs leaves the card alone. */
@@ -298,6 +299,7 @@ html[data-opens]::view-transition-group(trip-name) { z-index: 2; } /* above the 
 html[data-home] :is(.bill-form, .how-bill) { view-transition-name: the-bill; }
 html[data-home] :is(.h-cap .halves, .pile-page .h-bar .halves) { view-transition-name: the-pair; }
 html[data-home] .join-row { view-transition-name: the-code; }
+html[data-home] .toast { view-transition-name: the-toast; } /* stays on top */
 html[data-home] .h-brand img { view-transition-name: the-logo; }
 html[data-home] .h-brand span { view-transition-name: the-word; }
 html[data-home] { --move: 0.45s; --out: 0.12s; --in: 0.28s; --wait: 0.1s; }

@@ -3,7 +3,7 @@ import { ChevronRight, Eye, X } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { prepareTrip } from '../api.js';
 import { cameFrom, navigate } from '../router.js';
-import { setRecent as saveRecent } from '../storage.js';
+import { getRecent, setRecent as saveRecent } from '../storage.js';
 import { whoLine } from '../names.js';
 import { useMedia } from '../useMedia.js';
 import { Toast } from './ui.jsx';
@@ -19,23 +19,25 @@ import TripGlance from './TripGlance.jsx';
 let listAt = 0; // on a computer the list scrolls on its own: where it was, for coming back
 
 /** Undo for taking a trip off the list: without its code or link there's no other way back in. */
-export function RemovedToast({ undo, setUndo, setRecent }) {
+export function RemovedToast({ undo, setUndo, show }) {
   useEffect(() => {
     if (!undo) return undefined;
     const t = setTimeout(() => setUndo(null), 7000);
     return () => clearTimeout(t);
   }, [undo, setUndo]);
-  const back = () => { saveRecent(undo.list); setRecent(undo.list); setUndo(null); };
+  const back = () => { saveRecent(undo.list); show(undo.list, null); };
   return <Toast toast={undo && { id: undo.code, message: 'Removed from this list', undo: back }} />;
 }
 
 /** The trips on this device as a pile of torn bills. Scrolling lets the pile grow and the headline shrink into the bar. */
-export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }) {
+export default function TripPile({ recent, show, onAccount }) {
   const root = useRef(null);
   useHalves(root);
   useStatusBar();
   const [editing, setEditing] = useState(false);
-  const [leaving, setLeaving] = useState(null);
+  const [leaving, setLeaving] = useState([]); // codes of the ones folding up
+  // Only once they're off the list: with the last one, the page changes a moment later and it would flash back
+  useEffect(() => setLeaving((l) => (l.length ? l.filter((c) => recent.some((t) => t.code === c)) : l)), [recent]);
   const [opened, setOpened] = useState(cameFrom); // this bill turns into the trip's balance card, and back
   const opening = useRef(false);
   // On a computer: the trip shown beside the list. The mouse has to rest on another one for a moment, so moving across the list doesn't flicker
@@ -124,13 +126,12 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
     navigate(`/${t.view ? 'v' : 't'}/${t.code}`);
   };
   const remove = (t) => {
-    setLeaving(t.code);
+    setLeaving((l) => [...l, t.code]);
     setTimeout(() => {
-      const next = recent.filter((x) => x.code !== t.code);
+      const list = getRecent(); // not `recent`: another one may have gone meanwhile
+      const next = list.filter((x) => x.code !== t.code);
       saveRecent(next);
-      setUndo({ list: recent, code: t.code });
-      setRecent(next);
-      setLeaving(null);
+      show(next, { list, code: t.code });
     }, 240);
   };
 
@@ -151,7 +152,7 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
         <div className="h-cap"><Halves /></div>
         <ul className={`pile ${editing ? 'editing' : ''}`}>
           {recent.map((t, i) => (
-            <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving === t.code ? 'closing' : ''}`} inert={leaving === t.code}>
+            <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving.includes(t.code) ? 'closing' : ''}`} inert={leaving.includes(t.code)}>
               <div className="collapse-in">
                 <div className={`stub ${opened === t.code ? 'opened' : ''} ${wide && picked === t ? 'picked' : ''}`} onPointerEnter={(e) => e.pointerType === 'mouse' && point(t, 90)} onPointerLeave={() => clearTimeout(resting.current)}>
                   <button className="stub-open" onFocus={() => point(t, 0)} onPointerDown={() => prepareTrip(t.code, { view: Boolean(t.view) })} onClick={() => open(t)}>
@@ -179,7 +180,6 @@ export default function TripPile({ recent, setRecent, undo, setUndo, onAccount }
       </div>
       {wide && <TripGlance trip={picked} onOpen={() => open(picked)} />}
     </div>
-    <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
     </>
   );
 }

@@ -68,9 +68,10 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     const before = await places(p);
     const coin = await p.evaluate(() => [...document.querySelectorAll('.thing')].findIndex((t) => t.matches('.at-f')));
     await p.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 5 });
-    await p.waitForTimeout(600);
-    const after = await places(p);
-    ok('one makes way for the mouse', after[coin][0] - before[coin][0] < -12, [before[coin], after[coin]]);
+    // The furthest it gets: pointing also tosses it, and in the air it's out of the mouse's reach
+    let least = 1e9;
+    for (let i = 0; i < 30; i++) { least = Math.min(least, (await places(p))[coin][0]); await p.waitForTimeout(20); }
+    ok('one makes way for the mouse', least - before[coin][0] < -12, [before[coin], least]);
     await p.click('.name');
     await p.keyboard.type('Goa');
     await p.waitForTimeout(8000); // what was on its way gets home

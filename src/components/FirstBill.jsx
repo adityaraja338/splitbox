@@ -9,7 +9,6 @@ import { Collapse } from './motion.jsx';
 import { Halves, useHalves } from './Halves.jsx';
 import Things from './Things.jsx';
 import { Brand, useStatusBar } from './HomeParts.jsx';
-import { RemovedToast } from './TripPile.jsx';
 import ImportSheet from './ImportSheet.jsx';
 import JoinField from './JoinField.jsx';
 import { InstallCard } from './Pwa.jsx';
@@ -23,9 +22,9 @@ let draft = null;
 const WIDE = '(min-width: 840px) and (min-height: 560px), (min-width: 600px) and (max-height: 559px)'; // headline beside the bill; otherwise it's above it, and scrolls into the bar
 
 /** The bill that starts a trip: its name, who's in and the currency, all there from the start. An ordinary page: it's only as tall as what's on it. */
-export default function FirstBill({ back, setRecent, undo, setUndo, onAccount }) {
+export default function FirstBill({ back, fresh, onAccount }) {
   const root = useRef(null);
-  const [opening] = useState(() => !back && !getMet());
+  const [opening] = useState(() => fresh && !back && !getMet());
   const halves = useHalves(root, opening);
   useStatusBar();
   useEffect(() => {
@@ -249,7 +248,6 @@ export default function FirstBill({ back, setRecent, undo, setUndo, onAccount })
       <InstallCard />
     </div>
     {importing && <ImportSheet onClose={() => setImporting(false)} />}
-    <RemovedToast undo={undo} setUndo={setUndo} setRecent={setRecent} />
     </>
   );
 }

@@ -3,7 +3,7 @@ import { Copy, LogOut, Smartphone, Trash2 } from 'lucide-react';
 import { deleteAccount, leave, signIn, useAccount } from '../account.js';
 import { inOtherApp } from '../google.js';
 import { navigate } from '../router.js';
-import { Modal, Toast, askConfirm } from './ui.jsx';
+import { afterSheet, Modal, Toast, askConfirm } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 
 /** Top right on the home page: "Sign in", or your initial. Nothing where login isn't set up. */
@@ -25,7 +25,7 @@ export function AccountSheet({ trips, onClose }) {
   return user ? <SignedIn trips={trips} onClose={onClose} /> : <SignIn trips={trips} onClose={onClose} />;
 }
 
-const privacy = (onClose) => <button type="button" className="link-btn" onClick={() => { onClose(); setTimeout(() => navigate('/privacy'), 60); }}>What’s saved, and who can see it</button>;
+const privacy = (onClose) => <button type="button" className="link-btn" onClick={() => { onClose(); afterSheet(() => navigate('/privacy')); }}>What’s saved, and who can see it</button>;
 
 function SignIn({ trips, onClose }) {
   const { busy } = useAccount();

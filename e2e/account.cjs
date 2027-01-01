@@ -173,8 +173,10 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     const w = await device({ userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 10; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0 Mobile Safari/537.36' });
     await sheet(w);
     ok('inside another app: explains instead', !!(await w.$('.account-note')) && !(await w.$('.google-btn')));
+    await w.evaluate(() => { const go = history.back.bind(history); history.back = () => setTimeout(go, 300); }); // a slow phone
     await w.click('.account-sheet >> text=who can see it');
     await w.waitForSelector('.privacy-page');
+    await w.waitForTimeout(500); // the sheet's own step back mustn't leave the page
     ok('privacy page', await w.textContent('h1') === 'What’s saved, and who sees it' && await w.title() === 'Privacy · Splitbox');
     await w.click('[aria-label="Back"]');
     await w.waitForSelector('.bill-form');

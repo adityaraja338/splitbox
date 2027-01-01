@@ -189,7 +189,8 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   links at the bottom. Before adding anything here: three fuller versions felt cluttered or overwhelming, and hiding the code behind a link was rejected too.
 - **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
   returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
-  "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in).
+  "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in). Taking off the last one, or
+  undoing that, changes the page: always through `show()` in `Home.jsx`, which moves it like the other home pages.
 - **On a computer** the pile is on the left and `TripGlance` on the right shows the trip that's pointed at (or focused): your balance, who with, the
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.

@@ -35,6 +35,12 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** Open another page from a sheet: `fn` runs once the sheet's own history entry is gone, or that late step back would leave the new page. */
+export function afterSheet(fn) {
+  const go = () => (openModals.size || selfPop || history.state?.modal ? setTimeout(go, 16) : fn());
+  setTimeout(go, 0);
+}
+
 function useBackToClose(onClose) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
