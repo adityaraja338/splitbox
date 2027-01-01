@@ -501,7 +501,7 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   | Any tabs or segmented control | `<Segmented>` in `ui.jsx`, or class `slider` with `<SlideThumb index count />` as first child: one highlight slides to the active tab, stretching on the way and squashing as it lands. What the tab changes fades in |
   | Sheet or dialog | `Modal` / `askConfirm()`; the exit is built in (`useExitAnimation`) |
   | Panel, details, form, hint, error, "show more" inside a page | `<Collapse>{open && <Panel/>}</Collapse>` in `components/motion.jsx` |
-  | Floating message or banner | `usePresence(value, ms)` + a `.closing` CSS animation (see `Toast`). One kind of toast everywhere: dark, fully rounded, at the bottom |
+  | Floating message or banner | `usePresence(value, ms)` + a `.closing` CSS animation (see `Toast`). One kind of toast everywhere: soft corners (14px, not a pill), at the bottom |
   | Small badge, icon or button that pops up | the `pop-in` or `fade-in` keyframes |
   | Colour, border or pressed state | a CSS `transition` (0.12–0.2s) |
 
