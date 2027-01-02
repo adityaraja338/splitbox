@@ -1,5 +1,5 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
-// The home page: the bill that starts a trip (first visit, /new) and the pile of trips.
+// The home page: the bill that starts a trip (first visit, /new) and your trips on a phone.
 const { chromium } = require('playwright');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pondicherry', 'Football Sundays', 'Diwali party', 'Hampi']
@@ -136,7 +136,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await f.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true');
     await f.waitForSelector('.modal', { state: 'detached' });
     await f.click('.appbar .back');
-    await f.waitForSelector('.pile');
+    await f.waitForSelector('.wall');
     await wait(f, 600);
     ok('after the first trip, the list starts at its top', (await at(f)) === 0, await at(f));
 
@@ -149,10 +149,10 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('emptying the last name leaves one empty line', same(await names(q), ['Asha', 'Ravi', '']), await names(q));
   };
 
-  const pile = async () => {
+  const trips = async () => {
     const p = await open({ trips: TRIPS });
     await wait(p); // right after loading, scrolling counts as the page going back to where it was
-    ok('every trip, with who is in it', (await p.$$('.stub')).length === 8 && /Asha, Ravi and 2 more/.test(await p.innerText('.pile')));
+    ok('every trip, with who is in it', (await p.$$('.pic-bill')).length === 8 && /Asha, Ravi and 2 more/.test(await p.innerText('.wall')));
     const pin = () => p.evaluate(() => { const f = document.querySelector('.h-pin .join-row').getBoundingClientRect(), b = document.querySelector('.h-pin .h-go').getBoundingClientRect(); return { code: f.top < innerHeight && !document.querySelector('.tuck'), start: b.bottom <= innerHeight }; });
     ok('code field and Start in view', same(await pin(), { code: true, start: true }), await pin());
     await scroll(p, 260);
@@ -160,9 +160,9 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('scrolling down hides the code field, not Start', same(await pin(), { code: false, start: true }), await pin());
     const sizes = await p.evaluate(() => ({ h1: document.querySelector('.h-bar h1').getBoundingClientRect().height, brand: getComputedStyle(document.querySelector('.h-brand span')).opacity }));
     ok('the headline is in the bar', sizes.h1 < 24 && sizes.brand === '0', sizes);
-    await scroll(p, 230);
+    await scroll(p, 255);
     await wait(p);
-    ok('scrolling up a little brings it back', (await pin()).code);
+    ok('scrolling up the least bit brings it back', (await pin()).code);
     await scroll(p, 1e5);
     await wait(p);
     ok('it is there at the end of the list', (await pin()).code);
@@ -175,16 +175,16 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await wait(p, 250);
     await p.click('[aria-label="Remove Hampi from this list"]');
     await p.waitForSelector('.toast');
-    ok('a trip can be taken off the list', (await p.$$('.stub')).length === 7);
+    ok('a trip can be taken off the list', (await p.$$('.pic-bill')).length === 7);
     await p.click('.toast >> text=Undo');
     await wait(p);
-    ok('Undo puts it back in its place', /Hampi/.test(await p.innerText('.pile > li:nth-child(8)')));
+    ok('Undo puts it back in its place', /Hampi/.test(await p.innerText('.wall > li:nth-child(8)')));
     await p.click('text=Done');
 
     await p.click('text=Start a new trip');
     await p.waitForSelector('.bill-form');
     await p.click('[aria-label="Back to your trips"]');
-    await p.waitForSelector('.pile');
+    await p.waitForSelector('.wall');
     ok('Start a new trip, and back', new URL(p.url()).pathname === '/');
     await p.click('text=Start a new trip');
     await p.fill('.name', 'Sikkim');
@@ -195,8 +195,8 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     await p.waitForSelector('.modal', { state: 'detached' });
     await wait(p, 600);
     await p.goBack();
-    await p.waitForSelector('.pile');
-    ok('back from the new trip skips the bill; the trip is on top', /Sikkim\s+Asha/.test(await p.innerText('.pile > li:first-child')), await p.innerText('.pile > li:first-child'));
+    await p.waitForSelector('.wall');
+    ok('back from the new trip skips the bill; the trip is on top', /Sikkim\s+Asha\s+No expenses yet/.test(await p.innerText('.wall > li:first-child')), await p.innerText('.wall > li:first-child'));
 
     // The bill turns into the balance card and back. The browser drops that the moment one of its parts is
     // replaced, which once cut it off after 50ms: when the trip's data arrived.
@@ -216,9 +216,10 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     });
     const moved = async (tap, there) => { await tap(); await p.waitForSelector(there); return p.evaluate(() => window.__vt); };
     const whole = (r, ms = 400) => r.card && r.ms >= ms;
-    const sikkim = '.stub-open:has-text("Sikkim")';
-    const home = () => moved(() => p.click('.appbar .back'), '.pile');
-    let r = await moved(() => p.click(sikkim), '.trip-page'); // nothing in it, so it waits for the server
+    const sikkim = '.pic-open:has-text("Sikkim")';
+    const home = () => moved(() => p.click('.appbar .back'), '.wall');
+    await wait(p, 500); // a forced click doesn't wait for the page change to be over
+    let r = await moved(() => p.click(sikkim, { force: true }), '.trip-page'); // nothing in it, so it waits for the server
     ok('opening a trip that still has to load: the whole movement', whole(r), r);
     await p.waitForSelector('.hero-card');
     await p.click('text=Add the first expense');
@@ -229,18 +230,19 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     r = await home();
     ok('going back: the whole movement', whole(r, 300), r);
     await wait(p, 300);
-    r = await moved(() => p.click(sikkim), '.trip-page');
+    r = await moved(() => p.click(sikkim, { force: true }), '.trip-page');
     ok('opening a trip this phone has: complete from the first frame', whole(r) && !r.loading, r);
     await home();
 
     const few = await open({ trips: TRIPS.slice(0, 2) });
-    ok('everything fits: nothing scrolls', await few.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+    const one = await open({ trips: TRIPS.slice(0, 1) });
+    ok('one trip: nothing scrolls', await one.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
     await few.click('text=Edit this list');
     for (const n of ['Goa trip', 'Flat 302']) { await few.evaluate(() => { // every frame: is it gone for good, or does it flash back?
       window.__back = false;
-      const li = document.querySelector('.pile > li:not(.pile-end)');
+      const li = document.querySelector('.wall > li');
       let low = 1e9;
-      const f = () => { if (!li.isConnected) return; const h = li.offsetHeight; if (h > low + 4) window.__back = true; low = Math.min(low, h); requestAnimationFrame(f); };
+      const f = () => { if (!li.isConnected) return; const h = +getComputedStyle(li).opacity; if (h > low + 0.05) window.__back = true; low = Math.min(low, h); requestAnimationFrame(f); };
       f();
       const start = document.startViewTransition;
       window.__moves ||= [];
@@ -252,20 +254,56 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('the message is clear of the code field', await few.evaluate(() => document.querySelector('.toast').getBoundingClientRect().top >= document.querySelector('.join-row').getBoundingClientRect().bottom));
     ok('the last one gone: the first-visit bill, with Undo', !!(await few.$('.bill-form')) && await few.isVisible('.toast-undo'));
     await few.click('.toast-undo');
-    ok('Undo brings the list back', await few.waitForSelector('.pile').then(() => true));
+    ok('Undo brings the list back', await few.waitForSelector('.wall').then(() => true));
     await wait(few, 600);
     ok('just as smoothly', (await moves()).length === 2 && (await moves())[1].pair, await moves());
     const fast = await open({ trips: TRIPS.slice(0, 4) });
     await fast.click('text=Edit this list');
-    await fast.evaluate(() => { const x = [...document.querySelectorAll('.stub-x')]; x[0].click(); setTimeout(() => x[1].click(), 90); });
+    await fast.evaluate(() => { const x = [...document.querySelectorAll('.pic-x')]; x[0].click(); setTimeout(() => x[1].click(), 90); });
     await wait(fast, 700);
-    const left = await fast.$$eval('.stub-name', (e) => e.map((n) => n.textContent));
+    const left = await fast.$$eval('.pic-name', (e) => e.map((n) => n.textContent));
     ok('two taken off quickly: both stay gone', same(left, ['Manali in June', 'Office lunches']), left);
+  };
+
+  // The bills on phones: in place at every size, two beside each other, and the halves stand on the first one while it floats
+  const sizes = async () => {
+    await Promise.all([[320, 568], [360, 640], [412, 915], [700, 1000], [844, 390]].map(async ([width, height]) => {
+      const p = await open({ trips: TRIPS.map((t, i) => (i === 1 ? { ...t, name: 'The big college reunion in Pondicherry', people: ['Asha', 'Venkatanarasimharajuvaripeta', 'Meera'] } : t)), width, height });
+      await p.evaluate((l) => l.forEach((t, i) => { if (i < 6) localStorage[`sum:${t.code}`] = JSON.stringify({ total: [0, 99999999900, 9999900, 26800000, 30000, 506310000][i], currency: '₹' }); }), TRIPS);
+      await p.reload();
+      await p.waitForSelector('.pic-sum .late');
+      const bad = await p.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const bills = [...document.querySelectorAll('.wall > li')];
+        return Object.entries({
+          sideways: document.documentElement.scrollWidth > innerWidth,
+          across: bills[0].offsetWidth !== document.querySelector('.wall').offsetWidth,
+          beside: bills[1].offsetTop !== bills[2].offsetTop,
+          amounts: [...document.querySelectorAll('.pic-sum, .pic-sum b, li:not(:nth-child(2)) .pic-sum span')].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'),
+          tall: [...document.querySelectorAll('.pic-paper')].some((e) => box(e.querySelector('.pic-sum')).bottom > box(e).bottom - 11 || box(e.querySelector('small')).bottom > box(e.querySelector('.pic-sum')).top + 1),
+          pin: box(document.querySelector('.h-pin .join-row')).bottom > innerHeight,
+        }).filter(([, v]) => v).map(([k]) => k);
+      });
+      ok(`${width}×${height}: every bill has its place`, !bad.length, bad);
+      await p.context().close();
+    }));
+    const p = await open({ trips: TRIPS });
+    const ways = await p.evaluate(() => new Promise((done) => {
+      const all = [];
+      const y = (e) => parseFloat(e.style.translate.split(' ')[1]) || 0;
+      const end = performance.now() + 4000;
+      const f = () => { all.push([y(document.querySelector('.pic-bill')), y(document.querySelector('.h-cap .halves'))]); if (performance.now() < end) requestAnimationFrame(f); else done(all); };
+      f();
+    }));
+    ok('the first bill floats, and the halves with it', new Set(ways.map((w) => w[0])).size > 30 && ways.every(([a, b]) => Math.abs(a - b) < 0.02), ways.slice(-3));
+    await scroll(p, 300);
+    await wait(p, 600);
+    ok('on the bar they stand still', /^0(px)?( 0(px)?)?$/.test(await p.$eval('.h-cap .halves', (e) => e.style.translate)), await p.$eval('.h-cap .halves', (e) => e.style.translate));
   };
 
   const others = async () => {
     const l = await open({ trips: TRIPS, width: 844, height: 390 });
-    ok('phone held sideways: a trip and both actions in view', await l.evaluate(() => document.querySelector('.stub').getBoundingClientRect().bottom < document.querySelector('.h-pin').getBoundingClientRect().top && document.querySelector('.h-pin').getBoundingClientRect().bottom <= innerHeight));
+    ok('phone held sideways: a trip and both actions in view', await l.evaluate(() => document.querySelector('.pic-bill').getBoundingClientRect().bottom < document.querySelector('.h-pin').getBoundingClientRect().top && document.querySelector('.h-pin').getBoundingClientRect().bottom <= innerHeight));
     const s = await open({ width: 390, height: 664 });
     ok('short phone: the bill with its button fits', await s.evaluate(() => document.querySelector('.h-start').getBoundingClientRect().bottom <= innerHeight));
     for (const [w, h] of [[412, 800], [390, 844], [1280, 800]]) {
@@ -309,7 +347,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
     ok('left alone, they rest', moves === 0, moves);
   };
 
-  await Promise.all([bill(), pile(), others()]);
+  await Promise.all([bill(), trips(), sizes(), others()]);
   console.log('ERRORS', errs);
   await br.close();
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

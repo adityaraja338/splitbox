@@ -37,7 +37,7 @@ export default function FirstBill({ back, fresh, onAccount }) {
   useStatusBar();
   useEffect(() => {
     setMet();
-    return () => forgetScroll('/'); // the pile comes next: at its top, where the new trip is
+    return () => forgetScroll('/'); // your trips come next: at the top, where the new trip is
   }, []);
 
   const [name, setName] = useState(draft?.name ?? '');

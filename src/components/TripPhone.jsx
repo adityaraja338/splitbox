@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronRight, Eye, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { navigate } from '../router.js';
 import { setRecent as saveRecent } from '../storage.js';
-import { whoLine } from '../names.js';
+import { useBreeze } from '../useBreeze.js';
 import { useTripList } from '../useTripList.js';
 import { Toast } from './ui.jsx';
 import { Halves, useHalves } from './Halves.jsx';
@@ -10,6 +9,7 @@ import { AccountButton } from './Account.jsx';
 import { HowLink } from './HowItWorks.jsx';
 import { Brand, calm, useStatusBar } from './HomeParts.jsx';
 import JoinField from './JoinField.jsx';
+import PicBills from './PicBills.jsx';
 import { InstallCard } from './Pwa.jsx';
 
 /** Undo for taking a trip off the list: without its code or link there's no other way back in. */
@@ -23,20 +23,28 @@ export function RemovedToast({ undo, setUndo, show }) {
   return <Toast toast={undo && { id: undo.code, message: 'Removed from this list', undo: back }} />;
 }
 
-/** Phones: the trips on this device as a pile of torn bills. Scrolling lets the pile grow and the headline shrink into the bar. */
-export default function TripPile({ recent, show, onAccount }) {
+/**
+ * Phones: the trips on this device as picture bills, like the wall on a computer. Scrolling shrinks the headline into the bar.
+ * Start a new trip and the code field stay at the bottom of the screen; the field makes room on the way down.
+ */
+export default function TripPhone({ recent, show, onAccount }) {
   const root = useRef(null);
   useHalves(root);
   useStatusBar();
-  const { editing, setEditing, leaving, opened, ready, open, remove } = useTripList(recent, show);
+  const list = useTripList(recent, show);
+  const { editing, setEditing } = list;
+  const rider = useRef({ hold: 0 }); // the halves stand on the first bill, so they float along with it
+  useBreeze(root, { off: editing, list: recent.map((t) => t.code).join(), rider });
 
   useLayoutEffect(() => {
     const $ = (s) => root.current.querySelector(s);
-    const [tools, bar, h1, sub, brand, pair, list, pin, hero] = ['.h-tools', '.h-bar', '.h-bar h1', '.h-bar .h-sub', '.h-brand span', '.h-cap .halves', '.pile', '.h-pin', '.h-hero'].map($);
+    const [tools, bar, h1, sub, brand, pair, body, edge, pin, hero] = ['.h-tools', '.h-bar', '.h-bar h1', '.h-bar .h-sub', '.h-brand span', '.h-cap .halves', '.phone-trips', '.h-cover i', '.h-pin', '.h-hero'].map($);
     let D = 0; // how far the headline shrinks; 0 = no room for it (phone held sideways)
     let lastY = window.scrollY;
     let run = 0;
     const began = performance.now();
+
+    rider.current.el = pair;
 
     const draw = () => {
       const y = window.scrollY;
@@ -49,8 +57,10 @@ export default function TripPile({ recent, show, onAccount }) {
       set(tools, '', Math.max(0, 1 - k * 2.2)); // the pair comes to sit there
       tools.style.visibility = k > 0.46 ? 'hidden' : '';
       set(pair, `scale(${1 - 0.46 * e})`, 1);
+      rider.current.hold = Math.min(1, (1 - k) * 4); // on the bar they stand still
+      edge.style.opacity = Math.max(0, k * 5 - 4); // what they stand on there, since there's room between the bills
     };
-    // Scrolling down puts the code field away, up brings it back; it's there at both ends of the list
+    // Scrolling down puts the code field away, the least bit up brings it back; it's there at both ends of the list
     const tuck = () => {
       const y = window.scrollY;
       const by = y - lastY;
@@ -58,15 +68,15 @@ export default function TripPile({ recent, show, onAccount }) {
       if (performance.now() - began < 300) return; // the page going back to where it was, not a finger
       run = Math.sign(by) === Math.sign(run) ? run + by : by;
       const end = document.documentElement.scrollHeight - window.innerHeight;
-      if (y < 24 || y > end - 74 || run < -14) pin.classList.remove('tuck');
-      else if (run > 14 && D && !pin.contains(document.activeElement)) pin.classList.add('tuck');
+      if (y < 24 || y > end - 74 || run < -3) pin.classList.remove('tuck');
+      else if (run > 10 && D && !pin.contains(document.activeElement)) pin.classList.add('tuck');
     };
     const measure = () => {
       D = hero.offsetHeight;
       // A list only a little too long gets some room, so the headline can always shrink all the way
-      list.style.paddingBottom = '';
+      body.style.paddingBottom = '';
       const over = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-      if (over > 0 && over < D) list.style.paddingBottom = `${parseFloat(getComputedStyle(list).paddingBottom) + D - over}px`;
+      if (over > 0 && over < D) body.style.paddingBottom = `${parseFloat(getComputedStyle(body).paddingBottom) + D - over}px`;
       draw();
     };
     const onScroll = () => { draw(); tuck(); };
@@ -79,7 +89,7 @@ export default function TripPile({ recent, show, onAccount }) {
     measure();
     const sizes = new ResizeObserver(measure);
     sizes.observe(bar);
-    for (const li of list.children) sizes.observe(li);
+    for (const part of body.children) sizes.observe(part);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('scrollend', onEnd);
     window.addEventListener('resize', measure);
@@ -94,8 +104,8 @@ export default function TripPile({ recent, show, onAccount }) {
   }, [recent]);
 
   return (
-    <div className="home pile-page" ref={root}>
-      <div className="h-cover" />
+    <div className="home phone-page" ref={root}>
+      <div className="h-cover"><i /></div>
       <header className="h-bar">
         <div className="h-brand"><Brand /></div>
         <div className="h-tools"><HowLink /><AccountButton onClick={onAccount} /></div>
@@ -105,28 +115,13 @@ export default function TripPile({ recent, show, onAccount }) {
       <div className="h-hero" />
       <div className="h-sheet">
         <div className="h-cap"><Halves /></div>
-        <ul className={`pile ${editing ? 'editing' : ''}`}>
-          {recent.map((t, i) => (
-            <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving.includes(t.code) ? 'closing' : ''}`} inert={leaving.includes(t.code)}>
-              <div className="collapse-in">
-                <div className={`stub ${opened === t.code ? 'opened' : ''}`}>
-                  <button className="stub-open" onPointerDown={() => ready(t)} onClick={() => open(t)}>
-                    <span className={`stub-name ${opened === t.code ? 'trip-name' : ''}`}>{t.name || 'Trip'}</span>
-                    {t.view
-                      ? <small className="view-tag"><Eye size={14} aria-hidden="true" /> View only</small>
-                      : <small className={t.people?.length ? '' : 'mono'}>{t.people?.length ? whoLine(t.people) : t.code}</small>}
-                  </button>
-                  <ChevronRight className="stub-go" size={24} strokeWidth={2.6} aria-hidden="true" />
-                  <button className="stub-x" tabIndex={editing ? 0 : -1} aria-hidden={!editing} aria-label={`Remove ${t.name} from this list`} onClick={() => remove(t)}><X size={22} /></button>
-                </div>
-              </div>
-            </li>
-          ))}
-          <li className="pile-end">
+        <div className="phone-trips">
+          <PicBills recent={recent} list={list} />
+          <div className="wall-end">
             <button className="h-link" onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit this list'}</button>
             <InstallCard />
-          </li>
-        </ul>
+          </div>
+        </div>
         <div className="h-pin">
           <button className="h-go" onClick={() => navigate('/new')}>Start a new trip</button>
           <JoinField />

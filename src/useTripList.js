@@ -4,7 +4,7 @@ import { prepareTrip } from './api.js';
 import { cameFrom, navigate } from './router.js';
 import { getRecent, setRecent as saveRecent } from './storage.js';
 
-/** What "Your trips" does on phones (TripPile.jsx) and computers (TripWall.jsx) alike: open a trip, or take it off the list. */
+/** What "Your trips" does on phones (TripPhone.jsx) and computers (TripWall.jsx) alike: open a trip, or take it off the list. */
 export function useTripList(recent, show) {
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);

@@ -9,11 +9,12 @@ const hash = (s, i) => { const x = Math.sin(s * 127.1 + i * 311.7) * 43758.5453;
 const noise = (s, t) => { const i = Math.floor(t); const f = t - i; const u = f * f * f * (f * (f * 6 - 15) + 10); return hash(s, i) * (1 - u) + hash(s, i + 1) * u; };
 
 /**
- * A soft breeze over the bills in `root` (TripWall.jsx). It comes from the left, and each bill floats a few pixels in its own rhythm, with
+ * A soft breeze over the bills in `root` (PicBills.jsx). It comes from the left, and each bill floats a few pixels in its own rhythm, with
  * what stands on its hill. The one that's pointed at comes to rest. `off`: no breeze now. `list`: changes when there are other bills.
+ * `rider`: a ref to { el, hold }, what stands on the first bill and how much it moves along (0 to 1).
  * Only translate and rotate, only what's on screen, and no layout is read along the way.
  */
-export function useBreeze(root, { off, list }) {
+export function useBreeze(root, { off, list, rider }) {
   const now = useRef({ bills: new Map(), t: Math.random() * 500, force: 0, seed: Math.random() * 99 }).current;
   const still = useRef(off);
   const wake = useRef(() => {});
@@ -30,7 +31,7 @@ export function useBreeze(root, { off, list }) {
     }]));
     for (const [bill, b] of now.bills) {
       const li = bill.parentElement;
-      Object.assign(b, { x: li.offsetLeft, y: li.offsetTop, tilt: li.offsetWidth > 420 ? 0.16 : 0.42 });
+      Object.assign(b, { x: li.offsetLeft, y: li.offsetTop, first: !li.previousElementSibling, tilt: li.previousElementSibling ? 0.42 : 0.16 });
     }
     const see = new IntersectionObserver((l) => l.forEach((e) => {
       const b = now.bills.get(e.target.firstElementChild);
@@ -59,7 +60,9 @@ export function useBreeze(root, { off, list }) {
         const k = force * (1 - b.calm);
         const wind = 0.35 + noise(now.seed, (t - b.x / 500 - b.y / 700) * 0.28) * 1.1;
         const own = t * b.pace;
-        bill.style.translate = `0 ${((noise(b.seed, own * 0.34) - 0.5) * 8.5 * wind * k).toFixed(2)}px`;
+        const up = (noise(b.seed, own * 0.34) - 0.5) * 8.5 * wind * k;
+        bill.style.translate = `0 ${up.toFixed(2)}px`;
+        if (b.first && rider?.current.el) rider.current.el.style.translate = `0 ${(up * rider.current.hold).toFixed(2)}px`;
         bill.style.rotate = `${((noise(b.seed + 40, own * 0.27) - 0.5) * 2 * b.tilt * wind * k).toFixed(3)}deg`;
         for (const { img, name, seed } of b.things) {
           const sway = noise(seed, own * 0.6) - 0.5;
@@ -99,5 +102,5 @@ export function useBreeze(root, { off, list }) {
       wakers.forEach((n) => document.removeEventListener(n, touch));
       document.removeEventListener('visibilitychange', go);
     };
-  }, [root, list, now]);
+  }, [root, list, now, rider]);
 }

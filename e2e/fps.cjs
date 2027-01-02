@@ -234,17 +234,18 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await during('and flies on', () => p.waitForTimeout(300));
   await p.unrouteAll({ behavior: 'ignoreErrors' });
   await p.waitForSelector('.takeoff', { state: 'detached' });
-  // Home: the pile
-  await p.evaluate(() => { localStorage.recentTrips = JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ code: `ABCDEFGH${22 + i}`, name: `Trip number ${i}`, people: ['Asha', 'Ravi'] }))); localStorage.removeItem('met'); });
+  // Home: your trips
+  await p.evaluate(() => { localStorage.recentTrips = JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ code: `ABCDEFGH${22 + i}`, name: ['Goa', 'Flat', 'Road trip', 'Manali', 'Japan', 'Dinner'][i % 6], people: ['Asha', 'Ravi'] }))); localStorage.removeItem('met'); });
   await p.goto(BASE);
   await p.waitForSelector('[data-ready]');
   await p.waitForTimeout(500);
-  await during('the pile grows', async () => { for (let i = 0; i < 28; i++) { await scroll(12); await p.waitForTimeout(16); } });
+  await during('the headline shrinks, the trips float', async () => { for (let i = 0; i < 28; i++) { await scroll(12); await p.waitForTimeout(16); } });
   await during('code field back', () => scroll(-20));
   await scroll(5000);
   await p.waitForTimeout(400);
   await during('edit the list', () => p.click('text=Edit this list'));
-  await during('a trip taken off the list', () => p.click('.pile > li:nth-child(10) .stub-x'));
+  await p.waitForTimeout(2500); // the breeze dies down first: until then Playwright waits, past the measured time
+  await during('a trip taken off the list', () => p.click('.wall > li:nth-child(10) .pic-x'));
   await during('to the bill', () => p.click('text=Start a new trip'));
   // How it works: the bill comes along and fills in
   await p.waitForTimeout(400);

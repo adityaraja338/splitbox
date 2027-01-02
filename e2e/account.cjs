@@ -33,7 +33,7 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     return p;
   };
   const trip = async (p, name, people) => {
-    if (await p.$(':is(.pile, .wall)')) { await p.click('text=Start a new trip'); await p.waitForSelector('.bill-form'); await p.waitForTimeout(400); }
+    if (await p.$('.wall')) { await p.click('text=Start a new trip'); await p.waitForSelector('.bill-form'); await p.waitForTimeout(400); }
     await p.fill('.name', name);
     await p.click('.pn');
     for (const n of people) { await p.keyboard.type(n); await p.keyboard.press('Enter'); await p.waitForTimeout(80); }
@@ -42,15 +42,15 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     await p.waitForSelector('.modal', { state: 'detached' });
     const code = p.url().split('/').pop();
     await p.click('[aria-label="All trips"]:visible, button:has-text("All trips"):visible');
-    await p.waitForSelector(':is(.pile, .wall)');
+    await p.waitForSelector('.wall');
     await p.waitForTimeout(500);
     return code;
   };
-  const sheet = async (p) => { await p.click('.h-account'); await p.waitForSelector('.account-sheet'); await p.waitForTimeout(300); };
+  const sheet = async (p) => { await p.evaluate(() => scrollTo(0, 0)); await p.click('.h-account'); await p.waitForSelector('.account-sheet'); await p.waitForTimeout(300); };
   const signIn = async (p) => { await sheet(p); await p.click('.google-btn'); await p.waitForSelector('.toast'); return p.textContent('.toast span'); };
-  const pile = (p) => p.$$eval('.stub-name', (e) => e.map((x) => x.textContent));
+  const pile = (p) => p.$$eval('.pic-name', (e) => e.map((x) => x.textContent));
   const until = async (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 12000 }).then(() => true, () => false);
-  const has = (p, names) => until(p, (want) => [...document.querySelectorAll('.pile > li:not(.closing) .stub-name')].map((e) => e.textContent).join('|') === want, names.join('|'));
+  const has = (p, names) => until(p, (want) => [...document.querySelectorAll('.wall > li:not(.closing) .pic-name')].map((e) => e.textContent).join('|') === want, names.join('|'));
 
   const sameAccount = async () => {
     const a = await device();
@@ -76,12 +76,13 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     ok('second device: same account', await b.evaluate(uid) === before && old !== before);
     ok('second device: all trips, last opened first', await has(b, ['Office', 'Flat', 'Goa']), await pile(b));
     ok('first device gets the new one', await has(a, ['Office', 'Flat', 'Goa']), await pile(a));
-    await b.click('.stub-open:has-text("Goa")');
+    await b.waitForSelector('.toast', { state: 'detached' }); // it lies over the bill
+    await b.click('.pic-open:has-text("Goa")', { force: true });
     await b.waitForSelector('.hero-card');
     await b.waitForTimeout(700);
     ok('second device: knows who you are', !(await b.$('text=Who are you?')) && await b.evaluate((c) => !!localStorage.getItem(`me:${c}`), goa));
     await b.goBack();
-    await b.waitForSelector('.pile');
+    await b.waitForSelector('.wall');
     await b.waitForTimeout(600);
 
     // Nobody else can see the list
@@ -89,7 +90,7 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     ok('the list is private: not without signing in', open.status === 403, open.status);
     const c = await device({ who: `ravi-${run}` });
     await signIn(c);
-    ok('another account starts empty', !(await c.$('.pile')));
+    ok('another account starts empty', !(await c.$('.wall')));
     const theirs = await c.evaluate(() => new Promise((res) => { const r = indexedDB.open('firebaseLocalStorageDb'); r.onsuccess = () => { const g = r.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll(); g.onsuccess = () => res(g.result[0].value.stsTokenManager.accessToken); }; }));
     const peek = await fetch(`${FS}/users/${before}/trips`, { headers: { Authorization: `Bearer ${theirs}` } });
     ok('the list is private: not for another account', peek.status === 403, peek.status);

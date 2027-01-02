@@ -5,7 +5,7 @@ const path = require('path');
 
 const SUITE = [
   'core-flows.cjs', // create/join trip, all split types, edits sync, settle up, people
-  'home.cjs', // the bill lifts with many names, remove + retype, the pile of trips, code field hides, back button
+  'home.cjs', // the bill lifts with many names, remove + retype, your trips on phones, code field hides, back button
   'new-trip-people.cjs', // people rows on the start page, quick-add strip
   'balances.cjs', // your balance card, simplify toggle, I paid / Got it
   'people-tab.cjs', // cost per person + total, edit mode

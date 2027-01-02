@@ -39,7 +39,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `join.cjs` | Opening a trip by its code: the loader, slow and hanging connections, offline and back, wrong codes; messages above the field and in view; the plane takes off from it |
 | `wall.cjs` | "Your trips" on a computer: the wall of picture bills. Totals as on the trip's own page, the breeze (every bill by itself; still when pointed at, while typing and when nobody is there), the zoom, taking trips off, fits from 840×560 up |
 | `how.cjs` | How it works (`/how-it-works`): the link in the same place on both home pages at nine sizes, the bill that comes along and fills in on scroll, back with what was typed, sideways, reduced motion |
-| `home.cjs` | Home page: names on the bill (next line, ✕, doubles), the bill lifts and comes back, the pile grows on scroll, the code field hides, taking a trip off the list + Undo, back button, sideways, computer, reduced motion |
+| `home.cjs` | Home page: names on the bill (next line, ✕, doubles), the bill lifts and comes back, your trips on phones (picture bills at every size, the headline shrinks, the code field hides and returns), taking a trip off the list + Undo, back button, sideways, computer, reduced motion |
 | `core-flows.cjs` | Create and join a trip (link and code), equal/exact/shares splits, validation, live sync between two users, Mark paid, edit sync, add/remove people, trip not found |
 | `new-trip-people.cjs` | People rows on the start page (Enter adds a row, remove), quick-add strip, duplicate names |
 | `balances.cjs` | Your-balance card, direct vs simplified debts, the toggle syncing to others, "I paid" |

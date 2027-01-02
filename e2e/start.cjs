@@ -107,8 +107,8 @@ const COMMIT = /documents:commit/;
     ok('made after all: trying again opens that same trip', await opens(p) && Boolean(made) && p.url().endsWith(made), [made, p.url()]);
     ok('made after all: it still knows who you are', await p.waitForSelector('.me-chip:has-text("Asha")').then(() => true, () => false));
     await p.goto(BASE);
-    await p.waitForSelector('.stub');
-    ok('made after all: one trip in the list', (await p.$$('.stub')).length === 1);
+    await p.waitForSelector('.pic-bill');
+    ok('made after all: one trip in the list', (await p.$$('.pic-bill')).length === 1);
   };
 
   const refused = async () => {

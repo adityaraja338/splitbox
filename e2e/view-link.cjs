@@ -112,7 +112,7 @@ const AUTH = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:s
   ok('an open trip repairs the copy', await sees(v, '.expense-row:has-text("Hotel")'));
 
   await v.goto(BASE);
-  ok('recent trips mark it as view only', /View only/.test(await v.innerText('.pile')) && !(await v.innerText('.pile')).includes(id));
+  ok('recent trips mark it as view only', /View only/.test(await v.innerText('.wall')) && !(await v.innerText('.wall')).includes(id));
   await v.fill('input[aria-label="Trip code or link"]', link);
   await v.click('.join-row button');
   ok('a pasted view link opens', await sees(v, '.appbar .view-badge'));

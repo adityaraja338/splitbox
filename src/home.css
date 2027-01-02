@@ -1,6 +1,6 @@
 /* =====================================================================
-   Home page: the bill (first visit, /new) and the pile of trips
-   Scroll effects are set from FirstBill.jsx and TripPile.jsx, those of the wall from useBreeze.js: transforms and opacity only
+   Home page: the bill (first visit, /new) and your trips
+   Scroll effects are set from FirstBill.jsx and TripPhone.jsx, the breeze from useBreeze.js: transforms and opacity only
    ===================================================================== */
 :root {
   --h-bg: #c9ede2;
@@ -17,9 +17,7 @@
   --bill-hint: #b5d6ce;
   --bill-rule: rgba(255, 255, 255, 0.3);
   --bill-warn: #ffd9a0;
-  --stub-0: #0b6153; --stub-0-ink: #ffffff;
-  --stub-1: #10806d; --stub-1-ink: #ffffff;
-  --stub-2: #ffffff; --stub-2-ink: #06332c;
+  --paper: #ffffff; --paper-ink: #06332c;
   /* The picture bills: sky and hill of each hue */
   --sky-0: #a5ecd4; --hill-0: #3fbf95;
   --sky-1: #ffdc93; --hill-1: #efae3e;
@@ -41,9 +39,7 @@
     --h-warn: #ffc9b8;
     --bill: #128270;
     --bill-hint: #cdebe4;
-    --stub-0: #128270;
-    --stub-1: #8be5d1; --stub-1-ink: #06332c;
-    --stub-2: #e9f8f4;
+    --paper: #e9f8f4;
   }
 }
 
@@ -257,40 +253,14 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .how-more .h-go { margin-top: 26px; max-width: 420px; }
 @media (max-height: 559px) { .how-side { position: relative; top: 0; } .how-steps li, .how-steps li:last-child { min-height: 0; padding-bottom: 28px; } }
 
-/* ---------- The pile of trips ---------- */
-.pile-page .h-bar h1 { position: absolute; left: 0; top: calc(80px + env(safe-area-inset-top, 0px)); font-size: 56px; line-height: 1; white-space: nowrap; transform-origin: 0 0; }
-.pile-page .h-bar .h-sub { position: absolute; left: 0; top: calc(141px + env(safe-area-inset-top, 0px)); }
+/* ---------- Your trips on a phone (the bills themselves: further down) ---------- */
+.phone-page .h-bar h1 { position: absolute; left: 0; top: calc(80px + env(safe-area-inset-top, 0px)); font-size: 56px; line-height: 1; white-space: nowrap; transform-origin: 0 0; }
+.phone-page .h-bar .h-sub { position: absolute; left: 0; top: calc(141px + env(safe-area-inset-top, 0px)); }
+.h-cover i { position: absolute; inset: auto 0 0; height: 2px; background: color-mix(in srgb, var(--h-ink) 16%, transparent); opacity: 0; }
 .h-hero { height: 200px; }
 .h-sheet { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar-h) - 200px); }
-.pile { flex: 1; isolation: isolate; }
-.pile > li { position: relative; }
-.pile > li:not(.closing) > .collapse-in { overflow: visible; }
-.stub { --sb: var(--stub-0); --si: var(--stub-0-ink); position: relative; margin-bottom: -34px; color: var(--si); }
-.tone-1 .stub { --sb: var(--stub-1); --si: var(--stub-1-ink); }
-.tone-2 .stub { --sb: var(--stub-2); --si: var(--stub-2-ink); }
-/* A soft shadow under the torn edge, on the next bill */
-.stub::before { content: ''; position: absolute; inset: 20px 0 0; transform: translateY(5px); background: rgba(0, 30, 24, 0.2); -webkit-mask: var(--torn); mask: var(--torn); }
-.home .stub-open {
-  position: relative; display: block; width: 100%; border: 0; text-align: left; padding: 46px 52px 40px 20px; color: inherit; background: var(--sb);
-  -webkit-mask: var(--torn); mask: var(--torn); transition: transform 0.16s var(--ease);
-}
-.pile > li:first-child .stub-open { border-radius: 18px 18px 0 0; padding-top: 20px; }
-.stub-open:active { transform: translateY(3px); }
-.home .stub-open:focus-visible { outline-color: var(--si); outline-offset: -8px; border-radius: 18px; }
-.stub-name {
-  font-size: 34px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; width: fit-content; max-width: 100%; padding-bottom: 0.08em;
-}
-.stub-open small { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; margin-top: 1px; color: inherit; }
-.stub-open small.mono { letter-spacing: 0.06em; }
-.stub-go, .home .stub-x { position: absolute; right: 14px; top: calc(50% + 3px); margin-top: -12px; transition: opacity 0.16s, transform 0.18s var(--ease), visibility 0.16s; }
-.stub-go { opacity: 0.75; pointer-events: none; }
-.home .stub-x { width: 44px; height: 44px; margin-top: -22px; right: 4px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; visibility: hidden; opacity: 0; transform: scale(0.6); }
-.pile > li:first-child .stub-go, .pile > li:first-child .stub-x { top: calc(50% - 10px); }
-.editing .stub-go { opacity: 0; transform: scale(0.6); }
-.home .editing .stub-x { visibility: visible; opacity: 1; transform: none; }
-.pile-end { padding: 42px 0 6px; }
-.h-pin { position: sticky; bottom: 0; z-index: 3; background: var(--h-bg); margin: 0 calc(var(--pad) * -1); padding: 6px var(--pad) calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; transition: transform 0.24s var(--ease); }
+.phone-trips { flex: 1; }
+.h-pin { position: sticky; bottom: 0; z-index: 3; background: var(--h-bg); box-shadow: 0 4px 0 var(--h-bg); /* or a hairline of the bills shows below it */ margin: 0 calc(var(--pad) * -1); padding: 6px var(--pad) calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; transition: transform 0.24s var(--ease); }
 .h-pin::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: linear-gradient(to top, var(--h-bg), transparent); pointer-events: none; }
 .h-pin .join { transition: opacity 0.18s, visibility 0.18s; }
 .h-pin.tuck { transform: translateY(66px); }
@@ -302,8 +272,8 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 /* A bill turns into the trip's balance card and back, and the name glides along. Only between here and a trip
    (data-opens, transition.js), so changing tabs leaves the card alone. */
 html[data-opens] .trip-name { view-transition-name: trip-name; }
-html[data-opens] :is(.stub.opened, .pic-bill.opened, .hero-card, .skel-hero) { view-transition-name: trip-card; }
-/* What lies over the pile stays over the bill on its way */
+html[data-opens] :is(.pic-bill.opened, .hero-card, .skel-hero) { view-transition-name: trip-card; }
+/* What lies over the bills stays over the bill on its way */
 html[data-opens] .h-cover { view-transition-name: home-cover; }
 html[data-opens] .h-bar { view-transition-name: home-bar; }
 html[data-opens] .h-pin { view-transition-name: home-pin; }
@@ -351,7 +321,6 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .home { --pad: 16px; }
   .home .halves { --w: 84px; width: 168px; height: 74px; }
   .h-brand span { display: none; } /* the logo says it; How it works needs the room */
-  .stub-name { font-size: 29px; }
   .home .join-row { padding-left: 12px; }
   .home .join-row button { padding: 0 12px; }
 }
@@ -460,7 +429,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .w-land { -webkit-mask: none; mask: none; }
 }
 
-/* ---------- Your trips on a computer: a wall of picture bills ---------- */
+/* ---------- Your trips on a computer: a wall ---------- */
 .wall-room { min-height: 100svh; display: flex; flex-direction: column; }
 .home.wall-page { width: 100%; min-height: 0; }
 .wall-page .h-bar { position: relative; }
@@ -471,7 +440,10 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .wall-head .h-go { width: auto; flex: none; min-height: 54px; padding: 0 20px 0 16px; gap: 8px; border-radius: 14px; font-size: 16px !important; }
 /* What's wrong with the code: in the space below the field, so nothing moves */
 .wall-head .join > .collapse { position: absolute; left: 0; right: -60px; top: calc(100% + 6px); }
-.home .wall { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 46px 20px; }
+
+/* ---------- The picture bills, on phones and computers ---------- */
+/* --s: how big the pictures are */
+.home .wall { --s: 1; position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 46px 20px; }
 .wall > li { position: relative; }
 .wall > li:first-child { grid-column: span 2; }
 .wall > li.closing { opacity: 0; transform: scale(0.94); transition: opacity 0.2s ease-in, transform 0.24s ease-in; }
@@ -482,14 +454,14 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .hue-2 { --sky: var(--sky-2); --hill-tone: var(--hill-2); }
 .hue-3 { --sky: var(--sky-3); --hill-tone: var(--hill-3); }
 .hue-4 { --sky: var(--sky-4); --hill-tone: var(--hill-4); }
-.home .pic-open { display: flex; flex-direction: column; width: 100%; height: 100%; border: 0; padding: 0; background: none; text-align: left; color: var(--stub-2-ink); }
+.home .pic-open { display: flex; flex-direction: column; width: 100%; height: 100%; border: 0; padding: 0; background: none; text-align: left; color: var(--paper-ink); }
 .home .pic-open:focus-visible { outline-offset: 4px; border-radius: 16px; }
 /* The place on its hill. Tall things stick out at the top */
-.scene { position: relative; display: block; flex: none; width: 100%; height: 132px; --hill: 34px; /* as in TripWall.jsx */ }
+.scene { position: relative; display: block; flex: none; width: 100%; height: calc(132px * var(--s)); --hill: calc(34px * var(--s)); /* as in PicBills.jsx */ }
 .sky { position: absolute; inset: 0; overflow: hidden; border-radius: 16px 16px 0 0; background: var(--sky); }
 .sky::after { content: ''; position: absolute; left: -15%; width: 130%; top: calc(100% - var(--hill)); height: calc(4 * var(--hill)); border-radius: 50%; background: var(--hill-tone); }
 .scene img { position: absolute; width: auto; max-width: none; transform: translateX(-50%); transform-origin: 50% 100%; }
-.pic-paper { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 13px 16px 25px; background: var(--stub-2); -webkit-mask: var(--torn); mask: var(--torn); }
+.pic-paper { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 13px 16px 25px; background: var(--paper); -webkit-mask: var(--torn); mask: var(--torn); }
 .pic-paper > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pic-name { flex: none; width: fit-content; max-width: 100%; font-size: 20px; line-height: 1.25; font-weight: 800; letter-spacing: -0.03em; }
 .pic-paper small { flex: none; font-size: 14px; line-height: 1.4; font-weight: 500; }
@@ -503,13 +475,34 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .wall > li:first-child .pic-name { font-size: 27px; line-height: 1.2; }
 .wall > li:first-child small { font-size: 15px; }
 .wall > li:first-child .pic-sum b { font-size: 34px; line-height: 36px; }
-.home .pic-x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--stub-2); color: var(--stub-2-ink); visibility: hidden; opacity: 0; transform: scale(0.6); transition: opacity 0.16s, transform 0.18s var(--ease), visibility 0.16s; }
+.home .pic-x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--paper); color: var(--paper-ink); visibility: hidden; opacity: 0; transform: scale(0.6); transition: opacity 0.16s, transform 0.18s var(--ease), visibility 0.16s; }
 .home .editing .pic-x { visibility: visible; opacity: 1; transform: none; }
+.pic-sum i { font-style: normal; }
 .wall-end { padding: 22px 0 30px; }
+/* Phones: two beside each other, and the newest one across */
+.phone-page .wall { grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 26px 12px; }
+.phone-page .wall > li { --s: 0.84; }
+.phone-page .wall > li:first-child { --s: 0.95; grid-column: 1 / -1; }
+.phone-page .pic-bill { height: 228px; }
+.phone-page li:first-child .pic-bill { height: 250px; }
+.phone-page .wall > :not(:first-child) .pic-paper { padding: 10px 13px 22px; }
+.phone-page .wall > :not(:first-child) .pic-name { font-size: 18px; }
+.phone-page .wall > :not(:first-child) small { font-size: 13px; }
+.phone-page .wall > :not(:first-child) .pic-sum { font-size: 13px; line-height: 1.3; }
+.phone-page .wall > :not(:first-child) .pic-sum b { font-size: 20px; }
+.phone-page .wall > :not(:first-child) .pic-sum i { display: none; }
+.phone-page .pic-sum > .late { white-space: normal; }
+.phone-page .wall-end { padding: 14px 0 6px; }
+.wall:not(.editing) .pic-bill:has(.pic-open:active) { scale: 0.975; }
+@media (max-width: 350px) { .phone-page .wall > :not(:first-child) .pic-sum > span:has(+ b) { display: none; } .phone-page .wall > :not(:first-child) .pic-sum b { font-size: 17px; } } /* the amount alone: no room for "Total" */
+@media (max-height: 520px) { /* held sideways */
+  .phone-trips { padding-top: 10px; }
+  .phone-page .wall > li:first-child { --s: 0.6; }
+  .phone-page li:first-child .pic-bill { height: 196px; }
+}
 .wall-room ~ .toast { bottom: 24px; }
 @media (hover: hover) {
   .home .pn-x:hover { color: var(--bill-ink); }
-  .stub-open:hover + .stub-go { transform: translateX(3px); }
   /* The zoom, and nothing else: anything more on pointing was rejected as annoying. The wide one grows by as many pixels */
   .wall:not(.editing) .pic-bill:hover { scale: 1.045; }
   .wall:not(.editing) > li:first-child .pic-bill:hover { scale: 1.022; }

@@ -65,7 +65,7 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device, phones) and `TripWall.jsx` (the same on a computer; its pictures: the pure, unit-tested `src/scene.js`, its breeze: `src/useBreeze.js`), `src/useTripList.js` (what both do), `Halves.jsx` (the two characters), `JoinField.jsx`, `World.jsx` (the small world that tells a trip, on a computer; its story is the pure, unit-tested `src/story.js`), `HomeParts.jsx`; styles in `src/home.css`. |
+| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPhone.jsx` (trips on this device, phones) and `TripWall.jsx` (the same on a computer), both with `PicBills.jsx` (the picture bills; their pictures: the pure, unit-tested `src/scene.js`, their breeze: `src/useBreeze.js`), `src/useTripList.js` (what both do), `Halves.jsx` (the two characters), `JoinField.jsx`, `World.jsx` (the small world that tells a trip, on a computer; its story is the pure, unit-tested `src/story.js`), `HomeParts.jsx`; styles in `src/home.css`. |
 | `src/components/HowItWorks.jsx` | `/how-it-works` (see "How it works") and the links to it; words in `src/about.js`. |
 | `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
 | `src/router.js` | Tiny history router: `/`, `/new`, `/how-it-works`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
@@ -180,8 +180,8 @@ trips/{CODE}/entries/{id}/history/{id}
 
 ## Home page
 
-First visit: a bill to fill in, which starts the trip. With trips on this device: "Your trips", a pile of torn
-bills; the same bill is then behind "Start a new trip" (`/new`, so the back button works).
+First visit: a bill to fill in, which starts the trip. With trips on this device: "Your trips", a wall of
+picture bills; the same bill is then behind "Start a new trip" (`/new`, so the back button works).
 
 - **Bill:** typing in the last line opens the next one. The first line is always you, so its ✕ only clears the name.
 - **It's an ordinary page, only as tall as what's on it. Never add room for the keyboard or scroll for it:** phones keep the field being typed in above
@@ -201,9 +201,12 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   and a second step behind an "Add people" button wasn't needed once the code field had left the bill. Nothing opens or moves while the trip's name is typed.
   Everything else is one line under the headline and two quiet
   links at the bottom. Before adding anything here: three fuller versions felt cluttered or overwhelming, and hiding the code behind a link was rejected too.
-- **Pile:** scrolling shrinks the headline into the bar and the pile grows. The code field hides on the way down and
-  returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
-  "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in). Taking off the last one, or
+- **On a phone (`TripPhone.jsx`)**: the same picture bills as on a computer, the newest across and the others two beside each other (a pile of torn
+  bills before that). Scrolling shrinks the headline into the bar. **Start a new trip and the code field stay at the bottom of the screen**: the field hides on
+  the way down and is back at the least scroll up (3px), and at both ends of the list. Start never moves. If everything fits, nothing scrolls.
+  The halves stand on the first bill, so they float along with it (`rider`), and stand still once they're on the bar.
+  Small bills say "Total", and at 350px and below only the amount. The pictures are saved by the service worker, so they're there offline.
+- "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in). Newest opened first. Taking off the last one, or
   undoing that, changes the page: always through `show()` in `Home.jsx`, which moves it like the other home pages.
 - **On a computer (`TripWall.jsx`, from 840×560)** it's a wall of picture bills, chosen by the owner from several mockups. Each trip has its own place on a hill; the
   newest is twice as wide. Before it, a list beside the trip that's pointed at had only two trips in view, and smaller rows for it were rejected.
@@ -212,7 +215,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
     so it's the total this device last saw. Never ask the server for it here: every expense read counts towards the free 50,000 a day. Not seen yet: "Open it to see the total".
   - **The breeze:** each bill floats a few pixels in its own rhythm, never in step. It rests when pointed at, while someone types or edits the list, and 20s after the last touch.
     Keep it this soft. **Pointing at a bill only zooms it:** an animation playing on hover was rejected as annoying.
-  - Playwright waits for things to stand still, so checks tap a bill with `force: true`.
+  - Playwright waits for things to stand still, so checks tap a bill with `force: true`. That doesn't wait for a page change to be over or a toast to be gone: wait for those first.
 - **The small world (`World.jsx`, computers only) tells a trip without words.** Two suitcases, one in the colour of each half, leave home, take a taxi, fly,
   lie on the beach, share a pizza, sleep in a hotel and come home; whoever pays sends a coin to the bill (the halves hop), and at home one gives the other a
   coin: settled. Loose things moving at random (taxi, coffee, coins…) were there before: "nice, but they don't convey any message". So anything added must be a step in the story.
@@ -224,7 +227,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   - When someone types it goes on to the next calm moment (`STOPS`, 5.5s at most) and waits there: freezing at once left suitcases hanging in the air. It rests at
     home once nobody has moved the mouse or tapped for 20s. Reduced motion: still, at home. Starting a trip: it sinks away.
   - It must stay clear of the words and links at every size and every moment (`e2e/things.cjs`): `--u` keeps it under the headline, `.w-land` fades out before the code field.
-  - Pictures: `scripts/things/render.py` (Blender); phones only load the plane, and the service worker doesn't save them.
+  - Pictures: `scripts/things/render.py` (Blender); phones only load the plane and those on the picture bills, and the service worker saves only those (`globIgnores` in `vite.config.js`).
 - **The plane, on phones and computers (`src/takeoff.js`)**: Start the trip is its runway. It rolls along the button (`.h-plane`) while the trip is being made, then
   lifts off from there and flies out at the top right (1.4s, once). **A quick trip waits for it on purpose**: counted from the tap, it lifts off after
   0.6s at the earliest and the trip opens after 1.3s (`LIFT`, `OPEN`); at once hid the take-off. Loading counts as part of that: when it takes longer, the trip opens the

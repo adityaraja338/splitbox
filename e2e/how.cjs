@@ -71,7 +71,7 @@ const TRIPS = JSON.stringify(['Goa', 'Flat', 'Manali'].map((name, i) => ({ code:
     await p.waitForSelector('.bill-form');
     ok('Start a trip goes to a new bill', p.url() === `${BASE}/new`);
     await p.goBack(); await p.waitForSelector('.how-page');
-    await p.goBack(); await p.waitForSelector(':is(.pile, .wall)');
+    await p.goBack(); await p.waitForSelector('.wall');
     ok('the browser’s back button works all the way', p.url() === `${BASE}/`);
     // Straight from a search engine
     const g = await open({ path: '/how-it-works' });
@@ -99,7 +99,7 @@ const TRIPS = JSON.stringify(['Goa', 'Flat', 'Manali'].map((name, i) => ({ code:
           const hit = (q) => [...document.querySelectorAll(q)].map((x) => x.getBoundingClientRect()).filter((x) => x.width).some((x) => x.left < r.right && x.right > r.left && x.top < r.bottom && x.bottom > r.top);
           const pic = [...document.querySelectorAll('.half')].map((x) => x.getBoundingClientRect()).filter((x) => x.width);
           return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), h: Math.round(r.height), shown: r.top >= 0 && r.bottom <= innerHeight, wide: document.documentElement.scrollWidth > innerWidth,
-            over: hit('h1, .h-sub, .h-account, .bill-form, .pile, .wall, .h-brand') || pic.some((x) => x.left + 4 < r.right && x.right > r.left && x.top + 8 < r.bottom && x.bottom > r.top) };
+            over: hit('h1, .h-sub, .h-account, .bill-form, .wall, .wall, .h-brand') || pic.some((x) => x.left + 4 < r.right && x.right > r.left && x.top + 8 < r.bottom && x.bottom > r.top) };
         }));
         await p.context().close();
       }
