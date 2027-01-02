@@ -6,7 +6,7 @@ Firestore; hosted on Firebase Hosting. The trip code is the key; signing in with
 - Live: https://splitbox.web.app (the old https://splitter-61a04.web.app redirects there, keeping the path)
 - Firebase project: `splitter-61a04` (Spark/free plan, billing disabled, so it cannot generate a bill)
 - Test site: https://splitbox-staging.web.app (Firebase project `splitbox-staging`, see "Staging")
-- Default and only branch: `main`
+- Branches: `staging` (all work goes here first, what the test site runs) and `main` (default; only what the owner approved), see "Staging"
 - **Scope: splitting only.** Splitbox tracks who owes whom; it doesn't do payments. A UPI
   pay/request feature was built (Dec 2026) and deliberately removed: payment links need each
   receiver's handle (UPI ID, PayPal, …) and differ by country. People settle up in their own apps
@@ -33,6 +33,12 @@ build that points at the emulator. This exact mistake once took the live app dow
 ## Staging
 
 Deploy there first and let the owner test it on a phone; go live only after an explicit yes.
+
+1. Commit to `staging` and push it. Never commit to `main` directly.
+2. Deploy it from there with `npm run deploy:staging`; the owner tests it.
+3. Only after the owner approves: `git switch main`, `git pull --ff-only`, `git merge --ff-only staging`, push, then `git switch staging`.
+   If that merge is refused, `main` has something `staging` doesn't: merge `main` into `staging` and test again. Never force-push either.
+4. Live is deployed from `main` only, and needs its own clear yes: approving the merge isn't approving the deploy.
 
 - It's **a separate Firebase project** (alias `staging` in `.firebaserc`, web config in `.env.staging`, which is public like
   the live one). Never use Firebase preview channels for this: they use the live database and the live rules.
@@ -601,4 +607,4 @@ Proves Firestore requests come from the real site, so a script can't burn the fr
   (`node e2e/responsive.cjs` catches overflow).
 - Run `npm test` and `npm run e2e` before deploying; deploy with `npm run deploy` after
   `npx firebase login` (the account that owns `splitter-61a04`).
-- Commit straight to `main`.
+- Commit to `staging`, never straight to `main` (see "Staging").
