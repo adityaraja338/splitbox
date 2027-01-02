@@ -1,6 +1,6 @@
 import plane from './images/things/thing-plane.webp';
 import { TAKEOFF, takeoff } from './moves.js';
-import { whenMoving } from './transition.js';
+import { afterTransition, whenMoving } from './transition.js';
 
 // On phones the Start button is a runway (computers have World.jsx): while the trip is being made a little plane rolls along
 // it (.h-plane, home.css), and when it's there the plane lifts off. On a quick connection the trip opens once it's well in the
@@ -48,7 +48,7 @@ export async function liftOff(small, since) {
   add(img, Array.from({ length: STEPS + 1 }, (_, i) => path(i / STEPS)).map((p) => ({ transform: `${at(p)} rotate(${p.r.toFixed(1)}deg) scale(${p.size.toFixed(3)})` })), { duration: TAKEOFF });
   document.body.append(sky);
   small.style.visibility = 'hidden'; // this one has taken over
-  setTimeout(() => sky.remove(), TAKEOFF + 1500);
+  setTimeout(() => afterTransition(() => sky.remove()), TAKEOFF + 1500); // removing it during a page change would cut that off
   await until(since + OPEN);
   // The screen stands still for a moment before the page changes: so does the plane, or it would jump
   flights.forEach((a) => a.pause());
