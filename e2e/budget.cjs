@@ -103,7 +103,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.click('text=Export or share');
   await a.click('.share-row:has-text("Message")');
   await a.waitForSelector('.modal', { state: 'detached' });
-  const message = await a.evaluate(() => navigator.clipboard.readText());
+  const message = await a.evaluate(() => navigator.clipboard.readText()).then((t) => t.replaceAll('\r\n', '\n')); // Windows' clipboard changes line breaks
   ok('the shared message has it', message.includes('\nBudget: ₹15,000 (₹3,000 left)\n'), message);
 
   const refused = await a.evaluate(async (code) => {

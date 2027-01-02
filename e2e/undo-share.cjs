@@ -55,7 +55,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
   await a.click('.share-summary');
   await a.click('.share-row:has-text("Message")');
   await a.waitForSelector('.toast:has-text("Summary copied")');
-  const text = await a.evaluate(() => navigator.clipboard.readText());
+  const text = await a.evaluate(() => navigator.clipboard.readText()).then((t) => t.replaceAll('\r\n', '\n')); // Windows' clipboard changes line breaks
   console.log(text);
   ok(/^Undo trip\nTotal spent: ₹900 \(2 people\)/.test(text) && text.includes('• Ravi pays Asha ₹450') && text.endsWith(a.url()), 'summary text');
 
