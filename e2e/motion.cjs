@@ -222,6 +222,15 @@ const CHECKS = [
     await p.click('text=Edit this list');
     await p.evaluate(() => { document.querySelector('.pile > li').id = 'going'; });
     await home('trip taken off the list', '#going', '.stub-x', false);
+    // The same on a computer
+    await p.addInitScript(() => { localStorage.recentTrips = JSON.stringify(['Goa', 'Flat', 'Manali'].map((name, i) => ({ code: `ABCDEFGH2${i + 2}`, name, people: ['Asha'], at: 1 }))); });
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await p.goto(BASE);
+    await p.waitForSelector('.wall');
+    await home('wall: code too short', '.join-error', async () => { await p.fill('.join-row input', 'AB'); await p.click('.join-go'); }, true);
+    await p.click('text=Edit this list');
+    await p.evaluate(() => { document.querySelector('.wall > li:nth-child(2)').id = 'leaves'; });
+    await toast('wall: trip taken off', '#leaves', () => p.click('#leaves .pic-x'));
     await ctx.close();
   };
   await run('no-preference');

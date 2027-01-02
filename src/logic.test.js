@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  parseAmount, isSum, resolveSum, formatMoney, distribute, expenseShares, validateExpense,
+  parseAmount, isSum, resolveSum, formatMoney, shortMoney, distribute, expenseShares, validateExpense,
   computeBalances, suggestSettlements, normalizeCode, joinProblem, unreachable, generateCode,
   splitDeleted, canRestore, isPersonUsed, tripPeople,
   entryPeople, expensePayers, payerFields, payerLabel, budgetStatus,
@@ -255,5 +255,12 @@ describe('joinProblem', () => {
     expect(joinProblem('HELLO10OIL')).toBe(''); // looked up all the same
     expect(joinProblem('HELLO10OIL', true)).toMatch(/0, O, 1 or I/);
     expect(joinProblem('ABCDEFGH22', true)).toMatch(/Check it again/);
+  });
+});
+
+describe('shortMoney', () => {
+  it('shows a lakh and more in thousands', () => {
+    expect([1570000, 9999999, 10000000, 13480000, 26800008, 506310000].map((n) => shortMoney(n, '₹'))).toEqual(['₹15,700', '₹99,999.99', '₹100K', '₹134.8K', '₹268K', '₹5,063K']);
+    expect(shortMoney(99999000, '$')).toBe('$1,000K');
   });
 });

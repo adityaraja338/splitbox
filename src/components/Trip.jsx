@@ -3,7 +3,7 @@ import { addRepeats, forgetPrepared, preparedTrip, moveEntry, watchTrip, watchEn
 import { newViewId } from '../view.js';
 import { ChevronLeft, ChevronDown, Eye, UserPlus, ReceiptText, Plus, ArrowRight, CheckCircle2, WifiOff, CloudOff } from 'lucide-react';
 import { budgetStatus, computeBalances, formatMoney, suggestSettlements, pairwiseDebts, splitDeleted, tripPeople, isSettled } from '../logic.js';
-import { getMe, getRecent, setMe as storeMe, rememberTrip } from '../storage.js';
+import { getMe, getRecent, setMe as storeMe, rememberTrip, setSum } from '../storage.js';
 import { navigate } from '../router.js';
 import { afterTransition, inTransition, transition } from '../transition.js';
 import { tripSummary } from '../summary.js';
@@ -226,6 +226,10 @@ export default function Trip({ code, readOnly = false }) {
   }, [entries, trip?.pot]);
   const categories = useMemo(() => byCategory(entries), [entries]);
   const total = useMemo(() => entries.filter((e) => e.type !== 'payment').reduce((a, e) => a + e.amount, 0), [entries]);
+
+  // For the list of trips on a computer. Once it's certain what's in it: an empty list from this device's copy proves nothing
+  const certain = trip && (entriesLoaded || (readOnly && entriesReady));
+  useEffect(() => { if (certain) setSum(code, { total, currency: trip.currency ?? '' }); }, [certain, code, total, trip?.currency]);
 
   const shareUrl = `${location.origin}/${readOnly ? 'v' : 't'}/${code}`;
   const share = () => sendLink(shareUrl, `Join "${trip.name}" on Splitbox to add and track our shared expenses`);

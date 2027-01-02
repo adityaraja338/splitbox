@@ -37,7 +37,7 @@ its own: `node e2e/balances.cjs`. Set `E2E_BASE` to use a different dev-server U
 | `account.cjs` | Optional Google login. The script plays Google (the Auth emulator takes unsigned tokens): trips on a second device, privacy against other accounts, signing out both ways, offline, deleting the account |
 | `start.cjs` | Starting a trip when that fails: offline, slow, no answer at all, an answer that got lost (trying again must not make a second trip), refused; the plane stays on the ground |
 | `join.cjs` | Opening a trip by its code: the loader, slow and hanging connections, offline and back, wrong codes; messages above the field and in view; the plane takes off from it |
-| `glance.cjs` | The home page on a computer: the trip that's pointed at beside the list. Same balance as its own page, swaps gradually, stays up to date, fits from 840×560 up |
+| `wall.cjs` | "Your trips" on a computer: the wall of picture bills. Totals as on the trip's own page, the breeze (every bill by itself; still when pointed at, while typing and when nobody is there), the zoom, taking trips off, fits from 840×560 up |
 | `how.cjs` | How it works (`/how-it-works`): the link in the same place on both home pages at nine sizes, the bill that comes along and fills in on scroll, back with what was typed, sideways, reduced motion |
 | `home.cjs` | Home page: names on the bill (next line, ✕, doubles), the bill lifts and comes back, the pile grows on scroll, the code field hides, taking a trip off the list + Undo, back button, sideways, computer, reduced motion |
 | `core-flows.cjs` | Create and join a trip (link and code), equal/exact/shares splits, validation, live sync between two users, Mark paid, edit sync, add/remove people, trip not found |

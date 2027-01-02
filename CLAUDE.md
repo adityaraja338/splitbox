@@ -65,7 +65,7 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device), `TripGlance.jsx` (the trip beside the list on a computer; its sums are the pure, unit-tested `src/standing.js`), `Halves.jsx` (the two characters), `JoinField.jsx`, `World.jsx` (the small world that tells a trip, on a computer; its story is the pure, unit-tested `src/story.js`), `HomeParts.jsx`; styles in `src/home.css`. |
+| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPile.jsx` (trips on this device, phones) and `TripWall.jsx` (the same on a computer; its pictures: the pure, unit-tested `src/scene.js`, its breeze: `src/useBreeze.js`), `src/useTripList.js` (what both do), `Halves.jsx` (the two characters), `JoinField.jsx`, `World.jsx` (the small world that tells a trip, on a computer; its story is the pure, unit-tested `src/story.js`), `HomeParts.jsx`; styles in `src/home.css`. |
 | `src/components/HowItWorks.jsx` | `/how-it-works` (see "How it works") and the links to it; words in `src/about.js`. |
 | `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
 | `src/router.js` | Tiny history router: `/`, `/new`, `/how-it-works`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
@@ -205,18 +205,21 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   returns on the way up; Start a new trip never moves. If every trip fits, nothing scrolls. Newest opened first.
   "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in). Taking off the last one, or
   undoing that, changes the page: always through `show()` in `Home.jsx`, which moves it like the other home pages.
-- **On a computer** the pile is on the left and `TripGlance` on the right shows the trip that's pointed at (or focused): your balance, who with, the
-  latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
-  since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
-  From three trips the rows are smaller there (`.many`), and the list fades out at the bottom: with the big ones only two were in view, which looked weird.
+- **On a computer (`TripWall.jsx`, from 840×560)** it's a wall of picture bills, chosen by the owner from several mockups. Each trip has its own place on a hill; the
+  newest is twice as wide. Before it, a list beside the trip that's pointed at had only two trips in view, and smaller rows for it were rejected.
+  - **Picture and colour** come from the trip's name (`GUESSES`), or else its code, so they're the same on every visit and device. Nothing is saved for them.
+  - **Each shows what the trip cost in all, not your own balance** (that's inside the trip), from one lakh up in K (`shortMoney`). `Trip.jsx` notes it on the device (`sum:CODE`),
+    so it's the total this device last saw. Never ask the server for it here: every expense read counts towards the free 50,000 a day. Not seen yet: "Open it to see the total".
+  - **The breeze:** each bill floats a few pixels in its own rhythm, never in step. It rests when pointed at, while someone types or edits the list, and 20s after the last touch.
+    Keep it this soft. **Pointing at a bill only zooms it:** an animation playing on hover was rejected as annoying.
+  - Playwright waits for things to stand still, so checks tap a bill with `force: true`.
 - **The small world (`World.jsx`, computers only) tells a trip without words.** Two suitcases, one in the colour of each half, leave home, take a taxi, fly,
   lie on the beach, share a pizza, sleep in a hotel and come home; whoever pays sends a coin to the bill (the halves hop), and at home one gives the other a
   coin: settled. Loose things moving at random (taxi, coffee, coins…) were there before: "nice, but they don't convey any message". So anything added must be a step in the story.
   - What happens when is in `src/story.js` (pure, unit-tested; 34s, the end is the start). Everything is drawn from that one time `t`, so `.world`'s `tell(seconds)`
     shows any moment (the checks use it). No words or signs in it.
-  - On "Your trips" it's at the bottom in the middle, from 780px of height; the list and the trip's bill end where it begins. Squeezed in beside the halves
-    "feels in a weird position" and hid half the taxi, so that's only for short, wide windows (from 1150px); short and narrow ones have none.
-    The bill decides what it shows by its own height (`@container glance`), not the window's. In very tall windows a first visit has it in the middle too.
+  - On "Your trips" it's below the last trip, in the middle, at the end of the page; with one row of trips everything fits on one screen (from 800px of height). Out of view it waits. Squeezed in beside the
+    halves it "feels in a weird position". There's no bill there, so the coin flies up to the trips. In very tall windows a first visit has it in the middle too.
   - At home for 5s between two trips (12s on "Your trips", seen often), at most 3 trips (`TRIPS`), then it stays home until the page is opened again.
   - When someone types it goes on to the next calm moment (`STOPS`, 5.5s at most) and waits there: freezing at once left suitcases hanging in the air. It rests at
     home once nobody has moved the mouse or tapped for 20s. Reduced motion: still, at home. Starting a trip: it sinks away.

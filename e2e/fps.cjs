@@ -254,13 +254,19 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await p.evaluate(() => scrollTo(0, 0));
   await p.waitForTimeout(400);
   await during('back from How it works', () => p.click('.h-back'));
-  // Home on a computer: the trip beside the list
+  // Home on a computer: the wall of bills
   await p.evaluate((c) => { localStorage.recentTrips = JSON.stringify([{ code: 'ABCDEFGH22', name: 'Another', people: ['Asha'] }, { code: c, name: 'This one', people: ['Asha', 'Ravi'] }]); }, tripCode);
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(BASE);
-  await p.waitForSelector('.glance');
-  await p.waitForTimeout(600);
-  await during('another trip shown', () => p.focus('.pile > li:nth-child(2) .stub-open'));
+  await p.waitForSelector('.wall-page[data-ready]');
+  await p.waitForTimeout(900);
+  await during('the breeze over the bills', () => p.waitForTimeout(400), true);
+  await during('pointing at a bill', async () => { await p.mouse.move(200, 330); await p.waitForTimeout(300); }, true);
+  await p.click('text=Edit this list');
+  await p.waitForTimeout(400);
+  await during('a bill taken off the wall', () => p.click('.wall > li:nth-child(1) .pic-x'), true);
+  await p.click('text=Done');
+  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   // The small world: every part of its story, and it makes way when the trip starts
   const wave = async () => { for (let i = 0; i < 30; i++) { await p.mouse.move(100 + i * 36, 640 - (i % 15) * 34); await p.waitForTimeout(16); } };
   await during('the small world, your trips', wave, true);

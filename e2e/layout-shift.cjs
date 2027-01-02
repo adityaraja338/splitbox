@@ -62,7 +62,7 @@ const LIMIT = 0.01; // Google calls a page "good" below 0.1
     };
     const tab = (t) => p.click(`.tabs >> text=${t}`);
     await step('start page', async () => { await p.goto(BASE); await p.waitForSelector('text=Your trips'); });
-    await step('home → trip', async () => { await p.click(`.stub-open`); await p.waitForSelector('.expense-row'); });
+    await step('home → trip', async () => { await p.click(':is(.stub-open, .pic-open)', { force: true }); await p.waitForSelector('.expense-row'); });
     await step('trip opened from a link', async () => { await p.goto(url); await p.waitForSelector('.expense-row'); });
     await step('Balances', async () => { await tab('Balances'); await p.waitForSelector('.my-summary'); });
     await step('People', async () => { await tab('People'); await p.waitForSelector('.cost-row'); });

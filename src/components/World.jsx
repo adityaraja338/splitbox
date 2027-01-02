@@ -36,13 +36,12 @@ const arc = (a, b, r) => `M${spot(a, r)}A${r} ${r} 0 0 1 ${spot((a + b) / 2, r)}
 
 /**
  * Computers: a small round world that tells a trip without words (story.js says what happens when). Under the headline on a
- * first visit; `back`: on "Your trips", at the bottom in the middle, or in a short window small, behind the trip's bill. `opening`: it comes up on the very first visit.
+ * first visit; `back`: on "Your trips", below the last of them (TripWall.jsx). `opening`: it comes up on the very first visit.
  * `gather`: the trip is being started, so it makes way. `onPaid`: a coin has reached the bill.
  */
 export default function World(props) {
-  // "Your trips" in a short window: it's beside the halves, if there's room
-  const wide = useMedia(props.back ? '(min-width: 840px) and (min-height: 780px), (min-width: 1150px) and (min-height: 560px)' : '(min-width: 840px) and (min-height: 640px)');
-  return wide && <Trip {...props} />;
+  const wide = useMedia('(min-width: 840px) and (min-height: 640px)');
+  return (wide || props.back) && <Trip {...props} />;
 }
 
 function Trip({ back, opening, gather, onPaid }) {
@@ -62,9 +61,8 @@ function Trip({ back, opening, gather, onPaid }) {
       const u = parseFloat(getComputedStyle(one('top')).width) / 100;
       const top = one('top').getBoundingClientRect();
       const box = el.getBoundingClientRect();
-      // On "Your trips" it's at the bottom of the page, or in a short window a small box on top of the bill (home.css)
-      const bill = (!back || box.height > window.innerHeight * 0.7) && document.querySelector(back ? '.glance' : '.bill-form')?.getBoundingClientRect();
-      const middle = Boolean(bill) && getComputedStyle(one('rise')).getPropertyValue('--middle') === '1';
+      const bill = !back && document.querySelector('.bill-form')?.getBoundingClientRect();
+      const middle = getComputedStyle(one('rise')).getPropertyValue('--middle') === '1';
       size = { u, middle, top: [top.left - box.left, top.top - box.top], page: box.width, high: box.height, bill: bill ? [bill.left - box.left, bill.top - box.top, bill.width, bill.height] : null };
     };
     // From the top of the world, in px: at an angle from the top, h above the ground
@@ -73,7 +71,7 @@ function Trip({ back, opening, gather, onPaid }) {
       const [x, y] = on(at, h);
       node.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(at + r).toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
     };
-    // From the left to behind the bill (or the halves). In the middle of a tall window: right over the world, or they'd float far above it
+    // From the left to behind the bill. With the world in the middle of the page: right over the world, or they'd float far above it
     const sky = (node, k) => {
       const [far, y, arch] = size.middle ? [size.page * 1.1, size.high - 262 * size.u, 30 * size.u] : size.bill ? [size.bill[0] + size.bill[2] / 2, size.bill[1] * 0.62, size.bill[1] * 0.16] : [size.page * 1.15, size.high - 196 * size.u, 36 * size.u];
       node.style.transform = `translate3d(${(k * far).toFixed(2)}px, ${(y - Math.sin(Math.PI * clamp(k)) * arch).toFixed(2)}px, 0)`;
@@ -118,9 +116,10 @@ function Trip({ back, opening, gather, onPaid }) {
         const pop = clamp(k / 0.3);
         const go = clamp((k - 0.34) / 0.66);
         const g = go * go * (3 - 2 * go);
-        const [bx, by] = size.bill ? [size.bill[0] + 50 * size.u, size.bill[1] + size.bill[3] - 34 * size.u] : [x0 + 20, size.high + 30]; // behind the bill
+        // Behind the bill. On "Your trips": up to the bills above, smaller and smaller
+        const [bx, by] = size.bill ? [size.bill[0] + 50 * size.u, size.bill[1] + size.bill[3] - 34 * size.u] : [x0 + 24 * size.u, y0 - 130 * size.u];
         [x, y] = [x0 + (bx - x0) * g, y0 - 14 * size.u * Math.sin((pop * Math.PI) / 2) + (by - y0) * g ];
-        s = Math.min(1, pop * 1.4);
+        s = Math.min(1, pop * 1.4) * (size.bill ? 1 : 1 - g);
       } else {
         const [a, b] = [from(1), from(0)];
         [x, y] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(Math.PI * k) * 34 * size.u + Math.max(0, k - 0.75) * 110 * size.u];
@@ -136,6 +135,7 @@ function Trip({ back, opening, gather, onPaid }) {
     let last = 0;
     let frame = 0;
     let until = performance.now() + REST_AFTER;
+    let seen = true; // on "Your trips" it can be below the screen: then nobody leaves home, or is stopped where they are
     const typing = () => document.activeElement?.matches('input, select');
     let trips = 0;
     const stand = (at) => { t = at; speed = 0; frame = 0; draw(Math.max(0, t)); };
@@ -156,11 +156,11 @@ function Trip({ back, opening, gather, onPaid }) {
         t = -PAUSE[back ? 'back' : 'first']; // below 0: waiting at home
       }
       draw(Math.max(0, t));
-      frame = document.hidden ? 0 : requestAnimationFrame(step);
+      frame = document.hidden || !seen ? 0 : requestAnimationFrame(step);
     };
     const wake = () => {
       until = performance.now() + REST_AFTER;
-      if (!frame && !still() && !gone && !typing() && trips < TRIPS && el.dataset.ready === '') { last = 0; frame = requestAnimationFrame(step); }
+      if (!frame && seen && !still() && !gone && !typing() && trips < TRIPS && el.dataset.ready === '') { last = 0; frame = requestAnimationFrame(step); }
     };
     const onLeft = () => setTimeout(() => { if (!typing()) wake(); }, 0);
     const resize = () => { measure(); draw(Math.max(0, t)); };
@@ -176,8 +176,10 @@ function Trip({ back, opening, gather, onPaid }) {
     window.addEventListener('resize', resize);
     // Names make the bill longer, and the font arriving moves it
     const sizes = new ResizeObserver(resize);
-    const paper = document.querySelector(back ? '.glance' : '.bill-form');
+    const paper = !back && document.querySelector('.bill-form');
     if (paper) sizes.observe(paper);
+    const sight = new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); });
+    sight.observe(el);
     document.addEventListener('pointermove', wake, { passive: true });
     document.addEventListener('pointerdown', wake, { passive: true }); // a tap doesn't move
     document.addEventListener('focusout', onLeft);
@@ -187,6 +189,7 @@ function Trip({ back, opening, gather, onPaid }) {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       sizes.disconnect();
+      sight.disconnect();
       document.removeEventListener('pointermove', wake);
       document.removeEventListener('pointerdown', wake);
       document.removeEventListener('focusout', onLeft);

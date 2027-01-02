@@ -1,6 +1,6 @@
 /* =====================================================================
    Home page: the bill (first visit, /new) and the pile of trips
-   Scroll effects are set from FirstBill.jsx and TripPile.jsx, transforms and opacity only
+   Scroll effects are set from FirstBill.jsx and TripPile.jsx, those of the wall from useBreeze.js: transforms and opacity only
    ===================================================================== */
 :root {
   --h-bg: #c9ede2;
@@ -20,6 +20,12 @@
   --stub-0: #0b6153; --stub-0-ink: #ffffff;
   --stub-1: #10806d; --stub-1-ink: #ffffff;
   --stub-2: #ffffff; --stub-2-ink: #06332c;
+  /* The picture bills: sky and hill of each hue */
+  --sky-0: #a5ecd4; --hill-0: #3fbf95;
+  --sky-1: #ffdc93; --hill-1: #efae3e;
+  --sky-2: #ffc4b2; --hill-2: #f08f74;
+  --sky-3: #b2dff5; --hill-3: #5fb4dc;
+  --sky-4: #dcd2fb; --hill-4: #a48fe6;
   --bill-at: clamp(110px, 20svh, 190px); /* computers: from the top bar down to the bill */
 }
 @media (min-width: 1680px) and (min-height: 900px) { :root { --bill-at: clamp(190px, 21svh, 340px); } }
@@ -150,8 +156,8 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .bill-page { display: flex; flex-direction: column; }
 .h-wide { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar-h)); }
 .h-more { margin-top: auto; padding-top: 20px; }
-.h-more .join-row button { transition: background-color 0.16s, color 0.16s, transform 0.12s; }
-.h-more .join-row button:disabled { opacity: 1; background: color-mix(in srgb, var(--h-ink) 11%, transparent); color: var(--h-ink); } /* fills in once there's a code */
+:is(.h-more, .wall-head) .join-row button { transition: background-color 0.16s, color 0.16s, transform 0.12s; }
+:is(.h-more, .wall-head) .join-row button:disabled { opacity: 1; background: color-mix(in srgb, var(--h-ink) 11%, transparent); color: var(--h-ink); } /* fills in once there's a code */
 .cut { border: 0; border-top: 2px dashed var(--bill-rule); margin: 0; }
 .home .people-rows { padding: 12px 0; }
 .people-rows > li > .collapse-in { margin-right: -16px; padding-right: 16px; } /* room for the ✕ button, which would be cut off */
@@ -254,7 +260,6 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 /* ---------- The pile of trips ---------- */
 .pile-page .h-bar h1 { position: absolute; left: 0; top: calc(80px + env(safe-area-inset-top, 0px)); font-size: 56px; line-height: 1; white-space: nowrap; transform-origin: 0 0; }
 .pile-page .h-bar .h-sub { position: absolute; left: 0; top: calc(141px + env(safe-area-inset-top, 0px)); }
-.pile-page .h-bar .halves { display: none; }
 .h-hero { height: 200px; }
 .h-sheet { display: flex; flex-direction: column; min-height: calc(100svh - var(--bar-h) - 200px); }
 .pile { flex: 1; isolation: isolate; }
@@ -282,12 +287,6 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 .stub-go { opacity: 0.75; pointer-events: none; }
 .home .stub-x { width: 44px; height: 44px; margin-top: -22px; right: 4px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; visibility: hidden; opacity: 0; transform: scale(0.6); }
 .pile > li:first-child .stub-go, .pile > li:first-child .stub-x { top: calc(50% - 10px); }
-/* On a computer: the trip that's shown beside the list */
-.stub-mark { position: absolute; right: 6px; top: calc(50% + 3px); width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: var(--si); opacity: 0; transform: scale(0.6); transition: opacity 0.16s, transform 0.18s var(--ease); pointer-events: none; }
-.pile > li:first-child .stub-mark { top: calc(50% - 10px); }
-.picked .stub-mark { opacity: 0.16; transform: none; }
-.picked .stub-go { opacity: 1; }
-.editing .stub-mark { opacity: 0; }
 .editing .stub-go { opacity: 0; transform: scale(0.6); }
 .home .editing .stub-x { visibility: visible; opacity: 1; transform: none; }
 .pile-end { padding: 42px 0 6px; }
@@ -303,7 +302,7 @@ html:has(.home), html:has(.home) body { background: var(--h-bg); }
 /* A bill turns into the trip's balance card and back, and the name glides along. Only between here and a trip
    (data-opens, transition.js), so changing tabs leaves the card alone. */
 html[data-opens] .trip-name { view-transition-name: trip-name; }
-html[data-opens] :is(.stub.opened, .hero-card, .skel-hero) { view-transition-name: trip-card; }
+html[data-opens] :is(.stub.opened, .pic-bill.opened, .hero-card, .skel-hero) { view-transition-name: trip-card; }
 /* What lies over the pile stays over the bill on its way */
 html[data-opens] .h-cover { view-transition-name: home-cover; }
 html[data-opens] .h-bar { view-transition-name: home-bar; }
@@ -321,7 +320,7 @@ html[data-opens]::view-transition-old(trip-card), html[data-opens]::view-transit
 html[data-opens]::view-transition-group(trip-name) { z-index: 2; } /* above the bar it lands in */
 /* Between the home page, a new trip, How it works and privacy: the bill and the two halves come along, the rest fades */
 html[data-home] :is(.bill-form, .how-bill) { view-transition-name: the-bill; }
-html[data-home] :is(.h-cap .halves, .pile-page .h-bar .halves) { view-transition-name: the-pair; }
+html[data-home] .h-cap .halves { view-transition-name: the-pair; }
 html[data-home] .join-row { view-transition-name: the-code; }
 html[data-home] .toast { view-transition-name: the-toast; } /* stays on top */
 html[data-home] .h-brand img { view-transition-name: the-logo; }
@@ -378,7 +377,6 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .home { --pad: 64px; --bar-h: 72px; max-width: 1200px; }
   .home h1 { font-size: clamp(64px, 7.6vw, 92px); }
   .h-sub { font-size: 20px; }
-  .pile-page .h-cap, .pile-page .h-cover { display: none; }
   .h-brand { top: 28px; }
   .h-title { display: none; }
   /* The words on the left, the whole bill with the halves on the right */
@@ -390,28 +388,8 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .h-left .h-sub { font-size: 20px; }
   .bill-page .h-cap .halves { --w: 124px; width: 248px; height: 108px; right: 28px; }
   .bill-form { padding: 28px 32px 16px; }
-  /* The list on the left, the trip that's pointed at on the right, with the halves looking over it */
-  .pile-page { --low: clamp(0px, (100svh - 860px) * 0.35, 150px); --top: calc(212px + var(--low)); --gap: clamp(32px, 5vw, 64px); height: 100svh; }
-  .pile-page .h-bar { position: absolute; inset: 0 var(--pad); height: auto; }
-  .pile-page .h-bar h1 { top: calc(88px + var(--low)); font-size: 68px; }
-  .pile-page .h-bar .h-sub { top: calc(162px + var(--low)); }
-  .pile-page .h-bar .halves { display: block; position: absolute; right: 28px; top: calc(var(--top) - 108px); clip-path: inset(-60px -30px 0 -30px); }
   .h-cap .halves { right: 28px; }
   .home .halves { --w: 124px; width: 248px; height: 108px; }
-  .h-hero { display: none; }
-  .h-sheet { position: absolute; left: var(--pad); top: var(--top); bottom: 0; width: calc((100% - 2 * var(--pad) - var(--gap)) * 0.44); min-height: 0; z-index: 5; }
-  .pile { flex: 0 1 auto; overflow-y: auto; min-height: 0; border-radius: 18px 18px 0 0; scrollbar-width: none; }
-  .h-pin { margin: 0; padding: 8px 0 28px; }
-  /* From three trips: smaller ones, so more of them are in view */
-  .many .stub { margin-bottom: -28px; }
-  .home .many .stub-open { padding: 30px 52px 21px 20px; }
-  .many.pile > li:first-child .stub-open { padding-top: 16px; }
-  .many .stub-name { font-size: 24px; letter-spacing: -0.03em; -webkit-line-clamp: 1; line-clamp: 1; }
-  .many .stub-open small { font-size: 14px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .many .stub-open small.view-tag { display: flex; }
-  .many.pile > li:first-child :is(.stub-go, .stub-x, .stub-mark) { top: calc(50% - 5px); }
-  .many .pile-end { padding: 36px 0 14px; }
-  .glance { position: absolute; z-index: 5; right: var(--pad); top: var(--top); width: calc((100% - 2 * var(--pad) - var(--gap)) * 0.56); height: min(620px, calc(100svh - var(--top) - 28px)); }
 }
 
 /* Big screens: the page grows along */
@@ -464,39 +442,16 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .w-coin { position: absolute; left: 0; top: 0; visibility: hidden; }
 .w-coin img { display: block; width: var(--coin); margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); max-width: none; }
 .world { --coin: calc(34 * var(--u)); }
-@media (max-height: 779.9px) {
-/* On "Your trips" in a short window: a box that ends at the top of the trip's bill, left of the halves (.glance has the same sums) */
-.world.small {
-  --u: 0.5px; --coin: 20px; --page: min(100%, 1200px); --gap: clamp(32px, 5vw, 64px); --wide: ((var(--page) - 128px - var(--gap)) * 0.56);
-  inset: auto; left: calc(50% + var(--page) / 2 - 64px - var(--wide) - 30px); width: calc(var(--wide) - 276px + 40px);
-  top: 64px; height: calc(149px + clamp(0px, (100svh - 860px) * 0.35, 150px));
-  -webkit-mask: linear-gradient(90deg, transparent, #000 64px); mask: linear-gradient(90deg, transparent, #000 64px);
-}
-.small .w-rise { left: 128px; bottom: 27px; }
-.small .w-land { -webkit-mask: none; mask: none; }
-.small .w-dusk { display: none; }
-.small .w-sun { width: 40px; margin: -20px 0 0 -20px; }
-.small .w-moon { width: 28px; margin: -17px 0 0 -14px; }
-}
 @media (min-width: 1680px) and (min-height: 900px) {
   .world:not(.small) { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 385px) / 330), 1.4px); }
   .w-land { --page: min(100%, 1400px); }
 }
-/* "Your trips": at the bottom in the middle, as big as fits. The list and the trip's bill end where it begins, and in tall windows
-   (a phone showing the desktop site, a screen on its side) they're centred in what's left */
-@media (min-width: 840px) and (min-height: 780px) {
-  .world.small, .pile-page { --u: clamp(0.55px, min(0.1vw, (100svh - 700px) / 330), 1.4px); }
-  .pile-page .glance { height: min(620px, calc(100svh - var(--top) - 330 * var(--u) - 8px)); }
-  .pile-page { --low: max(0px, (100svh - 860px - 330 * var(--u)) / 2); }
-  .pile-page .h-sheet { bottom: calc(330 * var(--u)); }
-  .pile-page .h-pin { padding-bottom: 12px; background: none; } /* it would show as a box at night */
-  .pile-page .h-pin::before { display: none; }
-  .many { -webkit-mask: linear-gradient(to top, transparent, #000 14px); mask: linear-gradient(to top, transparent, #000 14px); } /* so the list fades by itself: there's more */
-  .small .w-rise { left: 50%; --middle: 1; }
-  .small .w-dusk { background: radial-gradient(ellipse 60% 46% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
-  .small .w-land { -webkit-mask: none; mask: none; }
-}
-/* A first visit: the same, only where a longer bill still fits */
+/* "Your trips": below the last of them, in the middle. With one row of trips it all fits on one screen */
+.world.small { --u: clamp(0.7px, min(0.078vw, (100svh - 574px) / 340), 1.25px); position: relative; inset: auto; flex: none; height: calc(340 * var(--u)); margin-top: auto; }
+.small .w-rise { left: 50%; --middle: 1; }
+.small .w-dusk { background: radial-gradient(ellipse 60% 96% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
+.small .w-land { -webkit-mask: none; mask: none; }
+/* A first visit in a tall window (a phone showing the desktop site, a screen on its side): in the middle too, where a longer bill still fits */
 @media (min-width: 840px) and (min-height: 1500px) and (orientation: portrait) {
   :root { --bill-at: clamp(190px, 18svh, 380px); }
   .world:not(.small) { --u: clamp(0.6px, 0.1vw, 1.4px); }
@@ -505,61 +460,60 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .w-land { -webkit-mask: none; mask: none; }
 }
 
-/* ---------- The trip at a glance (computers) ---------- */
-.glance { container: glance / size; color: var(--stub-2-ink); --bill-rule: rgba(6, 51, 44, 0.24); background: var(--stub-2); border-radius: 18px 18px 0 0; -webkit-mask: var(--torn); mask: var(--torn); }
-.glance-in { height: 100%; display: flex; flex-direction: column; padding: 24px 28px 30px; animation: fade-in 0.18s ease-out; }
-.glance-in.leaving { opacity: 0; transition: opacity 0.11s ease-in; }
-.glance h2 { margin: 0; font-size: 34px; line-height: 1.1; letter-spacing: -0.04em; font-weight: 800; }
-.home .glance h2 button { border: 0; background: none; padding: 0 0 0.08em; font: inherit; letter-spacing: inherit; text-align: left; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
-.home .glance h2 button::after { content: ''; position: absolute; inset: 0; border-radius: 18px; } /* the whole bill opens the trip */
-.home .glance h2 button:focus-visible { outline: 0; }
-.home .glance h2 button:focus-visible::after { outline: 3px solid var(--stub-2-ink); outline-offset: -8px; }
-.home .glance-who { font-size: 15px; font-weight: 600; }
-.glance-mine { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 4px 16px; margin-top: 18px; padding: 16px 20px; border-radius: 14px; background: #0b6153; color: #fff; font-variant-numeric: tabular-nums; }
-.glance-mine span { font-size: 15px; font-weight: 600; color: #cdebe4; }
-.glance-mine b { display: block; font-size: 38px; line-height: 1.1; letter-spacing: -0.04em; font-weight: 800; }
-.glance-mine small { text-align: right; margin-left: auto; font-size: 14px; line-height: 1.45; color: #cdebe4; padding-bottom: 3px; white-space: nowrap; }
-.glance-with { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.home .glance-with { padding: 12px 0 14px; }
-.glance-with li { display: flex; justify-content: space-between; gap: 16px; line-height: 28px; }
-.glance-with span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.glance-with .glance-more { font-size: 14px; font-weight: 500; opacity: 0.75; }
-.glance-mine + .cut { margin-top: 18px; }
-/* Only whole rows: one that doesn't fit wraps into a second column, out of sight */
-.home .glance-latest { flex: 1; min-height: 0; margin: 8px 0; display: flex; flex-flow: column wrap; overflow: hidden; }
-.glance-latest li { width: 100%; height: 56px; display: flex; align-items: center; gap: 14px; }
-.glance-latest .tile { flex: none; width: 38px; height: 38px; }
-.glance-latest b { font-variant-numeric: tabular-nums; }
-@media (prefers-color-scheme: dark) { .glance .tile { background: rgba(6, 51, 44, 0.1); color: var(--stub-2-ink); } } /* the paper stays light */
-@container glance (max-height: 340px) { .glance-latest { visibility: hidden; } .home .glance-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } } /* no room for even one */
-@container glance (max-height: 460px) { .glance-with { display: none; } .glance-mine + .glance-with + .cut { margin-top: 14px; } }
-.glance-what { flex: 1; min-width: 0; font-weight: 650; }
-.glance-what > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
-.glance-what small { font-size: 14px; font-weight: 500; opacity: 0.75; }
-.home .glance-none { flex: 1; min-height: 0; display: flex; flex-flow: column wrap; align-content: flex-start; overflow: hidden; /* what doesn't fit isn't shown, rather than cut off */ margin-top: 18px; line-height: 1.5; animation: fade-in 0.2s ease-out; }
-.glance-none > * { width: 100%; }
-.glance-none i { display: flex; align-items: center; height: 58px; border-top: 2px dashed var(--bill-rule); font-style: normal; font-weight: 700; justify-content: space-between; color: rgba(6, 51, 44, 0.62); }
-.glance-none i::before { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 2px dashed var(--bill-rule); }
-.glance-none span { display: block; border-top: 2px dashed var(--bill-rule); padding-top: 16px; }
-/* What it went on */
-.glance-where { padding: 0 0 18px; --w0: #0b6153; --w1: #f0a51c; --w2: #ff7f66; --w3: #9fb8b2; }
-.w-0 { background: var(--w0); } .w-1 { background: var(--w1); } .w-2 { background: var(--w2); } .w-3 { background: var(--w3); }
-.where-bar { height: 14px; border-radius: 7px; overflow: hidden; background: rgba(6, 51, 44, 0.1); }
-.where-bar > div { height: 100%; display: flex; gap: 3px; animation: where-in 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) both; }
-.where-bar i { min-width: 4px; flex-basis: 0; }
-@keyframes where-in { from { transform: translateX(-100%); } }
-.home .glance-where ul { display: flex; flex-wrap: wrap; gap: 0 18px; height: 24px; overflow: hidden; margin-top: 10px; font-size: 14px; font-weight: 600; line-height: 24px; }
-.glance-where li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.glance-where li i { width: 9px; height: 9px; border-radius: 50%; }
-.glance-where li b { font-variant-numeric: tabular-nums; font-weight: 800; }
-@container glance (max-height: 619px) { .glance-where:not(.room) { display: none; } } /* the latest expenses come first */
-@container glance (max-height: 520px) { .glance-where { display: none; } }
-.glance-go { display: flex; align-items: center; gap: 8px; font-weight: 750; }
-.glance-go svg { transition: transform 0.18s var(--ease); }
+/* ---------- Your trips on a computer: a wall of picture bills ---------- */
+.wall-room { min-height: 100svh; display: flex; flex-direction: column; }
+.home.wall-page { width: 100%; min-height: 0; }
+.wall-page .h-bar { position: relative; }
+.wall-head { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 16px 0 50px; }
+.wall-page .wall-head h1 { margin-right: auto; font-size: clamp(40px, 4.6vw, 60px); white-space: nowrap; }
+.wall-head .join { position: relative; flex: 0 1 250px; }
+.wall-head .join-row { min-height: 54px; padding: 5px 5px 5px 16px; }
+.wall-head .h-go { width: auto; flex: none; min-height: 54px; padding: 0 20px 0 16px; gap: 8px; border-radius: 14px; font-size: 16px !important; }
+/* What's wrong with the code: in the space below the field, so nothing moves */
+.wall-head .join > .collapse { position: absolute; left: 0; right: -60px; top: calc(100% + 6px); }
+.home .wall { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 46px 20px; }
+.wall > li { position: relative; }
+.wall > li:first-child { grid-column: span 2; }
+.wall > li.closing { opacity: 0; transform: scale(0.94); transition: opacity 0.2s ease-in, transform 0.24s ease-in; }
+.pic-bill { position: relative; height: 268px; transition: scale 0.22s var(--ease); }
+[data-afloat] .pic-bill, [data-afloat] .scene img { will-change: transform; }
+.hue-0 { --sky: var(--sky-0); --hill-tone: var(--hill-0); }
+.hue-1 { --sky: var(--sky-1); --hill-tone: var(--hill-1); }
+.hue-2 { --sky: var(--sky-2); --hill-tone: var(--hill-2); }
+.hue-3 { --sky: var(--sky-3); --hill-tone: var(--hill-3); }
+.hue-4 { --sky: var(--sky-4); --hill-tone: var(--hill-4); }
+.home .pic-open { display: flex; flex-direction: column; width: 100%; height: 100%; border: 0; padding: 0; background: none; text-align: left; color: var(--stub-2-ink); }
+.home .pic-open:focus-visible { outline-offset: 4px; border-radius: 16px; }
+/* The place on its hill. Tall things stick out at the top */
+.scene { position: relative; display: block; flex: none; width: 100%; height: 132px; --hill: 34px; /* as in TripWall.jsx */ }
+.sky { position: absolute; inset: 0; overflow: hidden; border-radius: 16px 16px 0 0; background: var(--sky); }
+.sky::after { content: ''; position: absolute; left: -15%; width: 130%; top: calc(100% - var(--hill)); height: calc(4 * var(--hill)); border-radius: 50%; background: var(--hill-tone); }
+.scene img { position: absolute; width: auto; max-width: none; transform: translateX(-50%); transform-origin: 50% 100%; }
+.pic-paper { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 13px 16px 25px; background: var(--stub-2); -webkit-mask: var(--torn); mask: var(--torn); }
+.pic-paper > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pic-name { flex: none; width: fit-content; max-width: 100%; font-size: 20px; line-height: 1.25; font-weight: 800; letter-spacing: -0.03em; }
+.pic-paper small { flex: none; font-size: 14px; line-height: 1.4; font-weight: 500; }
+.pic-paper small.mono { letter-spacing: 0.06em; }
+.pic-paper small.view-tag { display: flex; align-items: center; gap: 5px; }
+.pic-sum { flex: none; margin-top: auto; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 28px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pic-sum > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* an enormous amount is never the one that is cut */
+.pic-sum b { flex: none; font-size: 22px; line-height: 28px; letter-spacing: -0.035em; font-weight: 800; }
+.pic-sum .late { animation: fade-in 0.2s ease-out; }
+.wall > li:first-child .pic-paper { padding: 13px 22px 25px; }
+.wall > li:first-child .pic-name { font-size: 27px; line-height: 1.2; }
+.wall > li:first-child small { font-size: 15px; }
+.wall > li:first-child .pic-sum b { font-size: 34px; line-height: 36px; }
+.home .pic-x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--stub-2); color: var(--stub-2-ink); visibility: hidden; opacity: 0; transform: scale(0.6); transition: opacity 0.16s, transform 0.18s var(--ease), visibility 0.16s; }
+.home .editing .pic-x { visibility: visible; opacity: 1; transform: none; }
+.wall-end { padding: 22px 0 30px; }
+.wall-room ~ .toast { bottom: 24px; }
 @media (hover: hover) {
   .home .pn-x:hover { color: var(--bill-ink); }
-  .stub-open:hover + .stub-go, .glance:hover .glance-go svg { transform: translateX(3px); }
-  .stub.picked .stub-open:hover + .stub-go { transform: none; }
+  .stub-open:hover + .stub-go { transform: translateX(3px); }
+  /* The zoom, and nothing else: anything more on pointing was rejected as annoying. The wide one grows by as many pixels */
+  .wall:not(.editing) .pic-bill:hover { scale: 1.045; }
+  .wall:not(.editing) > li:first-child .pic-bill:hover { scale: 1.022; }
+  .wall > li:hover { z-index: 1; }
 }
 @media (display-mode: standalone) and (max-width: 839px) { .home { padding-top: 0; } }
 

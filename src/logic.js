@@ -100,6 +100,13 @@ export function formatMoney(cents, currency = '', { decimals = false } = {}) {
   return `${neg ? '−' : ''}${currency}${whole}${tail}`;
 }
 
+/** For a glance: from one lakh up in thousands, "₹268K". One decimal at most ("₹134.8K"), and none from 1,000K up. */
+export function shortMoney(cents, currency = '') {
+  if (Math.abs(cents) < 1e7) return formatMoney(cents, currency);
+  const k = Math.abs(cents) / 1e5;
+  return `${cents < 0 ? '−' : ''}${currency}${k.toLocaleString('en-US', { maximumFractionDigits: k < 1000 ? 1 : 0 })}K`;
+}
+
 /**
  * Distribute `total` across `weights` ({id: weight>0}) proportionally,
  * using largest-remainder so the parts always sum exactly to total.

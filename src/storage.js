@@ -32,6 +32,10 @@ export function setSeen(code, ms) {
   safe(() => localStorage.setItem(`seen:${code}`, String(ms)));
 }
 
+/** What a trip cost in all when this device last saw it: { total (minor units), currency }, or null. For the list of trips on a computer. */
+export const getSum = (code) => safe(() => JSON.parse(localStorage.getItem(`sum:${code}`)), null);
+export const setSum = (code, { total, currency }) => safe(() => localStorage.setItem(`sum:${code}`, JSON.stringify({ total, currency })));
+
 /** Has dragged an expense on this device, so the hint about it can go. */
 export const getSorted = () => safe(() => localStorage.getItem('sorted') === '1', false);
 export const setSorted = () => safe(() => localStorage.setItem('sorted', '1'));
@@ -74,7 +78,7 @@ export const addPastUid = (uid) => safe(() => localStorage.setItem('pastUids', J
 /** Signing out and clearing: nothing about any trip stays behind. */
 export function clearTrips() {
   safe(() => {
-    for (const k of Object.keys(localStorage)) if (/^(me|seen):|^(recentTrips|account|pastUids)$/.test(k)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (/^(me|seen|sum):|^(recentTrips|account|pastUids)$/.test(k)) localStorage.removeItem(k);
   });
   tell(false);
 }

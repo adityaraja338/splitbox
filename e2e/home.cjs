@@ -264,8 +264,6 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
   };
 
   const others = async () => {
-    const d = await open({ trips: TRIPS, width: 1280, height: 800 });
-    ok('computer: only the list scrolls', await d.evaluate(() => { const l = document.querySelector('.pile'); return document.documentElement.scrollHeight <= innerHeight && l.scrollHeight > l.clientHeight; }));
     const l = await open({ trips: TRIPS, width: 844, height: 390 });
     ok('phone held sideways: a trip and both actions in view', await l.evaluate(() => document.querySelector('.stub').getBoundingClientRect().bottom < document.querySelector('.h-pin').getBoundingClientRect().top && document.querySelector('.h-pin').getBoundingClientRect().bottom <= innerHeight));
     const s = await open({ width: 390, height: 664 });
