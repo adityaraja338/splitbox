@@ -45,6 +45,19 @@ export default function TripPile({ recent, show, onAccount }) {
   const [pointed, setPointed] = useState(cameFrom);
   const picked = recent.find((t) => t.code === pointed) || recent[0];
   const resting = useRef();
+  // Going through the list with the keyboard scrolls it under a mouse that lies still: that isn't pointing. Until the mouse moves
+  const keys = useRef(null);
+  const enter = (e, t) => {
+    if (e.pointerType !== 'mouse') return;
+    if (keys.current) keys.current.at ??= [e.screenX, e.screenY];
+    else point(t, 90);
+  };
+  const move = (e, t) => {
+    const at = keys.current?.at;
+    if (!keys.current || (at && at[0] === e.screenX && at[1] === e.screenY)) return;
+    keys.current = null;
+    if (e.pointerType === 'mouse') point(t, 90);
+  };
   const point = (t, ms) => { clearTimeout(resting.current); if (wide) resting.current = setTimeout(() => setPointed(t.code), ms); };
   useEffect(() => () => clearTimeout(resting.current), []);
 
@@ -154,8 +167,8 @@ export default function TripPile({ recent, show, onAccount }) {
           {recent.map((t, i) => (
             <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving.includes(t.code) ? 'closing' : ''}`} inert={leaving.includes(t.code)}>
               <div className="collapse-in">
-                <div className={`stub ${opened === t.code ? 'opened' : ''} ${wide && picked === t ? 'picked' : ''}`} onPointerEnter={(e) => e.pointerType === 'mouse' && point(t, 90)} onPointerLeave={() => clearTimeout(resting.current)}>
-                  <button className="stub-open" onFocus={() => point(t, 0)} onPointerDown={() => prepareTrip(t.code, { view: Boolean(t.view) })} onClick={() => open(t)}>
+                <div className={`stub ${opened === t.code ? 'opened' : ''} ${wide && picked === t ? 'picked' : ''}`} onPointerEnter={(e) => enter(e, t)} onPointerMove={(e) => move(e, t)} onPointerLeave={() => clearTimeout(resting.current)}>
+                  <button className="stub-open" onFocus={() => { keys.current = {}; point(t, 0); }} onPointerDown={() => prepareTrip(t.code, { view: Boolean(t.view) })} onClick={() => open(t)}>
                     <span className={`stub-name ${opened === t.code ? 'trip-name' : ''}`}>{t.name || 'Trip'}</span>
                     {t.view
                       ? <small className="view-tag"><Eye size={14} aria-hidden="true" /> View only</small>

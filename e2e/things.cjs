@@ -15,7 +15,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     await p.addInitScript(([t, m]) => { if (t) localStorage.recentTrips = JSON.stringify(t); if (m) localStorage.met = '1'; }, [trips, met]);
     await p.goto(BASE);
     await p.waitForSelector('.home[data-ready]');
-    if (width >= 840) await p.waitForSelector('.world[data-ready]');
+    if (width >= 840 && (!trips || height >= 780 || width >= 1150)) await p.waitForSelector('.world[data-ready]');
     // Reduced motion gives everything a tiny transition (styles.css), and then a position read at once is still the old one
     if (more.reducedMotion) await p.addStyleTag({ content: '.world * { transition: none !important; }' });
     return p;
@@ -26,9 +26,18 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
   const where = (p) => p.$$eval('.w-turning, .w-actor:not(.w-slice), .w-sun, .w-moon', (l) => l.map((e) => e.style.transform).join());
 
   const sizes = async () => {
-    for (const [width, height] of [[900, 700], [1024, 768], [1280, 640], [1366, 650], [1440, 900], [1920, 1080], [2560, 1300], [980, 1240], [980, 1930]]) {
+    for (const [width, height] of [[900, 700], [914, 962], [1024, 768], [1280, 640], [1280, 800], [1366, 650], [1440, 900], [1920, 1080], [2560, 1300], [980, 1240], [980, 1930]]) {
       await Promise.all([undefined, TRIPS].map(async (trips) => {
         const p = await open({ trips, width, height, reducedMotion: 'reduce' });
+        if (trips && height < 780 && width < 1150) { // no room beside the halves, nor below
+          ok(`${width}×${height} your trips: no world`, !(await p.$('.world')));
+          await p.context().close();
+          return;
+        }
+        if (trips && height >= 780) {
+          const ends = await p.evaluate(() => [document.querySelector('.w-top').getBoundingClientRect().top, ...['.glance', '.h-sheet .join-row'].map((q) => document.querySelector(q).getBoundingClientRect().bottom)]);
+          ok(`${width}×${height} your trips: the world is below the list and the bill`, ends[1] < ends[0] && ends[2] < ends[0], ends);
+        }
         const hits = await p.evaluate(() => {
           const words = [...document.querySelectorAll('.h-left h1, .h-left .h-sub, .h-bar h1, .h-bar .h-sub, .h-tools > *, .h-brand, .h-foot > *, .h-sheet button, .h-sheet input')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, e.matches('h1, .h-sub') ? r.getBoundingClientRect() : e.getBoundingClientRect()]; });
           const world = document.querySelector('.world');

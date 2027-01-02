@@ -414,7 +414,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 
 /* ---------- The small world (computers, first visit) ---------- */
 /* World.jsx moves it, story.js says how. Everything in it is sized by --u, 1px on a 1440x900 screen */
-.world { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 348px) / 330), 1.4px); /* no higher than the words */ --half: min(50vw, 860px); position: absolute; inset: 0; height: 100svh; overflow: hidden; pointer-events: none; }
+.world { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 364px) / 330), 1.4px); /* no higher than the words, the coin included */ --half: min(50vw, 860px); position: absolute; inset: 0; height: 100svh; overflow: hidden; pointer-events: none; }
 /* The land fades out before the code field and the links (.h-wide has the same sums) */
 .w-land { --page: min(100%, 1200px); --edge: (50% - var(--page) / 2 + 64px + (var(--page) - 198px) * 0.5238); position: absolute; inset: 0; -webkit-mask: linear-gradient(90deg, #000 calc(var(--edge) - 70px), transparent calc(var(--edge) + 12px)); mask: linear-gradient(90deg, #000 calc(var(--edge) - 70px), transparent calc(var(--edge) + 12px)); }
 .w-rise { position: absolute; left: calc(50% - var(--half) * 0.5); bottom: calc(132 * var(--u)); opacity: 0; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; }
@@ -455,8 +455,8 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .w-coin { position: absolute; left: 0; top: 0; visibility: hidden; }
 .w-coin img { display: block; width: var(--coin); margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); max-width: none; }
 .world { --coin: calc(34 * var(--u)); }
-@media (max-height: 1239.9px) {
-/* On "Your trips": a box that ends at the top of the trip's bill, left of the halves (.glance has the same sums) */
+@media (max-height: 779.9px) {
+/* On "Your trips" in a short window: a box that ends at the top of the trip's bill, left of the halves (.glance has the same sums) */
 .world.small {
   --u: 0.5px; --coin: 20px; --page: min(100%, 1200px); --gap: clamp(32px, 5vw, 64px); --wide: ((var(--page) - 128px - var(--gap)) * 0.56);
   inset: auto; left: calc(50% + var(--page) / 2 - 64px - var(--wide) - 30px); width: calc(var(--wide) - 276px + 40px);
@@ -473,16 +473,11 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .world:not(.small) { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 385px) / 330), 1.4px); }
   .w-land { --page: min(100%, 1400px); }
 }
-@media (min-width: 1680px) and (min-height: 900px) and (max-height: 1239.9px) {
-  .world.small { --page: min(100%, 1400px); --u: 0.85px; --coin: 28px; }
-  .small .w-rise { left: 200px; bottom: 42px; }
-  .small .w-sun { width: 64px; margin: -32px 0 0 -32px; }
-  .small .w-moon { width: 44px; margin: -27px 0 0 -22px; }
-}
-/* Tall windows (a phone showing the desktop site, a screen on its side): room below, so it's big and in the middle there, on both
-   pages. What's above it is centred in what's left; the list ends where the world begins. First visit: only where a longer bill still fits */
-@media (min-width: 840px) and (min-height: 1240px) {
-  .world.small, .pile-page { --u: clamp(0.6px, min(0.1vw, (100svh - 892px) / 330), 1.4px); }
+/* "Your trips": at the bottom in the middle, as big as fits. The list and the trip's bill end where it begins, and in tall windows
+   (a phone showing the desktop site, a screen on its side) they're centred in what's left */
+@media (min-width: 840px) and (min-height: 780px) {
+  .world.small, .pile-page { --u: clamp(0.55px, min(0.1vw, (100svh - 700px) / 330), 1.4px); }
+  .pile-page .glance { height: min(620px, calc(100svh - var(--top) - 330 * var(--u) - 8px)); }
   .pile-page { --low: max(0px, (100svh - 860px - 330 * var(--u)) / 2); }
   .pile-page .h-sheet { bottom: calc(330 * var(--u)); }
   .pile-page .h-pin { background: none; } /* it would show as a box at night */
@@ -491,6 +486,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .small .w-dusk { background: radial-gradient(ellipse 60% 46% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
   .small .w-land { -webkit-mask: none; mask: none; }
 }
+/* A first visit: the same, only where a longer bill still fits */
 @media (min-width: 840px) and (min-height: 1500px) and (orientation: portrait) {
   :root { --bill-at: clamp(190px, 18svh, 380px); }
   .world:not(.small) { --u: clamp(0.6px, 0.1vw, 1.4px); }
@@ -500,7 +496,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 }
 
 /* ---------- The trip at a glance (computers) ---------- */
-.glance { color: var(--stub-2-ink); --bill-rule: rgba(6, 51, 44, 0.24); background: var(--stub-2); border-radius: 18px 18px 0 0; -webkit-mask: var(--torn); mask: var(--torn); }
+.glance { container: glance / size; color: var(--stub-2-ink); --bill-rule: rgba(6, 51, 44, 0.24); background: var(--stub-2); border-radius: 18px 18px 0 0; -webkit-mask: var(--torn); mask: var(--torn); }
 .glance-in { height: 100%; display: flex; flex-direction: column; padding: 24px 28px 30px; animation: fade-in 0.18s ease-out; }
 .glance-in.leaving { opacity: 0; transition: opacity 0.11s ease-in; }
 .glance h2 { margin: 0; font-size: 34px; line-height: 1.1; letter-spacing: -0.04em; font-weight: 800; }
@@ -525,11 +521,13 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .glance-latest .tile { flex: none; width: 38px; height: 38px; }
 .glance-latest b { font-variant-numeric: tabular-nums; }
 @media (prefers-color-scheme: dark) { .glance .tile { background: rgba(6, 51, 44, 0.1); color: var(--stub-2-ink); } } /* the paper stays light */
-@media (max-height: 700px) { .glance-with { display: none; } .glance-mine + .glance-with + .cut { margin-top: 14px; } }
+@container glance (max-height: 340px) { .glance-latest { visibility: hidden; } .home .glance-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } } /* no room for even one */
+@container glance (max-height: 460px) { .glance-with { display: none; } .glance-mine + .glance-with + .cut { margin-top: 14px; } }
 .glance-what { flex: 1; min-width: 0; font-weight: 650; }
 .glance-what > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
 .glance-what small { font-size: 14px; font-weight: 500; opacity: 0.75; }
-.home .glance-none { flex: 1; min-height: 0; overflow: hidden; margin-top: 18px; line-height: 1.5; animation: fade-in 0.2s ease-out; }
+.home .glance-none { flex: 1; min-height: 0; display: flex; flex-flow: column wrap; align-content: flex-start; overflow: hidden; /* what doesn't fit isn't shown, rather than cut off */ margin-top: 18px; line-height: 1.5; animation: fade-in 0.2s ease-out; }
+.glance-none > * { width: 100%; }
 .glance-none i { display: flex; align-items: center; height: 58px; border-top: 2px dashed var(--bill-rule); font-style: normal; font-weight: 700; justify-content: space-between; color: rgba(6, 51, 44, 0.62); }
 .glance-none i::before { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 2px dashed var(--bill-rule); }
 .glance-none span { display: block; border-top: 2px dashed var(--bill-rule); padding-top: 16px; }
@@ -544,8 +542,8 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 .glance-where li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .glance-where li i { width: 9px; height: 9px; border-radius: 50%; }
 .glance-where li b { font-variant-numeric: tabular-nums; font-weight: 800; }
-@media (max-height: 880px) { .glance-where:not(.room) { display: none; } } /* the latest expenses come first */
-@media (max-height: 760px) { .glance-where { display: none; } }
+@container glance (max-height: 619px) { .glance-where:not(.room) { display: none; } } /* the latest expenses come first */
+@container glance (max-height: 520px) { .glance-where { display: none; } }
 .glance-go { display: flex; align-items: center; gap: 8px; font-weight: 750; }
 .glance-go svg { transition: transform 0.18s var(--ease); }
 @media (hover: hover) {

@@ -43,7 +43,7 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
   const main = async () => {
     const p = await open();
     ok('the last opened trip is shown', await shows(p, 'Goa'), await title(p));
-    ok('only whole rows of the latest', await p.evaluate(() => { const l = document.querySelector('.glance-latest').getBoundingClientRect(); const r = [...document.querySelectorAll('.glance-latest li')].map((x) => x.getBoundingClientRect()).filter((x) => x.left < l.right); return r.length > 2 && r.every((x) => x.bottom <= l.bottom + 1); }));
+    ok('only whole rows of the latest', await p.evaluate(() => { const l = document.querySelector('.glance-latest').getBoundingClientRect(); const r = [...document.querySelectorAll('.glance-latest li')].map((x) => x.getBoundingClientRect()).filter((x) => x.left < l.right); return r.length > 1 && r.every((x) => x.bottom <= l.bottom + 1); }));
     ok('newest first', await p.textContent('.glance-latest li') === 'ChaiYou paid₹2,100', await p.textContent('.glance-latest li'));
     const mine = await p.textContent('.glance-mine b');
 
@@ -106,7 +106,7 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
     const phone = await open({ width: 390, height: 844, isMobile: true, hasTouch: true });
     await phone.waitForTimeout(800);
     ok('not on phones', !(await phone.$('.glance')));
-    for (const [width, height] of [[840, 560], [1024, 768], [1920, 1080]]) {
+    for (const [width, height] of [[840, 560], [914, 962], [1024, 768], [1280, 800], [1920, 1080]]) {
       const p = await open({ width, height });
       await shows(p, 'Goa');
       await p.hover(stub('Flat')); // a large amount

@@ -36,11 +36,12 @@ const arc = (a, b, r) => `M${spot(a, r)}A${r} ${r} 0 0 1 ${spot((a + b) / 2, r)}
 
 /**
  * Computers: a small round world that tells a trip without words (story.js says what happens when). Under the headline on a
- * first visit; `back`: on "Your trips", smaller and behind the trip's bill unless the window is tall. `opening`: it comes up on the very first visit.
+ * first visit; `back`: on "Your trips", at the bottom in the middle, or in a short window small, behind the trip's bill. `opening`: it comes up on the very first visit.
  * `gather`: the trip is being started, so it makes way. `onPaid`: a coin has reached the bill.
  */
 export default function World(props) {
-  const wide = useMedia(`(min-width: 840px) and (min-height: ${props.back ? 560 : 640}px)`);
+  // "Your trips" in a short window: it's beside the halves, if there's room
+  const wide = useMedia(props.back ? '(min-width: 840px) and (min-height: 780px), (min-width: 1150px) and (min-height: 560px)' : '(min-width: 840px) and (min-height: 640px)');
   return wide && <Trip {...props} />;
 }
 
@@ -61,7 +62,7 @@ function Trip({ back, opening, gather, onPaid }) {
       const u = parseFloat(getComputedStyle(one('top')).width) / 100;
       const top = one('top').getBoundingClientRect();
       const box = el.getBoundingClientRect();
-      // On "Your trips" it's a small box on top of the bill, or in a tall window at the bottom of the page (home.css)
+      // On "Your trips" it's at the bottom of the page, or in a short window a small box on top of the bill (home.css)
       const bill = (!back || box.height > window.innerHeight * 0.7) && document.querySelector(back ? '.glance' : '.bill-form')?.getBoundingClientRect();
       const middle = Boolean(bill) && getComputedStyle(one('rise')).getPropertyValue('--middle') === '1';
       size = { u, middle, top: [top.left - box.left, top.top - box.top], page: box.width, high: box.height, bill: bill ? [bill.left - box.left, bill.top - box.top, bill.width, bill.height] : null };

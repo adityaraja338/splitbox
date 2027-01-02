@@ -213,8 +213,9 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
   coin: settled. Loose things moving at random (taxi, coffee, coins…) were there before: "nice, but they don't convey any message". So anything added must be a step in the story.
   - What happens when is in `src/story.js` (pure, unit-tested; 34s, the end is the start). Everything is drawn from that one time `t`, so `.world`'s `tell(seconds)`
     shows any moment (the checks use it). No words or signs in it.
-  - On "Your trips" it's smaller, behind the trip's bill. **In tall windows (from 1240px, such as
-    a phone showing the desktop site) it's big, at the bottom in the middle**: squeezed in beside the halves with half a page empty below "feels in a weird position".
+  - On "Your trips" it's at the bottom in the middle, from 780px of height; the list and the trip's bill end where it begins. Squeezed in beside the halves
+    "feels in a weird position" and hid half the taxi, so that's only for short, wide windows (from 1150px); short and narrow ones have none.
+    The bill decides what it shows by its own height (`@container glance`), not the window's. In very tall windows a first visit has it in the middle too.
   - At home for 5s between two trips (12s on "Your trips", seen often), at most 3 trips (`TRIPS`), then it stays home until the page is opened again.
   - When someone types it goes on to the next calm moment (`STOPS`, 5.5s at most) and waits there: freezing at once left suitcases hanging in the air. It rests at
     home once nobody has moved the mouse or tapped for 20s. Reduced motion: still, at home. Starting a trip: it sinks away.
