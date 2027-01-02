@@ -7,4 +7,5 @@ if (!project) {
   console.error('✖ No Firebase project given. Use npm run deploy or npm run deploy:staging.');
   process.exit(1);
 }
-execFileSync('npx', ['vite', 'build', '--mode', project === 'splitter-61a04' ? 'production' : 'staging'], { stdio: 'inherit' });
+// Not through npx: Windows can't start that from here
+execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--mode', project === 'splitter-61a04' ? 'production' : 'staging'], { stdio: 'inherit' });
