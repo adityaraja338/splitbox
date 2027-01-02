@@ -1,5 +1,5 @@
 // E2E check (Playwright). See e2e/README.md for how to run it.
-// The small world on the home page on a computer: it tells a trip, stays clear of the words, stops while typing and rests. And the plane on phones.
+// The small world on the home page on a computer: it tells a trip, stays clear of the words, stops while typing and rests. And the plane, on phones and computers.
 const { chromium } = require('playwright');
 const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
 const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCDEFGH2${i + 2}`, name, people: ['Asha', 'Ravi'] }));
@@ -170,7 +170,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     ok('the very first visit: it comes up, gradually', y[0] > 300 && y.at(-1) === 0 && new Set(y.map(Math.round)).size > 8, [y[0], y.at(-1)]);
   };
 
-  // On phones one plane, when a trip starts
+  // One plane, when a trip starts
   const takeoff = async () => {
     const go = async (more = {}, before) => {
       const p = await open({ width: 412, height: 800, isMobile: true, hasTouch: true, ...more });
@@ -205,6 +205,11 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali'].map((name, i) => ({ code: `ABCD
     ok('it goes out at the top right', new Set(way.map(String)).size > 15 && way.at(-1)[0] > 440 && way.at(-1)[1] < way[0][1] - 300, [way.length, way[0], way.at(-1)]);
     const from = way[0];
     ok('it lifts off from the button', from[0] > a.start.x && from[0] < a.start.x + a.start.width / 2 && Math.abs(from[1] - a.start.y - a.start.height / 2) < 8, [from, a.start]);
+    const pc = await go({ width: 1280, isMobile: false, hasTouch: false });
+    await pc.p.waitForSelector('.trip-page');
+    await pc.p.waitForSelector('.takeoff', { state: 'detached' });
+    const far = await pc.p.evaluate(() => window.__way);
+    ok('computers: one plane, off the button and out at the top right', await planes(pc.p) === 1 && far[0][0] > pc.start.x && far[0][0] < pc.start.x + pc.start.width / 2 && Math.abs(far[0][1] - pc.start.y - pc.start.height / 2) < 8 && far.at(-1)[0] > 1300 && far.at(-1)[1] < 120, [pc.start, far[0], far.at(-1)]);
     const calm = await go({ reducedMotion: 'reduce' });
     await calm.p.waitForSelector('.me-chip');
     ok('reduced motion: no plane', !(await planes(calm.p)));

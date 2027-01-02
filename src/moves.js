@@ -1,10 +1,10 @@
-// How the plane on phones takes off (takeoff.js). Pure, so it can be tested.
+// How the plane takes off (takeoff.js). Pure, so it can be tested.
 const mix = (a, b, k) => a + (b - a) * k;
 const ease = (k) => k * k * (3 - 2 * k);
 
 export const TAKEOFF = 1400; // ms
 /**
- * On phones, when a trip starts: off the button (`from` = where the plane is on it, `size` = how big compared to in the air),
+ * When a trip starts or is opened by its code: off the button (`from` = where the plane is on it, `size` = how big compared to in the air),
  * flat at first, then climbing, and out of the page on the right.
  * (k) => where its middle is on the screen, `way`: which way it goes, `r`: how the picture is turned, `size`.
  */

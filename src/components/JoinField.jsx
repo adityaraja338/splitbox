@@ -8,7 +8,7 @@ import { Collapse } from './motion.jsx';
 const SLOW = 3000; // say that it's still looking
 
 /**
- * Open a trip someone shared: its code, or a pasted link. While it's looked up the button is a loader; on phones the whole field
+ * Open a trip someone shared: its code, or a pasted link. While it's looked up the button is a loader, and the whole field
  * is a runway, like the Start button, and the plane lifts off as the trip opens (takeoff.js).
  * What went wrong is said above the field: below it, a phone's keyboard would cover it.
  */

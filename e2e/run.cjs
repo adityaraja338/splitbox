@@ -30,7 +30,7 @@ const SUITE = [
   'start.cjs', // starting a trip: every way it can fail
   'join.cjs', // opening a trip by its code: the loader, and every way it can fail
   'glance.cjs', // the home page on a computer: the trip beside the list
-  'things.cjs', // the small world on the home page on a computer, and the plane on phones
+  'things.cjs', // the small world on the home page on a computer, and the plane that takes off
   'how.cjs', // How it works on its own page: the links to it, the bill that fills in, back with what was typed
   'account.cjs', // optional Google login: trips on another device, privacy, signing out, deleting the account
   'shared.cjs', // couples and families with one shared balance

@@ -271,7 +271,10 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   // Work is counted for as long as the act takes, frames for 550ms: so in short pieces
   for (const n of ['taxi', 'plane', 'beach', 'pizza', 'night', 'home']) { await during(`the trip: ${n}`, () => p.waitForTimeout(400), true); await p.mouse.move(300, 200); await p.waitForTimeout(n === 'home' ? 100 : 3600); }
   await p.fill('.name', 'Gathered');
+  await p.waitForSelector('.h-plane', { state: 'attached' });
   await during('the world makes way', () => p.click('.h-start'));
+  await during('the plane takes off on a computer', () => p.waitForSelector('.takeoff'));
+  await during('and flies on there', () => p.waitForTimeout(300));
   await p.waitForSelector('.trip-page');
   await p.route(/google\.firestore/, () => {}); // a server that never answers
   await p.goto(`${BASE}/t/ZZZZZZZZZZ`, { waitUntil: 'commit' });

@@ -101,7 +101,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     ok('and works once it is back', await p.waitForURL(/\/t\//).then(() => true, () => false));
   };
 
-  // On phones the field is a runway while it looks, like the Start button; on a computer, or with reduced motion, only the loader
+  // The field is a runway while it looks, like the Start button; with reduced motion only the loader
   const plane = async () => {
     const watch = (p) => p.evaluate(() => {
       window.__flew = 0;
@@ -112,8 +112,8 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     });
     const run = (p) => p.evaluate(() => { const r = document.querySelector('.join-run'); return r && getComputedStyle(r).display !== 'none' ? { shown: Number(getComputedStyle(r).opacity), plane: Number(getComputedStyle(r.querySelector('.h-plane')).opacity) } : null; });
     const trips = [{ code: 'ABCDEFGH22', name: 'Flat', people: ['Asha'] }];
-    for (const more of [{}, { width: 320, height: 640, trips }]) {
-      const label = more.trips ? '320 with trips' : '412';
+    for (const more of [{}, { width: 320, height: 640, trips }, { width: 1280 }, { width: 1440, height: 900, trips }]) {
+      const label = `${more.width || 412}${more.trips ? ' with trips' : ''}`;
       const p = await open(more);
       await p.fill('.join-row input', code);
       await p.waitForSelector('.join-run .h-plane', { state: 'attached' });
@@ -129,7 +129,7 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
       await p.waitForURL(/\/t\//);
       ok(`${label}: one plane lifts off`, await p.evaluate(() => window.__flew) === 1);
       await p.click('.pick:has-text("Asha")');
-      ok(`${label}: "Who are you?" can be answered meanwhile`, await p.waitForSelector('.me-chip:has-text("Asha")').then(() => true, () => false));
+      ok(`${label}: "Who are you?" can be answered meanwhile`, await p.waitForSelector(':is(.me-chip, .side-me):has-text("Asha") >> visible=true').then(() => true, () => false));
       ok(`${label}: and it's gone after`, await p.waitForSelector('.takeoff', { state: 'detached', timeout: 5000 }).then(() => true, () => false));
     }
     // How long from the tap until the trip opens, and how long the plane was in the air by then
@@ -161,12 +161,13 @@ const BASE = process.env.E2E_BASE || 'http://127.0.0.1:5173';
     await error(none);
     const after = await run(none);
     ok('no such trip: the plane stays on the ground, and the code is there to correct', after.shown === 0 && after.plane === 0 && await none.inputValue('.join-row input') === 'ZZZZZZZZZZ' && !(await none.evaluate(() => window.__flew)), after);
-    const pc = await open({ width: 1280 });
-    await watch(pc);
-    await look(pc, code);
-    await pc.waitForURL(/\/t\//);
-    await pc.waitForTimeout(600);
-    ok('on a computer: no plane', !(await pc.evaluate(() => window.__flew)));
+    const calm = await open({ width: 1280 });
+    await calm.emulateMedia({ reducedMotion: 'reduce' });
+    await watch(calm);
+    await look(calm, code);
+    await calm.waitForURL(/\/t\//);
+    await calm.waitForTimeout(600);
+    ok('reduced motion: no plane', !(await calm.evaluate(() => window.__flew)));
   };
 
   // All windows share one connection: one that's stuck in the first mustn't keep the second waiting

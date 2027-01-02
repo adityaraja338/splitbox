@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { takeoff } from './moves.js';
 
 describe('takeoff', () => {
-  for (const [page, y] of [[320, 510], [412, 597], [412, 300], [844, 320]]) {
+  for (const [page, y] of [[320, 510], [412, 597], [412, 300], [844, 320], [1280, 526], [2560, 749]]) {
     it(`lifts off the button, flat at first, and leaves on the right (${page} wide, button at ${y})`, () => {
       const at = takeoff({ page, w: 90, from: [60, y], size: 0.5 });
       const all = Array.from({ length: 101 }, (_, i) => at(i / 100));

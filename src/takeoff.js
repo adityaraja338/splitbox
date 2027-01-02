@@ -2,7 +2,7 @@ import plane from './images/things/thing-plane.webp';
 import { TAKEOFF, takeoff } from './moves.js';
 import { afterTransition, whenMoving } from './transition.js';
 
-// On phones the Start button is a runway (computers have World.jsx): while the trip is being made a little plane rolls along
+// The Start button is a runway, and so is the code field: while the trip is being made a little plane rolls along
 // it (.h-plane, home.css), and when it's there the plane lifts off. On a quick connection the trip opens once it's well in the
 // air: opening at once hid the take-off. Loading counts as part of that time, so a slow trip never waits any longer for the plane.
 const STEPS = 30;
@@ -11,9 +11,9 @@ const DASHES = 14;
 const LIFT = 600; // it lifts off now at the earliest
 const OPEN = 1300; // and the trip opens; if loading took longer, at once
 const until = (time) => new Promise((done) => { if (time > Date.now()) setTimeout(done, time - Date.now()); else done(); });
-const skip = () => window.matchMedia('(min-width: 840px) and (min-height: 560px), (prefers-reduced-motion: reduce)').matches;
+const skip = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The picture's address once it's loaded, or null. Call once a trip is being filled in: phones only load it then. */
+/** The picture's address once it's loaded, or null. Call once a trip is being filled in: it's only loaded then. */
 export async function loadPlane() {
   if (skip()) return null;
   const img = new Image();
