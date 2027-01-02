@@ -75,6 +75,10 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
 
     await p.hover(stub('Manali'));
     ok('nothing spent yet: an empty bill', await shows(p, 'Manali', '.glance-none i'));
+    // This device knows by now that there's nothing: the server has to say so again
+    await p.reload();
+    await p.hover(stub('Manali'));
+    ok('and again at the next visit', await shows(p, 'Manali', '.glance-none i'));
     await p.hover(stub('Gone'));
     ok('nothing known: says to open it', await p.waitForFunction(() => /Open it to see/.test(document.querySelector('.glance-none')?.textContent)).then(() => true, () => false));
 

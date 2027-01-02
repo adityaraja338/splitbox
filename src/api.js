@@ -65,10 +65,21 @@ export function watchTrip(code, onData, onError) {
   return listen(tripRef(code), (snap) => onData(snap.exists() ? { code, ...snap.data() } : null, { fromCache: snap.metadata.fromCache }), onError);
 }
 
+/**
+ * A trip without expenses: this device has none, then the server says there really are none. Nothing changed, so Firestore only tells
+ * when asked for changes in `metadata` too. All other news of that kind is left out, or every save would redraw the trip more often.
+ */
 export function watchEntries(code, onData, onError) {
+  let guess = null; // the last answer was only from this device
   return onSnapshot(
     query(entriesRef(code), orderBy('createdAt', 'desc')),
-    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })), snap.metadata),
+    { includeMetadataChanges: true },
+    (snap) => {
+      const { fromCache } = snap.metadata;
+      const news = guess === null || snap.docChanges().length > 0 || (snap.empty && guess && !fromCache);
+      guess = fromCache;
+      if (news) onData(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })), snap.metadata);
+    },
     onError,
   );
 }
