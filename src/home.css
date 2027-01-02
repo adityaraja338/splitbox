@@ -27,6 +27,7 @@
   --bill-at: clamp(110px, 20svh, 190px); /* computers: from the top bar down to the bill */
 }
 @media (min-width: 1680px) and (min-height: 900px) { :root { --bill-at: clamp(190px, 21svh, 340px); } }
+@media (min-width: 840px) and (min-height: 1500px) and (orientation: portrait) { :root { --bill-at: clamp(190px, 18svh, 380px); } }
 @media (prefers-color-scheme: dark) {
   :root {
     --h-bg: #0d463c;
@@ -368,70 +369,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .h-left .h-sub { font-size: 23px; }
 }
 
-/* ---------- The small world (computers, first visit) ---------- */
-/* World.jsx moves it, story.js says how. Everything in it is sized by --u, 1px on a 1440x900 screen */
-.world { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 364px) / 330), 1.4px); /* no higher than the words, the coin included */ --half: min(50vw, 860px); position: absolute; inset: 0; height: 100svh; overflow: hidden; pointer-events: none; }
-/* The land fades out before the code field and the links (.h-wide has the same sums) */
-.w-land { --page: min(100%, 1200px); --edge: (50% - var(--page) / 2 + 64px + (var(--page) - 198px) * 0.5238); position: absolute; inset: 0; -webkit-mask: linear-gradient(90deg, #000 calc(var(--edge) - 70px), transparent calc(var(--edge) + 12px)); mask: linear-gradient(90deg, #000 calc(var(--edge) - 70px), transparent calc(var(--edge) + 12px)); }
-.w-rise { position: absolute; left: calc(50% - var(--half) * 0.5); bottom: calc(132 * var(--u)); opacity: 0; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; }
-.world.rising:not([data-ready]) .w-rise { transform: translateY(420px); }
-.world[data-ready] .w-rise { opacity: 1; }
-.world.away .w-rise { transform: translateY(420px); transition: transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.4); }
-.w-sky, .w-coin { opacity: 0; transition: opacity 0.4s; }
-.world[data-ready] :is(.w-sky, .w-coin) { opacity: 1; }
-.world.away :is(.w-sky, .w-coin) { opacity: 0; transition-duration: 0.2s; }
-.w-top { position: relative; width: calc(100 * var(--u)); height: 0; margin-left: 0; }
-.w-top > * { position: absolute; left: 0; top: 0; }
-.w-turning, .w-actor, .w-sun, .w-moon, .w-coin, .w-hub, .w-lit { will-change: transform; }
-.w-turning { width: 0; height: 0; transform-origin: 0 calc(600 * var(--u)); }
-.w-ground, .w-shade, .w-dark { position: absolute; left: calc(-600 * var(--u)); top: 0; width: calc(1200 * var(--u)); height: calc(1200 * var(--u)); border-radius: 50%; }
-.w-shade { background: radial-gradient(circle at 42% 8%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 34%), radial-gradient(closest-side, rgba(0, 70, 56, 0) 84%, rgba(0, 70, 56, 0.16)); }
-.w-dusk { position: absolute; inset: 0; opacity: 0; will-change: opacity; background: radial-gradient(ellipse 62% 78% at 26% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
-.w-dark { background: rgba(4, 46, 52, 0.42); opacity: 0; will-change: opacity; }
-.w-lit { will-change: opacity; }
-.g-land { fill: #57d3a4; }
-.g-sea { fill: #4fc4d8; }
-.g-sand { fill: #ffe3a8; }
-.g-road { fill: none; stroke: #2b7f6d; stroke-width: 18; }
-.g-line { fill: none; stroke: #c9f5e4; stroke-width: 2.5; stroke-dasharray: 15 17; }
-.w-place { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 calc(600 * var(--u)); }
-.w-place img { position: absolute; width: calc(var(--w) * var(--u)); max-width: none; left: calc(var(--w) * var(--u) / -2); bottom: calc((var(--h) - 3) * var(--u)); opacity: 1; }
-.w-place .w-lit { opacity: 0; }
-.w-actor { width: 0; height: 0; }
-.w-actor > img { position: absolute; max-width: none; width: calc(var(--w) * var(--u)); left: calc(var(--w) * var(--u) / -2); bottom: calc(-3 * var(--u)); }
-.w-cab { --w: 128; }
-.w-jet { --w: 176; }
-.w-case { --w: 34; }
-.w-slice { --w: 40; }
-.w-actor > .w-hub { width: calc(15 * var(--u)); height: calc(15 * var(--u)); left: calc(-44.9 * var(--u)); bottom: calc(4.2 * var(--u)); }
-.w-actor > .w-hub.two { left: calc(29.5 * var(--u)); }
-.w-sun, .w-moon { position: absolute; left: 0; top: 0; max-width: none; }
-.w-sun { width: calc(104 * var(--u)); margin: calc(-52 * var(--u)) 0 0 calc(-52 * var(--u)); }
-.w-moon { width: calc(70 * var(--u)); margin: calc(-43 * var(--u)) 0 0 calc(-35 * var(--u)); }
-.w-coin { position: absolute; left: 0; top: 0; visibility: hidden; }
-.w-coin img { display: block; width: var(--coin); margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); max-width: none; }
-.world { --coin: calc(34 * var(--u)); }
-@media (min-width: 1680px) and (min-height: 900px) {
-  .world:not(.small) { --u: clamp(0.45px, min(0.0694vw, (100svh - var(--bill-at) - 385px) / 330), 1.4px); }
-  .w-land { --page: min(100%, 1400px); }
-}
-/* "Your trips": below the last of them, in the middle. With one row of trips it all fits on one screen */
-.world.small { --u: clamp(0.7px, min(0.078vw, (100svh - 574px) / 340), 1.25px); position: relative; inset: auto; flex: none; height: calc(340 * var(--u)); margin-top: auto; }
-.small .w-rise { left: 50%; --middle: 1; }
-.small .w-dusk { background: radial-gradient(ellipse 60% 96% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
-.small .w-land { -webkit-mask: none; mask: none; }
-/* A first visit in a tall window (a phone showing the desktop site, a screen on its side): in the middle too, where a longer bill still fits */
-@media (min-width: 840px) and (min-height: 1500px) and (orientation: portrait) {
-  :root { --bill-at: clamp(190px, 18svh, 380px); }
-  .world:not(.small) { --u: clamp(0.6px, 0.1vw, 1.4px); }
-  .w-rise { left: 50%; --middle: 1; }
-  .w-dusk { background: radial-gradient(ellipse 60% 46% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
-  .w-land { -webkit-mask: none; mask: none; }
-}
-
 /* ---------- Your trips on a computer: a wall ---------- */
-.wall-room { min-height: 100svh; display: flex; flex-direction: column; }
-.home.wall-page { width: 100%; min-height: 0; }
 .wall-page .h-bar { position: relative; }
 .wall-head { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 16px 0 50px; }
 .wall-page .wall-head h1 { margin-right: auto; font-size: clamp(40px, 4.6vw, 60px); white-space: nowrap; }
@@ -504,7 +442,7 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .phone-page li:first-child .scene { height: 80px; }
   .phone-page li:first-child .pic-bill { height: 196px; }
 }
-.wall-room ~ .toast { bottom: 24px; }
+.wall-page ~ .toast { bottom: 24px; }
 @media (hover: hover) {
   .home .pn-x:hover { color: var(--bill-ink); }
   /* The zoom, and nothing else: anything more on pointing was rejected as annoying. The wide one grows by as many pixels */

@@ -1,8 +1,9 @@
-"""Draws the small world on the home page (components/World.jsx) and the plane on phones, in the style of the logo (../logo/render.py).
+"""Draws the pictures on the trip bills (components/PicBills.jsx) and the plane that takes off, in the style of the logo (../logo/render.py).
 
   python3 -m venv /tmp/logo && /tmp/logo/bin/pip install bpy pillow
   /tmp/logo/bin/python scripts/things/render.py src/images/things [house cab ...]
-One file each, about 10 seconds: see WORLD below, and coin, pizza, plane (phones), hub (of the taxi's wheels).
+One file each, about 10 seconds: see WORLD below, and coin, pizza, plane, hub (of the taxi's wheels).
+src/images/things only has those in use: cloud, coin, hotel_lit, hub, jet, moon and sun were for the small world, which was taken out.
 Where the wheels' middles are is printed, for .w-hub in home.css.
 """
 import bpy, math, os, sys, tempfile
@@ -183,7 +184,7 @@ def plane():
     return 42, 36
 
 
-# The small world (components/World.jsx): everything seen from the side, standing on the ground
+# Everything seen from the side, standing on the ground
 def jet():
     plane()
     return 14, 14

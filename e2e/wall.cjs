@@ -206,7 +206,7 @@ const SUMS = [1570000, 99999999900, 26800008, 0, 9999999, 30000, 506310000];
     const phone = await br.newPage({ viewport: { width: 390, height: 844 } });
     await phone.addInitScript((t) => { localStorage.recentTrips = JSON.stringify(t); }, TRIPS);
     await phone.goto(BASE);
-    ok('phones have their own page, without the small world', await phone.waitForSelector('.phone-page .wall').then(() => true, () => false) && !(await phone.$('.wall-page')) && !(await phone.$('.world')));
+    ok('phones have their own page', await phone.waitForSelector('.phone-page .wall').then(() => true, () => false) && !(await phone.$('.wall-page')));
   };
 
   await Promise.all([totals(), breeze(), rest(), list(), sizes()]);

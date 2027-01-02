@@ -51,7 +51,6 @@ const only = process.argv[2]; // optional: screenshot only this width
         const vw = document.documentElement.clientWidth;
         const bad = [];
         for (const el of document.querySelectorAll('body *')) {
-          if (el.closest('.world')) continue; // a round world that turns, cut off at the page's edges on purpose
           const r = el.getBoundingClientRect();
           if (r.width && (r.right > vw + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed') {
             // ignore children of horizontally scrollable containers

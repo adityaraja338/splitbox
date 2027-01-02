@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { afterTransition } from './transition.js';
 
-const REST_AFTER = 20000; // nobody has touched anything for this long: it dies down (the small world does the same)
+const REST_AFTER = 20000; // nobody has touched anything for this long: it dies down
 const LEAN = { palm: 2.6, tree: 1.8, pine: 1.3, parasol: 1.6 }; // degrees
 
 const hash = (s, i) => { const x = Math.sin(s * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); };

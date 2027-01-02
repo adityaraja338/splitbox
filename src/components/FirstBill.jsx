@@ -7,7 +7,6 @@ import { namesOf, removeRow, startRows, tidyRows, twice } from '../names.js';
 import { CURRENCIES, Toast, colorAt } from './ui.jsx';
 import { Collapse } from './motion.jsx';
 import { Halves, useHalves } from './Halves.jsx';
-import World from './World.jsx';
 import { Brand, useStatusBar } from './HomeParts.jsx';
 import ImportSheet from './ImportSheet.jsx';
 import JoinField from './JoinField.jsx';
@@ -205,7 +204,6 @@ export default function FirstBill({ back, fresh, onAccount }) {
 
   return (
     <>
-    <World opening={opening} gather={busy} onPaid={halves.hop} />
     <div className="home bill-page" ref={root}>
       <div className="h-cover" />
       <div className="h-bar" ref={bar}>

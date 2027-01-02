@@ -65,7 +65,7 @@ Deploy there first and let the owner test it on a phone; go live only after an e
 | `src/api.js` | All Firestore access. People changes go through a transaction (`mutatePeople`). |
 | `src/firebase.js` | SDK init. Persistent offline cache plus **forced long-polling** (flaky mobile networks break streaming). Config defaults are inlined; `VITE_FIREBASE_*` env vars override them. App Check, plus silent anonymous Auth (`ensureUser()`, `currentUid()`). |
 | `src/sw.js` | Service worker (vite-plugin-pwa `injectManifest`). See "Updates" below. |
-| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPhone.jsx` (trips on this device, phones) and `TripWall.jsx` (the same on a computer), both with `PicBills.jsx` (the picture bills; their pictures: the pure, unit-tested `src/scene.js`, their breeze: `src/useBreeze.js`), `src/useTripList.js` (what both do), `Halves.jsx` (the two characters), `JoinField.jsx`, `World.jsx` (the small world that tells a trip, on a computer; its story is the pure, unit-tested `src/story.js`), `HomeParts.jsx`; styles in `src/home.css`. |
+| `src/components/Home.jsx` | The home page (see "Home page"): `FirstBill.jsx` (the bill that starts a trip), `TripPhone.jsx` (trips on this device, phones) and `TripWall.jsx` (the same on a computer), both with `PicBills.jsx` (the picture bills; their pictures: the pure, unit-tested `src/scene.js`, their breeze: `src/useBreeze.js`), `src/useTripList.js` (what both do), `Halves.jsx` (the two characters), `JoinField.jsx`, `HomeParts.jsx`; styles in `src/home.css`. |
 | `src/components/HowItWorks.jsx` | `/how-it-works` (see "How it works") and the links to it; words in `src/about.js`. |
 | `src/names.js` | Pure logic for the names on the bill: `tidyRows` (one empty line at the end), `removeRow`, `twice`, `whoLine`. Unit-tested. |
 | `src/router.js` | Tiny history router: `/`, `/new`, `/how-it-works`, `/privacy`, `/t/:CODE` and `/v/:ID` (view only); restores Home's scroll position. |
@@ -216,18 +216,9 @@ picture bills; the same bill is then behind "Start a new trip" (`/new`, so the b
   - **The breeze:** each bill floats a few pixels in its own rhythm, never in step. It rests when pointed at, while someone types or edits the list, and 20s after the last touch.
     Keep it this soft. **Pointing at a bill only zooms it:** an animation playing on hover was rejected as annoying.
   - Playwright waits for things to stand still, so checks tap a bill with `force: true`. That doesn't wait for a page change to be over or a toast to be gone: wait for those first.
-- **The small world (`World.jsx`, computers only) tells a trip without words.** Two suitcases, one in the colour of each half, leave home, take a taxi, fly,
-  lie on the beach, share a pizza, sleep in a hotel and come home; whoever pays sends a coin to the bill (the halves hop), and at home one gives the other a
-  coin: settled. Loose things moving at random (taxi, coffee, coins…) were there before: "nice, but they don't convey any message". So anything added must be a step in the story.
-  - What happens when is in `src/story.js` (pure, unit-tested; 34s, the end is the start). Everything is drawn from that one time `t`, so `.world`'s `tell(seconds)`
-    shows any moment (the checks use it). No words or signs in it.
-  - On "Your trips" it's below the last trip, in the middle, at the end of the page; with one row of trips everything fits on one screen (from 800px of height). Out of view it waits. Squeezed in beside the
-    halves it "feels in a weird position". There's no bill there, so the coin flies up to the trips. In very tall windows a first visit has it in the middle too.
-  - At home for 5s between two trips (12s on "Your trips", seen often), at most 3 trips (`TRIPS`), then it stays home until the page is opened again.
-  - When someone types it goes on to the next calm moment (`STOPS`, 5.5s at most) and waits there: freezing at once left suitcases hanging in the air. It rests at
-    home once nobody has moved the mouse or tapped for 20s. Reduced motion: still, at home. Starting a trip: it sinks away.
-  - It must stay clear of the words and links at every size and every moment (`e2e/things.cjs`): `--u` keeps it under the headline, `.w-land` fades out before the code field.
-  - Pictures: `scripts/things/render.py` (Blender); phones only load the plane and those on the picture bills, and the service worker saves only those (`globIgnores` in `vite.config.js`).
+- **The small world was taken out (Jan 2027, the owner's decision):** a round world on computers that told a trip without words. It's in the git
+  history in one piece: reverting the commit "The small world is taken out" brings it back. Don't bring it back without being asked.
+- Pictures: `scripts/things/render.py` (Blender). The service worker saves all that are in `src/images/things`, so keep only those in use there.
 - **The plane, on phones and computers (`src/takeoff.js`)**: Start the trip is its runway. It rolls along the button (`.h-plane`) while the trip is being made, then
   lifts off from there and flies out at the top right (1.4s, once). **A quick trip waits for it on purpose**: counted from the tap, it lifts off after
   0.6s at the earliest and the trip opens after 1.3s (`LIFT`, `OPEN`); at once hid the take-off. Loading counts as part of that: when it takes longer, the trip opens the

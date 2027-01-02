@@ -72,7 +72,7 @@ export default defineConfig(({ mode }) => ({
       injectManifest: {
         // The HTML page is NOT precached: it's fetched fresh (network-first) by the service worker.
         globPatterns: ['**/*.{js,css,svg,png,webp,webmanifest,woff2}'],
-        globIgnores: ['sw.js', 'version.json', 'icons/*-512.png', '**/thing-{cloud,coin,hotel_lit,hub,jet,moon,sun}-*.webp'], // the last ones are only for the small world (computers)
+        globIgnores: ['sw.js', 'version.json', 'icons/*-512.png'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),

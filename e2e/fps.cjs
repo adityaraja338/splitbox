@@ -267,19 +267,13 @@ const MAX_AREA = 0.12; // …which may cover this much of the screen
   await p.waitForTimeout(400);
   await during('a bill taken off the wall', () => p.click('.wall > li:nth-child(1) .pic-x'), true);
   await p.click('text=Done');
-  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  // The small world: every part of its story, and it makes way when the trip starts
-  const wave = async () => { for (let i = 0; i < 30; i++) { await p.mouse.move(100 + i * 36, 640 - (i % 15) * 34); await p.waitForTimeout(16); } };
-  await during('the small world, your trips', wave, true);
+  // A trip started on a computer
   await p.goto(`${BASE}/new`);
-  await p.waitForSelector('.world[data-ready]');
+  await p.waitForSelector('.home[data-ready]');
   await p.waitForTimeout(600);
-  await during('the small world, the bill', wave, true);
-  // Work is counted for as long as the act takes, frames for 550ms: so in short pieces
-  for (const n of ['taxi', 'plane', 'beach', 'pizza', 'night', 'home']) { await during(`the trip: ${n}`, () => p.waitForTimeout(400), true); await p.mouse.move(300, 200); await p.waitForTimeout(n === 'home' ? 100 : 3600); }
   await p.fill('.name', 'Gathered');
   await p.waitForSelector('.h-plane', { state: 'attached' });
-  await during('the world makes way', () => p.click('.h-start'));
+  await during('the runway on a computer', () => p.click('.h-start'));
   await during('the plane takes off on a computer', () => p.waitForSelector('.takeoff'));
   await during('and flies on there', () => p.waitForTimeout(300));
   await p.waitForSelector('.trip-page');
