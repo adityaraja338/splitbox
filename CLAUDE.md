@@ -204,7 +204,7 @@ picture bills; the same bill is then behind "Start a new trip" (`/new`, so the b
 - **On a phone (`TripPhone.jsx`)**: the same picture bills as on a computer, the newest across and the others two beside each other (a pile of torn
   bills before that). Scrolling shrinks the headline into the bar. **Start a new trip and the code field stay at the bottom of the screen**: the field hides on
   the way down and is back at the least scroll up (3px), and at both ends of the list. Start never moves. If everything fits, nothing scrolls.
-  The halves stand on the first bill, so they float along with it (`rider`), and stand still once they're on the bar.
+  The halves stand on the first bill, so they float along with it (`rider`), and stand still once they're on the bar. Nothing on that bill may stick out at the top (on the others it may): it ran into them.
   Small bills say "Total", and at 350px and below only the amount. The pictures are saved by the service worker, so they're there offline.
 - "Edit this list" takes trips off it, with Undo (without its code there'd be no way back in). Newest opened first. Taking off the last one, or
   undoing that, changes the page: always through `show()` in `Home.jsx`, which moves it like the other home pages.

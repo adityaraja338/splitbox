@@ -482,9 +482,12 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 /* Phones: two beside each other, and the newest one across */
 .phone-page .wall { grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 26px 12px; }
 .phone-page .wall > li { --s: 0.84; }
-.phone-page .wall > li:first-child { --s: 0.95; grid-column: 1 / -1; }
+.phone-page .wall > li:first-child { --s: 0.8; grid-column: 1 / -1; }
+/* The halves stand on it, so here nothing sticks out at the top, and they keep clear of its round corner */
+.phone-page li:first-child .scene { height: 132px; }
+.phone-page .h-cap .halves { right: 18px; }
 .phone-page .pic-bill { height: 228px; }
-.phone-page li:first-child .pic-bill { height: 250px; }
+.phone-page li:first-child .pic-bill { height: 256px; }
 .phone-page .wall > :not(:first-child) .pic-paper { padding: 10px 13px 22px; }
 .phone-page .wall > :not(:first-child) .pic-name { font-size: 18px; }
 .phone-page .wall > :not(:first-child) small { font-size: 13px; }
@@ -497,7 +500,8 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
 @media (max-width: 350px) { .phone-page .wall > :not(:first-child) .pic-sum > span:has(+ b) { display: none; } .phone-page .wall > :not(:first-child) .pic-sum b { font-size: 17px; } } /* the amount alone: no room for "Total" */
 @media (max-height: 520px) { /* held sideways */
   .phone-trips { padding-top: 10px; }
-  .phone-page .wall > li:first-child { --s: 0.6; }
+  .phone-page .wall > li:first-child { --s: 0.48; }
+  .phone-page li:first-child .scene { height: 80px; }
   .phone-page li:first-child .pic-bill { height: 196px; }
 }
 .wall-room ~ .toast { bottom: 24px; }

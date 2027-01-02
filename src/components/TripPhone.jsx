@@ -58,7 +58,7 @@ export default function TripPhone({ recent, show, onAccount }) {
       tools.style.visibility = k > 0.46 ? 'hidden' : '';
       set(pair, `scale(${1 - 0.46 * e})`, 1);
       rider.current.hold = Math.min(1, (1 - k) * 4); // on the bar they stand still
-      edge.style.opacity = Math.max(0, k * 5 - 4); // what they stand on there, since there's room between the bills
+      edge.style.opacity = Math.max(0, k * 20 - 19); // what they stand on there, since there's room between the bills
     };
     // Scrolling down puts the code field away, the least bit up brings it back; it's there at both ends of the list
     const tuck = () => {

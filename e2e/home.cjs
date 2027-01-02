@@ -278,6 +278,7 @@ const TRIPS = ['Goa trip', 'Flat 302', 'Manali in June', 'Office lunches', 'Pond
         return Object.entries({
           sideways: document.documentElement.scrollWidth > innerWidth,
           across: bills[0].offsetWidth !== document.querySelector('.wall').offsetWidth,
+          halves: [...bills[0].querySelectorAll('.scene img')].some((e) => box(e).top < box(bills[0].querySelector('.sky')).top + 1) || box(document.querySelector('.h-cap .half.mint')).right > box(bills[0]).right - 8, // nothing reaches up into them
           beside: bills[1].offsetTop !== bills[2].offsetTop,
           amounts: [...document.querySelectorAll('.pic-sum, .pic-sum b, li:not(:nth-child(2)) .pic-sum span')].some((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'),
           tall: [...document.querySelectorAll('.pic-paper')].some((e) => box(e.querySelector('.pic-sum')).bottom > box(e).bottom - 11 || box(e.querySelector('small')).bottom > box(e.querySelector('.pic-sum')).top + 1),
