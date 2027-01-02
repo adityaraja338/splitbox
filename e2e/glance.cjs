@@ -124,6 +124,9 @@ const FS = `http://127.0.0.1:${process.env.E2E_FS_PORT || 8080}/v1/projects/demo
         }).filter(([, v]) => v).map(([k]) => k);
       });
       ok(`${width}×${height}: everything has its place`, !bad.length, bad);
+      if (height < 768) continue;
+      const whole = await p.evaluate(() => [...document.querySelectorAll('.stub-open small')].filter((e) => e.getBoundingClientRect().bottom <= document.querySelector('.h-pin').getBoundingClientRect().top).length);
+      ok(`${width}×${height}: at least three trips in view`, whole >= 3, whole);
     }
   };
 

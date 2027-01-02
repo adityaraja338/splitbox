@@ -208,6 +208,7 @@ bills; the same bill is then behind "Start a new trip" (`/new`, so the back butt
 - **On a computer** the pile is on the left and `TripGlance` on the right shows the trip that's pointed at (or focused): your balance, who with, the
   latest. A click still opens the trip. It reads this device's cache first (free) and only asks the server for a trip that stays shown for 0.7s,
   since every expense read counts towards the free 50,000 a day. Phones never load it. `standing()` must keep giving the same numbers as `Trip.jsx`.
+  From three trips the rows are smaller there (`.many`), and the list fades out at the bottom: with the big ones only two were in view, which looked weird.
 - **The small world (`World.jsx`, computers only) tells a trip without words.** Two suitcases, one in the colour of each half, leave home, take a taxi, fly,
   lie on the beach, share a pizza, sleep in a hotel and come home; whoever pays sends a coin to the bill (the halves hop), and at home one gives the other a
   coin: settled. Loose things moving at random (taxi, coffee, coins…) were there before: "nice, but they don't convey any message". So anything added must be a step in the story.

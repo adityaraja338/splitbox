@@ -45,6 +45,7 @@ export default function TripPile({ recent, show, onAccount }) {
   const [pointed, setPointed] = useState(cameFrom);
   const picked = recent.find((t) => t.code === pointed) || recent[0];
   const resting = useRef();
+  const [many] = useState(recent.length > 2); // smaller ones on a computer. For the whole visit, or they'd all jump when one is taken off
   // Going through the list with the keyboard scrolls it under a mouse that lies still: that isn't pointing. Until the mouse moves
   const keys = useRef(null);
   const enter = (e, t) => {
@@ -163,7 +164,7 @@ export default function TripPile({ recent, show, onAccount }) {
       <div className="h-hero" />
       <div className="h-sheet">
         <div className="h-cap"><Halves /></div>
-        <ul className={`pile ${editing ? 'editing' : ''}`}>
+        <ul className={`pile ${many ? 'many' : ''} ${editing ? 'editing' : ''}`}>
           {recent.map((t, i) => (
             <li key={t.code} style={{ zIndex: recent.length - i }} className={`collapse tone-${i % 3} ${leaving.includes(t.code) ? 'closing' : ''}`} inert={leaving.includes(t.code)}>
               <div className="collapse-in">

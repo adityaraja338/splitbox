@@ -402,6 +402,15 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .h-sheet { position: absolute; left: var(--pad); top: var(--top); bottom: 0; width: calc((100% - 2 * var(--pad) - var(--gap)) * 0.44); min-height: 0; z-index: 5; }
   .pile { flex: 0 1 auto; overflow-y: auto; min-height: 0; border-radius: 18px 18px 0 0; scrollbar-width: none; }
   .h-pin { margin: 0; padding: 8px 0 28px; }
+  /* From three trips: smaller ones, so more of them are in view */
+  .many .stub { margin-bottom: -28px; }
+  .home .many .stub-open { padding: 30px 52px 21px 20px; }
+  .many.pile > li:first-child .stub-open { padding-top: 16px; }
+  .many .stub-name { font-size: 24px; letter-spacing: -0.03em; -webkit-line-clamp: 1; line-clamp: 1; }
+  .many .stub-open small { font-size: 14px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .many .stub-open small.view-tag { display: flex; }
+  .many.pile > li:first-child :is(.stub-go, .stub-x, .stub-mark) { top: calc(50% - 5px); }
+  .many .pile-end { padding: 36px 0 14px; }
   .glance { position: absolute; z-index: 5; right: var(--pad); top: var(--top); width: calc((100% - 2 * var(--pad) - var(--gap)) * 0.56); height: min(620px, calc(100svh - var(--top) - 28px)); }
 }
 
@@ -480,8 +489,9 @@ input.trip-name { field-sizing: content; width: auto; max-width: 100%; }
   .pile-page .glance { height: min(620px, calc(100svh - var(--top) - 330 * var(--u) - 8px)); }
   .pile-page { --low: max(0px, (100svh - 860px - 330 * var(--u)) / 2); }
   .pile-page .h-sheet { bottom: calc(330 * var(--u)); }
-  .pile-page .h-pin { background: none; } /* it would show as a box at night */
+  .pile-page .h-pin { padding-bottom: 12px; background: none; } /* it would show as a box at night */
   .pile-page .h-pin::before { display: none; }
+  .many { -webkit-mask: linear-gradient(to top, transparent, #000 14px); mask: linear-gradient(to top, transparent, #000 14px); } /* so the list fades by itself: there's more */
   .small .w-rise { left: 50%; --middle: 1; }
   .small .w-dusk { background: radial-gradient(ellipse 60% 46% at 50% 100%, rgba(0, 110, 150, 0.4), rgba(0, 110, 150, 0.22) 50%, rgba(0, 110, 150, 0)); }
   .small .w-land { -webkit-mask: none; mask: none; }
